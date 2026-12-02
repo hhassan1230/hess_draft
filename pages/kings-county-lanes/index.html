@@ -1,0 +1,606 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!-- soft launch: unlisted, kept out of search until the throw is right -->
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0F1A2C">
+<meta name="description" content="Kings County Lanes: a PSX-style bowling night in Brooklyn, from Made in Brooklyn Games.">
+<link rel="canonical" href="https://hessvacio.com/pages/kings-county-lanes/">
+<!-- share tags, as Place of Sands has them; no picture yet (a 1200 x 630 share.jpg beside this page would add one) -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Made in Brooklyn Games">
+<meta property="og:title" content="Kings County Lanes">
+<meta property="og:description" content="Kings County Lanes: a PSX-style bowling night in Brooklyn, from Made in Brooklyn Games.">
+<meta property="og:url" content="https://hessvacio.com/pages/kings-county-lanes/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Kings County Lanes">
+<meta name="twitter:description" content="Kings County Lanes: a PSX-style bowling night in Brooklyn, from Made in Brooklyn Games.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>Kings County Lanes</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- the import map first: a module preload resolves its imports as it arrives, so the map has to be in place -->
+<script type="importmap">
+{ "imports": {
+  "three": "./vendor/three/three.min.js",
+  "three/addons/": "./vendor/three/addons/",
+  "cannon-es": "./vendor/cannon-es.min.js"
+} }
+</script>
+<!-- the game's modules, asked for all at once: found one import at a time, they took three or four round trips -->
+<link rel="modulepreload" href="vendor/three/three.min.js"><link rel="modulepreload" href="vendor/cannon-es.min.js"><link rel="modulepreload" href="vendor/three/addons/utils/BufferGeometryUtils.js"><link rel="modulepreload" href="src/bowling/ballreturn.js"><link rel="modulepreload" href="src/bowling/balls.js"><link rel="modulepreload" href="src/bowling/cameras.js"><link rel="modulepreload" href="src/bowling/daily.js"><link rel="modulepreload" href="src/bowling/match.js"><link rel="modulepreload" href="src/bowling/oil.js"><link rel="modulepreload" href="src/bowling/outcomes.js"><link rel="modulepreload" href="src/bowling/physics.js"><link rel="modulepreload" href="src/bowling/scoring.js"><link rel="modulepreload" href="src/bowling/setter.js"><link rel="modulepreload" href="src/bowling/theater.js"><link rel="modulepreload" href="src/bowling/throw.js"><link rel="modulepreload" href="src/bowling/trials.js"><link rel="modulepreload" href="src/cartoons/bottomless.js"><link rel="modulepreload" href="src/cartoons/ghost.js"><link rel="modulepreload" href="src/cartoons/itexplored.js"><link rel="modulepreload" href="src/cartoons/kit.js"><link rel="modulepreload" href="src/cartoons/mercy.js"><link rel="modulepreload" href="src/cartoons/nibble.js"><link rel="modulepreload" href="src/cartoons/player.js"><link rel="modulepreload" href="src/cartoons/rollcall.js"><link rel="modulepreload" href="src/cartoons/sets.js"><link rel="modulepreload" href="src/cartoons/sfx.js"><link rel="modulepreload" href="src/cartoons/taunt.js"><link rel="modulepreload" href="src/cartoons/twoislands.js"><link rel="modulepreload" href="src/cartoons/factory.js"><link rel="modulepreload" href="src/cartoons/nothumbs.js"><link rel="modulepreload" href="src/cartoons/clip.js"><link rel="modulepreload" href="src/cartoons/express.js"><link rel="modulepreload" href="src/cartoons/homevideo.js"><link rel="modulepreload" href="src/cartoons/operators.js"><link rel="modulepreload" href="src/cartoons/employee.js"><link rel="modulepreload" href="src/cartoons/hotline.js"><link rel="modulepreload" href="src/cartoons/pardon.js"><link rel="modulepreload" href="src/cartoons/sidedoor.js"><link rel="modulepreload" href="src/cartoons/clippings.js"><link rel="modulepreload" href="src/cartoons/forecast.js"><link rel="modulepreload" href="src/cartoons/eulogy.js"><link rel="modulepreload" href="src/cartoons/roadtest.js"><link rel="modulepreload" href="src/cartoons/opening.js"><link rel="modulepreload" href="src/cartoons/doublefeature.js"><link rel="modulepreload" href="src/cartoons/signedfor.js"><link rel="modulepreload" href="src/cartoons/hambone.js"><link rel="modulepreload" href="src/cartoons/doors.js"><link rel="modulepreload" href="src/cartoons/library.js"><link rel="modulepreload" href="src/cartoons/fivealarm.js"><link rel="modulepreload" href="src/cartoons/pressconf.js"><link rel="modulepreload" href="src/cartoons/techdiff.js"><link rel="modulepreload" href="src/cartoons/channelsurf.js"><link rel="modulepreload" href="src/cartoons/chain.js"><link rel="modulepreload" href="src/cartoons/museum.js"><link rel="modulepreload" href="src/cartoons/glass.js"><link rel="modulepreload" href="src/cartoons/longway.js"><link rel="modulepreload" href="src/cartoons/tencount.js"><link rel="modulepreload" href="src/cartoons/dinner.js"><link rel="modulepreload" href="src/cartoons/revision.js"><link rel="modulepreload" href="src/cartoons/sparekey.js"><link rel="modulepreload" href="src/cartoons/bumpers.js"><link rel="modulepreload" href="src/cartoons/standoff.js"><link rel="modulepreload" href="src/cartoons/warstories.js"><link rel="modulepreload" href="src/cartoons/halftime.js"><link rel="modulepreload" href="src/cartoons/witness.js"><link rel="modulepreload" href="src/cartoons/sketch.js"><link rel="modulepreload" href="src/cartoons/tripdeal.js"><link rel="modulepreload" href="src/cartoons/trip.js"><link rel="modulepreload" href="src/cartoons/takeanumber.js"><link rel="modulepreload" href="src/cartoons/servicechange.js"><link rel="modulepreload" href="src/cartoons/deepstorage.js"><link rel="modulepreload" href="src/cartoons/breakroom.js"><link rel="modulepreload" href="src/core/audio.js"><link rel="modulepreload" href="src/core/fx.js"><link rel="modulepreload" href="src/core/gov.js"><link rel="modulepreload" href="src/core/input.js"><link rel="modulepreload" href="src/core/render.js"><link rel="modulepreload" href="src/core/state.js"><link rel="modulepreload" href="src/core/ui.js"><link rel="modulepreload" href="src/main.js"><link rel="modulepreload" href="src/menu/faces.js"><link rel="modulepreload" href="src/menu/menu.js"><link rel="modulepreload" href="src/menu/props.js"><link rel="modulepreload" href="src/world/camera.js"><link rel="modulepreload" href="src/world/collide.js"><link rel="modulepreload" href="src/world/floorplan.js"><link rel="modulepreload" href="src/world/hub.js"><link rel="modulepreload" href="src/world/lore.js"><link rel="modulepreload" href="src/world/npcs.js"><link rel="modulepreload" href="src/world/player.js"><link rel="modulepreload" href="src/world/rig.js"><link rel="modulepreload" href="src/world/jr.js"><link rel="modulepreload" href="src/world/castbody.js"><link rel="modulepreload" href="src/world/castfit.js"><link rel="modulepreload" href="src/world/cast.js"><link rel="modulepreload" href="src/world/street.js"><link rel="modulepreload" href="src/street/subway.js"><link rel="modulepreload" href="src/street/cams.js"><link rel="modulepreload" href="src/street/kit.js"><link rel="modulepreload" href="src/street/houses.js"><link rel="modulepreload" href="src/ride/people.js"><link rel="modulepreload" href="src/ride/sets.js"><link rel="modulepreload" href="src/ride/ride.js">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT,WONK@9..144,400..900,0..100,0..1&family=Space+Grotesk:wght@400;500;600;700&family=Caveat:wght@500;700&family=Barlow+Condensed:wght@500;600;700;800&display=swap">
+<style>
+/* ---- deep-autumn palette: the studio's plum ink and honey, pulled toward October ---- */
+:root{
+  --ink:#0F1A2C; --ink2:#1A2A40; --plum:#1F3550; --navy:#0B1626;
+  --paper:#F2E6CF; --paper2:#E6D6B8;
+  --ember:#FF7A1A; --honey:#FFB347; --ox:#8A2E3A; --forest:#3F5D3A; --olive:#8A8A3C; --teal:#1F7F8C;
+  --mint:#57E6C9; --crayon:#FF6A3D; --pink:#FF4FA3;
+  --maple:#C89A5A; --pine:#A87846;
+  --chip:rgba(11,22,38,.8); --edge:rgba(242,230,207,.22);
+  --display:"Fraunces",Georgia,serif;
+  --ui:"Space Grotesk","Helvetica Neue",Arial,sans-serif;
+  --hand:"Caveat","Bradley Hand",cursive;
+  --cond:"Barlow Condensed","Arial Narrow",Arial,sans-serif;
+  --top:env(safe-area-inset-top,0px); --bot:env(safe-area-inset-bottom,0px); --left:env(safe-area-inset-left,0px); --right:env(safe-area-inset-right,0px);
+  color-scheme:dark;
+}
+html,body{height:100%;overscroll-behavior:none;}
+html{overflow:hidden;}
+[hidden]{display:none!important;}
+body{margin:0;background:var(--ink);color:var(--paper);font-family:var(--ui);overflow:hidden;
+  -webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;}
+button{font:inherit;color:inherit;touch-action:manipulation;}
+#stage{position:fixed;inset:0;overflow:hidden;background:var(--ink);touch-action:none;-webkit-touch-callout:none;}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated;image-rendering:crisp-edges;}
+
+/* ---- CRT / film layers (Place of Sands recipe) ---- */
+.fx{position:absolute;inset:0;pointer-events:none;}
+#scan{background:repeating-linear-gradient(180deg,rgba(0,0,0,.22) 0 1px,rgba(0,0,0,0) 1px 3px);opacity:.16;mix-blend-mode:multiply;}
+#grain{opacity:.08;background-repeat:repeat;background-size:128px 128px;animation:grain .5s steps(1) infinite;}
+@keyframes grain{0%{background-position:0 0}25%{background-position:-38px 22px}50%{background-position:24px -40px}75%{background-position:-18px -12px}100%{background-position:32px 18px}}
+#vig{background:radial-gradient(120% 78% at 50% 44%,rgba(0,0,0,0) 46%,rgba(0,0,0,.55) 100%);}
+#flash{background:#fff;opacity:0;mix-blend-mode:screen;}
+#speed{opacity:0;mix-blend-mode:screen;transition:opacity .12s linear;
+  background:radial-gradient(58% 46% at 50% 52%,rgba(255,255,255,0) 58%,rgba(255,255,255,.13) 100%),
+    repeating-conic-gradient(from 0deg at 50% 52%,rgba(255,255,255,.10) 0deg 1.4deg,rgba(255,255,255,0) 1.4deg 7deg);
+  -webkit-mask-image:radial-gradient(52% 42% at 50% 52%,transparent 52%,#000 92%);mask-image:radial-gradient(52% 42% at 50% 52%,transparent 52%,#000 92%);}
+.lb{position:absolute;left:0;right:0;height:0;background:#06080B;z-index:4;pointer-events:none;transition:height .55s cubic-bezier(.2,.8,.2,1);}
+#curtain{background:#06090F;opacity:0;z-index:5;transition:opacity .32s ease;}
+#curtain.on{opacity:1;}
+#lbT{top:0}#lbB{bottom:0}
+#stage.boxed .lb{height:11vh;}#score{transition:opacity .35s;}#stage.boxed #hud,#stage.boxed #score,#stage.boxed #focus,#stage.boxed #chal,#stage.boxed #deckMap{opacity:0!important;transition:opacity .25s;}
+#stage.calm #grain{animation:none;}
+#stage.calm .word{transition:opacity .2s;transform:translate(-50%,-50%);}
+#stage.calm .word.sad.on{animation:none;}
+#stage.calm .fr .slam,#stage.calm .fr .pop{animation:none;}
+
+/* ---- HUD ---- */
+#hud{position:absolute;left:0;right:0;top:var(--top);padding:10px calc(12px + var(--right)) 0 calc(12px + var(--left));display:flex;align-items:flex-start;justify-content:space-between;gap:8px;z-index:6;pointer-events:none;transition:opacity .4s;}
+#hud.hidden{opacity:0;}
+#stage:not(.bowling) #chipFrame,#stage:not(.bowling) #chipScore,#stage:not(.bowling) #chipLane,#stage:not(.bowling) #chipPlayer{display:none;}
+.chip{background:var(--chip);border:1px solid var(--edge);border-radius:6px;padding:6px 10px;font:600 13px/1 var(--cond);letter-spacing:.06em;text-transform:uppercase;display:inline-flex;align-items:center;gap:8px;-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);}
+.chip b{font:800 18px/1 var(--cond);color:var(--honey);}
+.chip.ember b{color:var(--ember);}
+#hudLeft,#hudRight{display:flex;gap:8px;align-items:center;}
+#hudLeft{min-width:0;}
+#hudRight{flex:none;}
+@media (max-width:430px){.chip{padding:6px 7px;gap:6px;font-size:12px;letter-spacing:.04em;}.chip b{font-size:17px;}#hudLeft{gap:6px;}}   /* a phone: three chips and the menu in one row */
+/* a small phone (320 wide): the chips tighten so the score is not under the menu button, and the strip's ten frames fit */
+@media (max-width:340px){.chip{padding:5px 6px;gap:5px;font-size:11px;}.chip b{font-size:15px;}#hudLeft{gap:5px;}#hud{gap:6px;}#score .fr{width:26px;}#score .fr.tenth{width:34px;}#score .fr .r span{min-width:7px;}#score .fr .t{font-size:12px;}}
+#btnMenu{pointer-events:auto;background:var(--chip);border:1px solid var(--edge);border-radius:6px;width:40px;height:34px;display:grid;place-items:center;cursor:pointer;}
+#btnMenu i{display:block;width:16px;height:2px;background:var(--paper);box-shadow:0 -5px 0 var(--paper),0 5px 0 var(--paper);}
+/* focus meter (Rockstar Table Tennis: good shots fill it, a focus throw spends it) */
+#focus{position:absolute;left:50%;transform:translateX(-50%);top:calc(var(--top) + 100px);width:min(46vw,220px);z-index:6;pointer-events:none;opacity:0;transition:opacity .3s;}
+#focus.on{opacity:1;}
+#chal{position:absolute;left:50%;transform:translateX(-50%);top:calc(var(--top) + 128px);z-index:6;pointer-events:none;font:600 12px/1 var(--cond);letter-spacing:.08em;text-transform:uppercase;color:var(--paper2);text-shadow:0 1px 0 #000,0 0 4px rgba(0,0,0,.95),0 0 10px rgba(0,0,0,.7);opacity:0;transition:opacity .3s;white-space:nowrap;max-width:calc(100vw - 24px);overflow:hidden;text-overflow:ellipsis;}
+#chal.on{opacity:.85;}
+#chal b{color:var(--honey);}
+#chal.done{color:var(--mint);}
+#chal i{font-style:normal;color:var(--mint);}
+#chal.pulse{animation:pop .5s ease-out;}
+/* the pins that are left, on a spare: under the goal on the right (on a phone on its side, under the menu button) */
+#deckMap{position:absolute;right:calc(14px + var(--right));top:calc(var(--top) + 142px);width:64px;height:55px;z-index:5;pointer-events:none;opacity:0;transition:opacity .2s;background:rgba(20,12,24,.82);border:1px solid var(--edge);border-radius:6px;}
+#deckMap.on{opacity:1;}
+#deckMap i{position:absolute;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;box-sizing:border-box;border:1.5px solid rgba(242,230,207,.3);}
+#deckMap i.up{background:var(--paper);border-color:rgba(20,12,24,.9);}
+#deckMap i.hit{background:var(--honey);border-color:var(--ink);box-shadow:0 0 0 2px rgba(255,179,71,.55);}
+@media (max-height:500px){#deckMap{top:calc(var(--top) + 54px);}}
+/* a phone upright: a toast while the map is up keeps to the left of it (on its side the map sits above the toasts) */
+@media (min-height:501px){#stage.bowling:has(#deckMap.on) #toast{left:calc(12px + var(--left));right:calc(92px + var(--right));transform:none;width:fit-content;max-width:none;margin:0 auto;}}
+.ballstats{display:grid;gap:5px;margin:10px 0;font:700 12px/1 var(--cond);letter-spacing:.1em;text-transform:uppercase;color:var(--ink2);}
+.ballstats div{display:flex;justify-content:space-between;align-items:center;max-width:260px;}
+.bars{display:inline-flex;gap:3px;}
+.bars i{width:22px;height:8px;border-radius:2px;background:rgba(43,27,51,.15);}
+.bars i.on{background:var(--ox);}
+.btn[disabled]{opacity:.55;cursor:default;}
+#focus .lab{font:700 11px/1 var(--cond);letter-spacing:.14em;text-transform:uppercase;color:var(--paper2);text-align:center;margin-bottom:4px;text-shadow:0 1px 0 #000,0 0 4px rgba(0,0,0,.95),0 0 10px rgba(0,0,0,.7);}
+#focus .bar{height:7px;background:rgba(0,0,0,.5);border:1px solid var(--edge);border-radius:4px;overflow:hidden;}
+#focus .fill{height:100%;width:0;background:linear-gradient(90deg,var(--honey),var(--ember));transition:width .25s;}
+#focus.ready .fill{background:linear-gradient(90deg,var(--mint),#fff);animation:pulse .6s ease-in-out infinite alternate;}
+@keyframes pulse{from{filter:brightness(.9)}to{filter:brightness(1.4)}}
+
+/* scoreboard strip */
+#score{position:absolute;left:50%;transform:translateX(-50%);top:calc(var(--top) + 52px);z-index:6;pointer-events:none;display:none;gap:2px;}
+#score.on{display:flex;}
+.fr{width:30px;background:var(--chip);border:1px solid var(--edge);border-radius:3px;font:700 11px/1 var(--cond);text-align:center;color:var(--paper);}
+.fr.tenth{width:40px;}
+.fr .r{display:flex;justify-content:space-around;padding:3px 0 2px;border-bottom:1px solid var(--edge);color:var(--paper2);min-height:11px;}
+.fr .t{padding:3px 0 4px;font-size:13px;color:var(--honey);min-height:13px;}
+.fr.cur{border-color:var(--honey);box-shadow:0 0 0 1px var(--honey) inset;}
+.fr .r span{min-width:8px;display:inline-block;}
+.fr .r span.x{color:var(--ember);}
+.fr .r span.sp{color:var(--mint);}
+.fr .slam{animation:slam .42s cubic-bezier(.2,1.6,.4,1);}
+.fr .pop,.fr .t.pop{animation:pop .3s ease-out;}
+@keyframes slam{0%{transform:scale(2.6) rotate(-14deg);opacity:0}55%{transform:scale(.85) rotate(4deg);opacity:1}100%{transform:none}}
+@keyframes pop{0%{transform:scale(1.7)}100%{transform:none}}
+.fr .g{font:600 9px/1 var(--cond);color:var(--paper2);opacity:.55;padding:0 0 3px;min-height:9px;}
+#score.ghost .fr .t{padding-bottom:2px;}
+
+/* prompt + toasts + dialogue */
+#prompt{position:absolute;left:50%;bottom:calc(var(--bot) + 150px);transform:translateX(-50%);z-index:6;pointer-events:none;font:600 14px/1.2 var(--ui);color:var(--paper);background:var(--chip);border:1px solid var(--edge);border-radius:6px;padding:7px 12px;opacity:0;transition:opacity .2s;white-space:nowrap;}
+#prompt.on{opacity:1;}
+#stage:not(.bowling) #prompt{white-space:normal;max-width:calc(100vw - 32px);box-sizing:border-box;text-align:center;}      /* in the alley the label can be long (two bowlers, a game saved elsewhere, the confirm): it wraps rather than run off a small phone */
+#prompt kbd{font:700 12px/1 var(--cond);background:var(--honey);color:var(--ink);border-radius:3px;padding:2px 5px;margin-right:6px;}
+/* width: max-content, or the box would shrink to the half of the screen right of its left edge (and wrap a line in five) */
+#toast{position:absolute;left:50%;top:calc(var(--top) + 140px);transform:translateX(-50%);z-index:7;pointer-events:none;font:500 15px/1.3 var(--ui);color:var(--paper);background:var(--chip);border:1px solid var(--edge);border-radius:6px;padding:8px 14px;opacity:0;transition:opacity .25s;width:max-content;max-width:min(86vw,560px);box-sizing:border-box;text-align:center;}
+#toast.on{opacity:1;}
+#stage.bowling #toast{top:calc(var(--top) + 150px);}      /* on the lane, clear of the goal line under the focus meter */
+/* a short phone held upright: on the lane the toast sits over the focus meter, not over the pins */
+@media (max-height:700px) and (orientation:portrait){#stage.bowling #toast{top:calc(var(--top) + 96px);}
+  #stage.bowling:has(#toast.on) #focus,#stage.bowling:has(#toast.on) #chal{opacity:0;}}
+#dlg{position:absolute;left:50%;bottom:calc(var(--bot) + 140px);transform:translateX(-50%);box-sizing:border-box;width:min(92vw,520px);z-index:8;background:var(--paper);color:var(--ink);border:2px solid var(--ink);border-radius:6px;box-shadow:5px 5px 0 var(--ink);padding:12px 16px 14px;display:none;}
+#dlg.on{display:block;}
+#dlg .who{font:700 12px/1 var(--cond);letter-spacing:.12em;text-transform:uppercase;color:var(--ox);}
+#dlg .who i{font-style:normal;color:var(--ink2);opacity:.75;margin-left:8px;letter-spacing:.04em;text-transform:none;font-weight:500;}
+#dlg .txt{font:500 17px/1.35 var(--ui);margin-top:6px;}
+#dlg .more{position:absolute;right:12px;bottom:8px;font:700 11px/1 var(--cond);letter-spacing:.1em;color:var(--ember);animation:blink 1s steps(2) infinite;}
+@keyframes blink{to{opacity:.2}}
+/* speech bubbles over NPC heads */
+/* placed by transform from the top left (ui.js BUB), so a head near the edge keeps the bubble's width and its tail */
+.bub{position:absolute;left:0;top:0;z-index:5;pointer-events:none;background:var(--paper);color:var(--ink);border:2px solid var(--ink);border-radius:10px;padding:6px 10px;font:500 13px/1.25 var(--ui);width:max-content;max-width:min(200px,calc(100vw - 32px));box-sizing:border-box;opacity:0;transition:opacity .2s;}
+.bub.on{opacity:1;}
+.bub:after{content:"";position:absolute;left:var(--tail,50%);bottom:-8px;width:10px;height:10px;background:var(--paper);border-right:2px solid var(--ink);border-bottom:2px solid var(--ink);transform:translateX(-50%) rotate(45deg);}
+
+/* big words that pop off the action (STRIKE!, GUTTER…) */
+#words{position:absolute;inset:0;z-index:7;pointer-events:none;overflow:hidden;}
+.word{position:absolute;left:50%;top:31%;transform:translate(-50%,-50%) rotate(-6deg) scale(.4);font:700 clamp(44px,min(13vw,20vh),110px)/1 var(--hand);color:var(--honey);-webkit-text-stroke:3px var(--ink);text-shadow:6px 6px 0 var(--ink);opacity:0;transition:transform .18s cubic-bezier(.2,1.6,.4,1),opacity .18s;white-space:nowrap;}
+.word.on{opacity:1;transform:translate(-50%,-50%) rotate(-6deg) scale(1);}
+.word.out{opacity:0;transform:translate(-50%,-60%) rotate(-4deg) scale(1.15);transition:transform .35s ease-in,opacity .35s;}
+.word.sad{color:var(--paper2);transform:translate(-50%,-50%) rotate(3deg) scale(1);font-size:clamp(36px,min(10vw,16vh),80px);}
+/* a phone on its side: the pins fill the top half of the deck camera, the lane under them is empty: the word goes there */
+@media (max-height:500px){.word{top:72%;font-size:clamp(38px,15vh,80px);}.word.sad{font-size:clamp(32px,12vh,64px);}}
+/* a phone upright, on a shot of the bowler (the hero push, his face after a gutter): his face sits where the word lands,
+   so the word goes down to his chest and the face shows */
+@media (min-height:501px){#stage.facecam .word{top:58%;}}
+.word.sad.on{animation:droop 1.6s ease-in forwards;}
+@keyframes droop{to{transform:translate(-50%,-20%) rotate(9deg) scale(.95);}}
+.word.ember{color:var(--ember);}
+.word.mint{color:var(--mint);}
+.word small{display:block;font:700 clamp(14px,3.6vw,22px)/1.1 var(--cond);letter-spacing:.18em;text-transform:uppercase;color:var(--paper);-webkit-text-stroke:0;text-shadow:2px 2px 0 var(--ink);margin-top:6px;text-align:center;}
+
+/* ---- comic panels: the recap, and the hero moments ---- */
+#panels{position:absolute;inset:0;z-index:9;pointer-events:none;display:none;}
+#panels.on{display:block;}
+#panels .dim{position:absolute;inset:0;background:rgba(20,12,24,.55);opacity:0;transition:opacity .3s;}
+#panels.on .dim{opacity:1;}
+#panels .kick{position:absolute;left:50%;top:calc(var(--top) + 18px);transform:translateX(-50%);font:700 14px/1 var(--cond);letter-spacing:.22em;text-transform:uppercase;color:var(--paper);background:var(--ox);border:2px solid var(--ink);padding:7px 14px;box-shadow:4px 4px 0 var(--ink);opacity:0;transition:opacity .25s;}
+#panels.on .kick{opacity:1;}
+.panel{position:absolute;width:min(44vw,260px);aspect-ratio:4/3;background:var(--paper) radial-gradient(circle at 1px 1px,rgba(43,27,51,.12) 1px,transparent 1.6px) 0 0/7px 7px;border:3px solid var(--ink);box-shadow:6px 6px 0 var(--ink);overflow:hidden;transform:scale(.2) rotate(-14deg);opacity:0;transition:transform .32s cubic-bezier(.2,1.5,.4,1),opacity .2s;}
+.panel.open{opacity:1;transform:scale(1) rotate(var(--rot,-2deg));}
+.panel img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:contrast(1.25) saturate(1.3);image-rendering:pixelated;}
+.panel .cap{position:absolute;left:8px;top:8px;background:var(--paper);color:var(--ink);border:2px solid var(--ink);padding:3px 7px;font:700 11px/1 var(--cond);letter-spacing:.08em;text-transform:uppercase;}
+.panel .big{position:absolute;left:50%;bottom:10px;transform:translateX(-50%) rotate(-4deg);font:700 clamp(28px,7vw,54px)/1 var(--hand);color:var(--honey);-webkit-text-stroke:2px var(--ink);text-shadow:4px 4px 0 var(--ink);white-space:nowrap;}
+.panel .big.sad{color:var(--paper2);}
+.panel .big.ember{color:var(--ember);}
+.panel.p0{left:6vw;top:16vh;--rot:-3deg;}
+.panel.p1{right:6vw;top:34vh;--rot:2deg;}
+.panel.p2{left:50%;margin-left:min(-22vw,-130px);top:56vh;--rot:-1deg;}
+/* a phone on its side: the three panels go across, in a row, so the third does not run off the bottom under the button */
+@media (max-height:500px){.panel{width:min(28vw,220px);}.panel.p0{left:5vw;top:15vh;}.panel.p1{left:50%;margin-left:min(-14vw,-110px);top:21vh;}.panel.p2{right:5vw;left:auto;margin-left:0;top:13vh;}}
+#panels.smash .panel{transition:transform .28s ease-in,opacity .28s;opacity:0;}
+#panels.smash .panel.p0{transform:translate(-40vw,-30vh) rotate(-40deg) scale(.6);}
+#panels.smash .panel.p1{transform:translate(40vw,-20vh) rotate(35deg) scale(.6);}
+#panels.smash .panel.p2{transform:translate(0,50vh) rotate(-20deg) scale(.6);}
+#panels .go{position:absolute;left:50%;bottom:calc(var(--bot) + 26px);transform:translateX(-50%);pointer-events:auto;}
+#panels.ready{pointer-events:auto;cursor:pointer;}          /* once the panels are out, a tap anywhere picks it up */
+/* the first throws on a phone: a thumb that slides, pulls back and flicks */
+#coach{position:absolute;left:50%;bottom:calc(var(--bot) + 216px);transform:translateX(-50%);z-index:6;pointer-events:none;display:none;flex-direction:column;align-items:center;gap:8px;}
+#coach.on{display:flex;}
+#coach{--pull:100px;}
+#coach .track{position:relative;width:150px;height:148px;}
+#coach .thumb{position:absolute;left:50%;top:12px;width:30px;height:30px;margin-left:-15px;border-radius:50%;background:rgba(242,230,207,.85);box-shadow:0 0 0 3px rgba(87,230,201,.55),0 2px 0 var(--ink);animation:coach 5s ease-in-out infinite;}
+#coach .mbar{position:relative;width:132px;height:10px;background:rgba(0,0,0,.6);border:1px solid var(--edge);border-radius:5px;overflow:hidden;}
+#coach .mbar .mg{position:absolute;top:0;bottom:0;left:62%;width:14%;background:rgba(87,230,201,.45);animation:coachG 5s linear infinite;}
+#coach .mbar .mt{position:absolute;top:1px;bottom:1px;width:4px;margin-left:-2px;background:var(--paper);border-radius:2px;left:0;animation:coachT 5s linear infinite;}
+#coach span{font:700 12px/1 var(--cond);letter-spacing:.12em;text-transform:uppercase;color:var(--paper);background:var(--chip);border:1px solid var(--edge);padding:5px 8px;border-radius:4px;white-space:nowrap;}
+@keyframes coach{0%{transform:translate(0,0);opacity:0}6%{opacity:1}16%{transform:translate(-34px,0)}28%{transform:translate(34px,0)}36%{transform:translate(0,0)}46%{transform:translate(0,var(--pull))}75%{transform:translate(0,var(--pull))}81%{transform:translate(0,-10px);opacity:1}92%{transform:translate(0,-30px);opacity:0}100%{transform:translate(0,-30px);opacity:0}}
+@keyframes coachT{0%,46%{left:0;opacity:.35}47%{opacity:1}76%{left:69%;opacity:1}92%{left:69%;opacity:0}100%{left:0;opacity:0}}
+@keyframes coachG{0%,66%{background:rgba(87,230,201,.4)}70%,80%{background:rgba(87,230,201,.95)}90%,100%{background:rgba(87,230,201,.4)}}
+#stage.calm #coach .thumb,#stage.calm #coach .mbar i{animation-duration:7s;}
+/* a short phone upright: a shorter pull, so the thumb stays clear of the pins */
+@media (max-height:700px) and (orientation:portrait){#coach{--pull:76px;}#coach .track{height:122px;}}
+
+/* ---- touch controls ---- */
+#pad{position:absolute;left:calc(22px + var(--left));bottom:calc(var(--bot) + 26px);width:132px;height:132px;z-index:6;opacity:.55;transition:opacity .2s;}
+#pad.live{opacity:.9;}
+#padRing{position:absolute;inset:0;border-radius:50%;border:2px solid var(--edge);background:rgba(24,16,30,.35);}
+#padNub{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;background:var(--paper);opacity:.85;box-shadow:0 2px 0 var(--ink);}
+#btns{position:absolute;right:calc(22px + var(--right));bottom:calc(var(--bot) + 26px);z-index:6;display:flex;gap:14px;align-items:flex-end;}
+.abtn{width:68px;height:68px;border-radius:50%;border:2px solid var(--ink);background:var(--honey);color:var(--ink);display:grid;place-items:center;font:800 24px/1 var(--cond);box-shadow:0 4px 0 var(--ink);opacity:.9;cursor:pointer;touch-action:none;}
+.abtn small{display:block;font:700 9px/1 var(--cond);letter-spacing:.12em;text-transform:uppercase;margin-top:2px;}
+.abtn.push{transform:translateY(3px);box-shadow:0 1px 0 var(--ink);}
+#btnB{background:var(--ember);color:var(--paper);margin-bottom:34px;}
+#stage.lefty #pad{left:auto;right:calc(22px + var(--right));}
+#stage.lefty #btns{right:auto;left:calc(22px + var(--left));flex-direction:row-reverse;}
+#stage.pad #pad,#stage.pad #btns,#stage.keys #pad,#stage.keys #btns{display:none;}
+#stage.bowling #pad{display:none;}
+#stage:has(> .sheet:not([hidden])) #pad,#stage:has(> .sheet:not([hidden])) #btns,#stage:has(> #panels.on) #pad,#stage:has(> #panels.on) #btns{display:none;}      /* not behind a sheet (the title, the menu, a card, the end of a game) or the recap, where they did nothing */
+#stage.bowling #btnA{display:none;}
+/* the throw: the swing bar. On a phone it comes up just above the thumb, where the eyes are, not under the hand; a
+   word over it says what to do (HOLD, NOW!, LATE) and then how it went. Power is its own thin bar; hook shows for
+   keys and pads (on glass it is which way the flick goes) */
+#swing{position:absolute;left:50%;bottom:calc(var(--bot) + 30px);transform:translateX(-50%);width:min(80vw,340px);z-index:6;pointer-events:none;opacity:0;transition:opacity .15s;}
+#swing.on{opacity:1;}
+#swing .call{display:flex;align-items:baseline;justify-content:center;gap:10px;margin-bottom:6px;text-shadow:0 2px 0 #000;white-space:nowrap;}
+#swing .call b{font:800 26px/1 var(--cond);letter-spacing:.08em;color:var(--paper);}
+#swing .call span{font:700 13px/1 var(--cond);letter-spacing:.1em;text-transform:uppercase;color:var(--paper2);}
+#swing .bar{position:relative;height:22px;background:rgba(0,0,0,.62);border:2px solid var(--edge);border-radius:11px;overflow:hidden;transition:box-shadow .12s,border-color .12s;}
+#swing .sweet{position:absolute;top:0;bottom:0;left:62%;width:14%;background:rgba(87,230,201,.32);border-left:2px solid var(--mint);border-right:2px solid var(--mint);display:grid;place-items:center;}
+#swing .sweet i{font:800 10px/1 var(--cond);letter-spacing:.12em;color:var(--mint);font-style:normal;}
+#swing .tick{position:absolute;top:1px;bottom:1px;width:16px;margin-left:-8px;box-sizing:border-box;border-radius:4px;border:3px solid var(--paper);box-shadow:0 0 0 1.5px var(--ink),inset 0 0 0 1px rgba(20,12,24,.7);left:0;}
+#swing[data-call="now"] .bar{border-color:var(--mint);box-shadow:0 0 14px rgba(87,230,201,.75);}
+#swing[data-call="now"] .sweet{background:rgba(87,230,201,.78);}
+#swing .sweet i{transition:opacity .12s;}
+#swing[data-call="now"] .sweet i{opacity:0;}
+#swing[data-call="now"] .call b,#swing[data-res="perfect"] .call b{color:var(--mint);}
+#swing[data-call="late"] .call b,#swing[data-res="early"] .call b,#swing[data-res="late"] .call b{color:var(--ember);}
+#swing .row{display:flex;align-items:center;gap:8px;margin-top:6px;}
+#swing .row .lab{font:700 10px/1 var(--cond);letter-spacing:.14em;color:var(--paper2);text-shadow:0 1px 0 #000;}
+#swing .pbar{flex:1;height:6px;background:rgba(0,0,0,.55);border:1px solid var(--edge);border-radius:3px;overflow:hidden;}
+#swing .pow{height:100%;width:0;background:linear-gradient(90deg,var(--forest),var(--honey) 60%,var(--ember));}
+#swing .spin{margin-top:6px;height:6px;background:rgba(0,0,0,.5);border:1px solid var(--edge);border-radius:3px;position:relative;}
+#swing .spin i{position:absolute;top:-3px;width:10px;height:10px;border-radius:50%;background:var(--honey);left:50%;margin-left:-5px;}
+#stage:not(.keys):not(.pad) #swing .spin{display:none;}
+#aim{position:absolute;left:50%;top:50%;z-index:5;pointer-events:none;display:none;}
+#hint2{position:absolute;left:50%;bottom:calc(var(--bot) + 96px);transform:translateX(-50%);z-index:6;pointer-events:none;font:600 13px/1.3 var(--ui);color:var(--paper2);text-shadow:0 1px 0 #000;opacity:0;transition:opacity .3s;text-align:center;white-space:nowrap;}
+#hint2.on{opacity:1;}
+#hint2 b{color:var(--honey);font-weight:700;}
+#hint2 b.miss{color:var(--ember);}
+#deckMap i.first{background:var(--ember);border-color:var(--ink);box-shadow:0 0 0 2px rgba(255,122,26,.55);}      /* the first pin the line meets, in ember; the rest of the path in honey */
+/* on the lane: the line's readout and the focus prompt sit above the B button, clear of it */
+#stage.bowling #hint2{left:calc(16px + var(--left));right:calc(16px + var(--right));transform:none;bottom:calc(var(--bot) + 140px);white-space:normal;}
+#stage.bowling #prompt{bottom:calc(var(--bot) + 176px);}
+/* a phone on its side: the buttons sit at the edges, so the readout goes back down to the bottom and the thumb sits above it */
+@media (max-height:500px){#stage.bowling #hint2{bottom:calc(var(--bot) + 14px);}#stage.bowling #prompt{bottom:calc(var(--bot) + 46px);}#coach{bottom:calc(var(--bot) + 84px);--pull:44px;}#coach .track{height:64px;}
+  /* and the focus meter and the goal go to the left under the chips, so the pins at the end of the lane are not under them */
+  #focus{left:calc(12px + var(--left));transform:none;width:min(28vw,200px);top:calc(var(--top) + 112px);}#focus .lab{text-align:left;}
+  #chal{left:calc(12px + var(--left));transform:none;top:calc(var(--top) + 138px);max-width:min(30vw,260px);white-space:normal;line-height:1.25;}
+  /* and on the lane the toast keeps to the right of that column, centred in what is left */
+  #stage.bowling #toast{left:calc(24px + var(--left) + min(30vw,260px));right:calc(16px + var(--right));transform:none;width:fit-content;max-width:none;margin:0 auto;}}
+
+/* ---- sheets ---- */
+/* a flex column with the box's margins on auto: centred while it fits, and from the top (so it scrolls, all of it) when
+   it is taller than the screen. Centred in a grid, the title's top 80 px were off the top of a small phone and could
+   not be scrolled to */
+.sheet{position:absolute;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;background:rgba(20,12,24,.62);padding:calc(var(--top) + 14px) calc(14px + var(--right)) calc(var(--bot) + 14px) calc(14px + var(--left));overflow:auto;touch-action:pan-y;overscroll-behavior:contain;}
+.sheet[hidden]{display:none;}
+.panelbox{box-sizing:border-box;max-width:100%;flex:none;margin:auto 0;background:var(--paper);color:var(--ink);border:2px solid var(--ink);border-radius:6px;box-shadow:6px 6px 0 var(--ink);width:min(92vw,560px);padding:18px 20px 16px;position:relative;}
+.panelbox h1{font:700 clamp(34px,8vw,56px)/1 var(--display);margin:0 0 6px;color:var(--ink);letter-spacing:-.01em;}
+.panelbox h1 span{color:var(--ox);}
+.panelbox h2{font:700 24px/1.1 var(--display);margin:0 0 8px;}
+.panelbox .k{font:700 12px/1 var(--cond);letter-spacing:.2em;text-transform:uppercase;color:var(--ember);margin-bottom:8px;}
+.panelbox p{font:500 16px/1.4 var(--ui);margin:6px 0;}
+.panelbox p.sub{color:var(--ink2);}
+.panelbox p.cont{font:600 14px/1.35 var(--cond);letter-spacing:.04em;color:var(--ox);background:rgba(122,46,46,.08);border-left:3px solid var(--ox);padding:6px 10px;}
+.btnrow{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;}
+.btnrow.first{margin:6px 0 4px;}
+#title .k{padding-right:34px;}                 /* clear of the pins sticker in the corner */
+/* a phone on its side: the title tightens up so it fits without scrolling */
+@media (max-height:500px){#title .panelbox{padding:14px 18px 10px;}#title h1{font-size:40px;}#title .sub{margin:4px 0 0;}#title .btnrow{margin-top:10px;}#title .steps{margin:8px 0 4px;}#title .steps div{padding:6px 8px 7px;}#sig{margin-top:8px;}}
+.btn{background:var(--ink);color:var(--paper);border:2px solid var(--ink);border-radius:5px;padding:12px 18px;font:700 16px/1 var(--cond);letter-spacing:.08em;text-transform:uppercase;cursor:pointer;box-shadow:3px 3px 0 var(--ox);}
+.btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ox);}
+.btn.ghost{background:transparent;color:var(--ink);box-shadow:none;}
+.btn.ember{background:var(--ember);border-color:var(--ink);}
+.btn.sm{padding:8px 12px;font-size:13px;}
+#sig{margin-top:14px;font:700 11px/1 var(--cond);letter-spacing:.24em;text-transform:uppercase;color:var(--ink2);display:flex;justify-content:space-between;align-items:baseline;}
+#sig i{font-style:normal;letter-spacing:.08em;opacity:.7;}
+#title .panelbox{overflow:hidden;}
+#title .marquee{position:absolute;left:-2px;right:-2px;top:-2px;height:12px;background:var(--ink) radial-gradient(circle at 7px 6px,var(--honey) 2.5px,rgba(255,179,71,.25) 3.5px,transparent 4.5px) 0 0/14px 12px;animation:chase .5s steps(2) infinite;}
+@keyframes chase{to{background-position:14px 0}}
+#title .pins{position:absolute;right:14px;top:14px;font-size:38px;line-height:1;transform:rotate(8deg);opacity:.9;}
+@media (max-width:480px){#title .pins{font-size:24px;right:10px;top:16px;}}   /* a phone: the sticker tucks into the corner, clear of the name */
+.rows{display:grid;gap:6px;margin:10px 0;}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;background:rgba(43,27,51,.06);border-radius:4px;padding:9px 10px;cursor:pointer;font:600 14px/1.2 var(--ui);}
+.row .v{font:700 12px/1 var(--cond);letter-spacing:.1em;text-transform:uppercase;color:var(--ink2);}
+.row.on .v{color:var(--forest);}
+.row.off .v{color:var(--ox);}
+.row.static{cursor:default;}
+.rows .head{background:none;padding:10px 0 0;font:700 12px/1 var(--cond);letter-spacing:.2em;text-transform:uppercase;color:var(--ox);cursor:default;min-height:0!important;}
+.howkeys{font:500 13px/1.5 var(--ui);color:var(--ink2);}
+.howkeys b{color:var(--ink);font-family:var(--cond);letter-spacing:.06em;text-transform:uppercase;}
+.close{position:absolute;right:10px;top:10px;width:32px;height:32px;border-radius:50%;border:2px solid var(--ink);background:var(--paper);font:700 18px/1 var(--cond);cursor:pointer;}
+#cardArt{height:90px;border:2px solid var(--ink);border-radius:4px;margin-bottom:10px;background:var(--plum);display:grid;place-items:center;font:700 40px/1 var(--hand);color:var(--honey);}
+/* on a phone on its side the picture gets shorter, so the card and its buttons fit */
+@media (max-height:500px){#cardArt{height:48px;margin-bottom:6px;font-size:28px;}#card .panelbox{padding:12px 16px 10px;}#card .panelbox h2{font-size:20px;margin:0 0 4px;}#card .panelbox p{margin:4px 0;}#card .ballstats{margin:6px 0;gap:3px;}#card .btnrow{margin-top:8px;}}
+@media (max-height:400px){#cardArt{display:none;}}
+#endStats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0;}
+#endStats div{background:rgba(43,27,51,.07);border-radius:4px;padding:8px;text-align:center;}
+#endStats b{display:block;font:800 26px/1 var(--cond);color:var(--ox);}#endStats b{font-variant-numeric:tabular-nums;}#endStats b.land{animation:land .32s cubic-bezier(.2,.8,.3,1.25);}@keyframes land{0%{transform:scale(1.28)}100%{transform:none}}
+#endStats span{font:700 10px/1 var(--cond);letter-spacing:.14em;text-transform:uppercase;color:var(--ink2);}
+#endLine{font:600 15px/1.4 var(--hand);font-size:22px;color:var(--ox);}
+#endStats div.win{background:rgba(255,122,26,.16);box-shadow:inset 0 0 0 2px var(--ember);}
+#endStrip{display:block;box-sizing:border-box;width:100%;margin:8px 0 0;resize:none;border:2px solid var(--ink);border-radius:4px;background:#fff;color:var(--ink);font:600 15px/1.35 ui-monospace,Menlo,monospace;padding:8px 10px;user-select:text;-webkit-user-select:text;}
+/* bowlers: one to four, passing the phone */
+.seg{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:12px;font:700 12px/1 var(--cond);letter-spacing:.14em;text-transform:uppercase;color:var(--ink2);}
+.seg button{min-width:36px;height:32px;border:2px solid var(--ink);border-radius:4px;background:transparent;color:var(--ink);font:800 15px/1 var(--cond);cursor:pointer;}
+.seg button.on{background:var(--ink);color:var(--paper);}
+.seg i{font-style:normal;letter-spacing:.04em;text-transform:none;font:500 13px/1.2 var(--ui);opacity:.8;}
+@media (max-width:360px){.seg > span{flex-basis:100%;}}      /* a small phone: the label on its own line, the four buttons in a row under it */
+/* a touch screen: every control is at least 44 px to hit. The menu and close buttons keep their look and get a bigger
+   hit area; rows, small buttons, the bowlers pill and the alley's prompt grow */
+@media (pointer:coarse){
+  .rows .row{min-height:44px;box-sizing:border-box;}
+  .btn.sm{min-height:44px;}
+  .seg button{min-width:44px;height:44px;}
+  .close::after,#btnMenu::after{content:"";position:absolute;inset:-9px;}
+  #btnMenu{position:relative;}
+  #stage:not(.bowling) #prompt{padding:12px 14px;}
+  #hint2{font-size:14px;}
+}
+@media (pointer:coarse) and (min-height:501px){#stage:not(.bowling) #prompt{bottom:calc(var(--bot) + 172px);}#dlg{bottom:calc(var(--bot) + 172px);}}
+/* until the game's scripts are in (the inline script below main.js's tag): the title says so; a tap on Bowl now or Walk
+   in is kept and acted on when they are */
+#bootLine{display:none;margin:12px 0 0;font:700 13px/1.3 var(--cond);letter-spacing:.1em;text-transform:uppercase;color:var(--ox);}
+#bootLine i{font-style:normal;animation:blink 1s steps(2) infinite;}
+.booting #bootLine{display:block;}
+.hosted #title{display:none!important;}
+.hosted #stage{background:#06090F;}
+/* the subway's own look on the HUD-less ride: nothing of the alley's shows under the bars */
+body.ride-on #pad,body.ride-on #btns,body.ride-on #prompt,body.ride-on #hint2,body.ride-on #toast,body.ride-on #coach{display:none!important;}
+.booting #title .btnrow .btn{opacity:.55;}
+.booting #title .btnrow .btn.picked{opacity:1;}
+.lanelist{display:grid;gap:8px;margin:12px 0 4px;}
+.lanecard{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;width:100%;text-align:left;background:rgba(43,27,51,.06);border:2px solid var(--ink);border-radius:6px;padding:11px 12px;cursor:pointer;color:var(--ink);font:inherit;box-shadow:3px 3px 0 var(--ink);}
+.lanecard:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink);}
+.lanecard .n{width:38px;height:38px;border-radius:50%;background:var(--ink);color:var(--honey);display:grid;place-items:center;font:800 18px/1 var(--cond);}
+.lanecard b{display:block;font:700 18px/1.1 var(--cond);letter-spacing:.06em;text-transform:uppercase;}
+.lanecard span{display:block;font:500 13px/1.3 var(--ui);color:var(--ink2);margin-top:3px;}
+.lanecard span em{font-style:normal;color:var(--ox);}
+.lanecard .go{font:800 20px/1 var(--cond);color:var(--ember);}
+.lanecard.top{background:var(--honey);}
+.lanecard.top .n{background:var(--ember);color:var(--paper);}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0 6px;}
+.steps div{background:rgba(43,27,51,.06);border-radius:5px;padding:8px 8px 9px;font:600 13px/1.25 var(--ui);color:var(--ink);}
+.steps i{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--ember);color:var(--paper);font:800 12px/1 var(--cond);font-style:normal;margin:0 0 5px;}
+.steps div b{display:block;}
+.steps + p{margin:4px 0 0;font:500 12px/1.4 var(--ui);color:var(--ink2);}
+/* on the lane, B is there only when it does something: a full focus meter (it pulses then) */
+#stage.bowling:not(.focusready) #btnB{display:none;}
+#stage.bowling.focusready #btnB{animation:bready 1.1s ease-in-out infinite;}
+@keyframes bready{50%{box-shadow:0 4px 0 var(--ink),0 0 0 7px rgba(87,230,201,.45);}}
+#stage.calm.bowling.focusready #btnB{animation:none;box-shadow:0 4px 0 var(--ink),0 0 0 5px rgba(87,230,201,.45);}
+/* in the alley, on glass, the prompt is a button too: tap it or B */
+#stage:not(.bowling):not(.keys):not(.pad) #prompt.on{pointer-events:auto;cursor:pointer;border-color:var(--honey);box-shadow:0 2px 0 var(--ink);}
+.stand{display:grid;gap:6px;margin:10px 0 4px;}
+.stand div{display:flex;justify-content:space-between;align-items:center;background:rgba(43,27,51,.07);border-radius:4px;padding:9px 12px;font:700 15px/1 var(--cond);letter-spacing:.08em;text-transform:uppercase;}
+.stand div b{font:800 22px/1 var(--cond);color:var(--ox);}
+.stand div.me{box-shadow:inset 0 0 0 2px var(--ember);}
+
+/* ---- the front door: the menu is the alley's entrance and the things inside it (menu/menu.js). Nothing of the HUD
+   or the thumb controls while it is up; the title card goes once the alley is open ---- */
+#stage.menu #hud,#stage.menu #pad,#stage.menu #btns,#stage.menu #prompt,#stage.menu #hint2,#stage.menu #coach{display:none!important;}
+#stage.menu.hot{cursor:pointer;}
+#title.leaving{pointer-events:none;background:rgba(20,12,24,0);transition:background .45s ease;}
+#title.leaving .panelbox{opacity:0;transform:translateY(-26px) scale(.97);transition:opacity .42s ease,transform .42s ease;}
+#title:not(.leaving) .panelbox{transition:none;}
+html:not(.booting) #title #bowlNow{display:none;}
+.sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0;}
+#fatal{position:absolute;inset:0;display:none;place-items:center;z-index:50;background:var(--ink);color:var(--paper);text-align:center;padding:24px;font:500 16px/1.5 var(--ui);}
+#replayTag{position:absolute;left:calc(16px + env(safe-area-inset-left,0px));top:calc(var(--top) + 146px);z-index:8;font:700 13px/1 var(--cond);letter-spacing:.2em;text-transform:uppercase;color:var(--paper);background:rgba(0,0,0,.55);padding:6px 10px;border-radius:4px;display:none;align-items:center;gap:8px;pointer-events:none;}
+#replayTag.on{display:flex;}
+@media (max-height:500px){#replayTag{left:auto;right:calc(16px + var(--right));top:calc(var(--top) + 56px);}}
+/* a phone upright: down at the left above the readout, clear of the toast (the ball's line) that is up during the replay */
+@media (min-height:501px){#replayTag{top:auto;bottom:calc(var(--bot) + 190px);}}
+#replayTag i{width:9px;height:9px;border-radius:50%;background:#E0332E;animation:blink 1s steps(2) infinite;}
+#stats{position:absolute;left:calc(8px + var(--left));bottom:calc(var(--bot) + 8px);z-index:30;font:600 11px/1.3 ui-monospace,Menlo,monospace;color:var(--mint);background:rgba(0,0,0,.6);padding:4px 6px;border-radius:3px;display:none;pointer-events:none;white-space:pre;}
+#stats.on{display:block;}
+</style>
+<script>
+/* The title card is up before the game is. Until main.js has booted (it calls __BKBOOT.done()), the title says so, and a
+   tap on Bowl now is kept for it (once the game is up, the card goes and the evening starts at the front door). A main.js from before v0.2.3, out of a cache, does not call done(): the check
+   below sees the game come up as window.__BK instead, and replays the tap. If one of the game's scripts does not arrive,
+   or throws while booting, the title says so with a reload, rather than leaving two buttons that do nothing. The logic
+   runs on B.booting; the class on <html> is only for the look. */
+(function () {
+  var d = document.documentElement, B = window.__BKBOOT = { booting: true, pending: null, failed: false };
+  d.classList.add('booting');
+  /* inside Place of Sands (?from=pos) the title never shows: the ride in plays as soon as the game is up */
+  if (/[?&]from=pos\b/.test(location.search)) d.classList.add('hosted');
+  var line = function (t) { var l = document.getElementById('bootLine'); if (l) l.innerHTML = t + '<i>…</i>'; };
+  B.done = function () {
+    if (!B.booting) return false;
+    B.booting = false; d.classList.remove('booting'); clearTimeout(B.slow); clearInterval(B.poll);
+    if (B.failed) { var f = document.getElementById('fatal'); if (f) f.style.display = 'none'; }      /* it came up after all */
+    var p = document.querySelectorAll('#title .picked'); for (var i = 0; i < p.length; i++) p[i].classList.remove('picked');
+    return true;
+  };
+  document.addEventListener('click', function (e) {
+    if (!B.booting) return;
+    var b = e.target && e.target.closest && e.target.closest('#bowlNow'); if (!b) return;
+    B.pending = b.id; b.classList.add('picked'); line('On its way: it starts as soon as the alley is open');
+  }, true);
+  B.slow = setTimeout(function () { if (B.booting) line('Still opening: a slow connection'); }, 12000);
+  B.poll = setInterval(function () { if (window.__BK && B.done() && B.pending) { var b = document.getElementById(B.pending); B.pending = null; if (b) b.click(); } }, 250);
+  B.fail = function (why) {
+    if (!B.booting || B.failed) return; B.failed = true;
+    var f = document.getElementById('fatal'); if (!f) return;
+    var old = !(window.HTMLScriptElement && HTMLScriptElement.supports && HTMLScriptElement.supports('importmap'));
+    f.querySelector('div').innerHTML = old ? '<b>This browser is too old for the game.</b><br>It needs ES modules and import maps (Safari 16.4+, Chrome 89+).'
+      : '<b>The alley did not open.</b><br>' + (why ? 'It stopped on: ' + String(why).replace(/[<>&]/g, '').slice(0, 140) : 'Part of the game did not load; the connection, most likely.') + '<br><button class="btn ember" style="margin-top:16px" onclick="location.reload()">Try again</button>';
+    f.style.display = 'grid';
+  };
+  /* the game's own scripts only: main.js's tag failing to load (its module graph did not arrive; seen on the way down,
+     since it does not bubble), or an exception thrown from src/ or vendor/ while booting */
+  window.addEventListener('error', function (e) {
+    if (!B.booting) return;
+    var t = e.target;
+    if (t && t.tagName === 'SCRIPT') { if (/src\/main\.js/.test(t.src || '')) B.fail(); return; }
+    if (e.message && /\/(src|vendor)\//.test(e.filename || '')) B.fail(e.message);
+  }, true);
+})();
+</script>
+</head>
+<body>
+<div id="stage">
+  <canvas id="gl"></canvas>
+  <div class="fx" id="scan"></div>
+  <div class="fx" id="grain"></div>
+  <div class="fx" id="speed"></div>
+  <div class="fx" id="vig"></div>
+  <div class="fx" id="flash"></div>
+  <div class="lb" id="lbT"></div><div class="lb" id="lbB"></div>
+  <div class="fx" id="curtain"></div>
+
+  <div id="hud" class="hidden">
+    <div id="hudLeft">
+      <div class="chip" id="chipLane">Lane <b id="nLane">–</b></div>
+      <div class="chip" id="chipPlayer" hidden>Bowler <b id="nPlayer">1</b></div>
+      <div class="chip ember" id="chipFrame"><span id="lFrame">Frame</span> <b id="nFrame">1</b></div>
+      <div class="chip" id="chipScore">Score <b id="nScore">0</b></div>
+    </div>
+    <div id="hudRight"><button id="btnMenu" aria-label="Menu"><i></i></button></div>
+  </div>
+  <div id="score"></div>
+  <div id="focus"><div class="lab">Focus</div><div class="bar"><div class="fill" id="focusFill"></div></div></div>
+  <div id="chal"></div>
+  <div id="deckMap" aria-hidden="true"></div>
+
+  <div id="words"></div>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <div id="prompt"></div>
+  <div id="hint2"></div>
+  <div id="coach" aria-hidden="true"><div class="track"><i class="thumb"></i></div><div class="mbar"><i class="mg"></i><i class="mt"></i></div><span>slide · pull down &amp; hold · flick at NOW</span></div>
+  <div id="dlg"><div class="who"><span id="dlgName"></span><i id="dlgRole"></i></div><div class="txt" id="dlgText"></div><div class="more">tap ▸</div></div>
+
+  <div id="swing" data-call="hold">
+    <div class="call"><b id="swingCall">HOLD</b><span id="swingTag"></span></div>
+    <div class="bar"><div class="sweet" id="swingSweet"><i>NOW</i></div><div class="tick" id="swingTick"></div></div>
+    <div class="row"><span class="lab">POWER</span><div class="pbar"><div class="pow" id="swingPow"></div></div></div>
+    <div class="spin"><i id="spinNub"></i></div>
+  </div>
+
+  <div id="pad"><div id="padRing"></div><div id="padNub"></div></div>
+  <div id="btns">
+    <button class="abtn" id="btnB">B<small>act</small></button>
+    <button class="abtn" id="btnA">A<small>jump</small></button>
+  </div>
+
+  <div id="panels"><div class="dim"></div><div class="kick" id="panelKick">Previously, at Kings County Lanes</div>
+    <div class="panel p0"></div><div class="panel p1"></div><div class="panel p2"></div>
+    <button class="btn ember go" id="panelGo" hidden>Pick it up</button>
+  </div>
+
+  <!-- title -->
+  <div class="sheet" id="title">
+    <div class="panelbox">
+      <div class="marquee"></div>
+      <div class="pins" aria-hidden="true">🎳</div>
+      <div class="k">Made in Brooklyn Games presents</div>
+      <h1>Kings <span>County</span> Lanes</h1>
+      <p class="sub">A low-poly bowling alley in Brooklyn, one October night under the marquee. The menu is out front: the doors, the posters. Lane five has a situation.</p>
+      <p id="bootLine" role="status">Opening the alley<i>…</i></p>
+      <div class="btnrow">
+        <button class="btn ember" id="bowlNow">Bowl now</button>
+      </div>
+      <div id="sig">Made in Brooklyn Games<i id="sigBuild"></i></div>
+    </div>
+  </div>
+
+  <!-- pick a lane: every kind of game, one tap from the title or the menu -->
+  <div class="sheet" id="lanes" hidden>
+    <div class="panelbox">
+      <button class="close" id="lanesClose" aria-label="Close">×</button>
+      <div class="k">Pearl's counter</div>
+      <h2>Pick a lane</h2>
+      <div class="lanelist" id="laneList"></div>
+      <div class="seg" id="bowlers" role="group" aria-label="Bowlers"><span>Bowlers</span><button data-n="1">1</button><button data-n="2">2</button><button data-n="3">3</button><button data-n="4">4</button><i id="bowlersNote"></i></div>
+    </div>
+  </div>
+
+  <!-- menu -->
+  <div class="sheet" id="menu" hidden>
+    <div class="panelbox">
+      <button class="close" id="menuClose" aria-label="Close">×</button>
+      <div class="k">Totals</div>
+      <h2 id="menuTitle">Kings County Lanes</h2>
+      <p class="sub" id="menuLine"></p>
+      <div class="btnrow first">
+        <button class="btn sm" id="menuLanes">Pick a lane</button>
+        <button class="btn sm ghost" id="menuFront" hidden>Out front</button>
+        <button class="btn sm" id="menuCoach" hidden>Show me the throw</button>
+        <button class="btn sm" id="menuQuit" hidden>Leave the lane</button>
+      </div>
+      <div class="rows" id="menuRows"></div>
+      <div class="howkeys" id="menuHow"></div>
+      <div class="btnrow">
+        <button class="btn sm ghost" id="menuReset">Start over</button>
+      </div>
+      <p class="sub" style="font-size:12px;margin-top:10px">Three.js (MIT) · cannon-es (MIT) · the beat and every sound are drawn by the page itself.</p>
+    </div>
+  </div>
+
+  <!-- lore / trophy cards -->
+  <div class="sheet" id="card" hidden>
+    <div class="panelbox">
+      <button class="close" id="cardClose" aria-label="Close">×</button>
+      <div id="cardArt"></div>
+      <div class="k" id="cardKicker"></div>
+      <h2 id="cardTitle"></h2>
+      <p id="cardBody"></p>
+    </div>
+  </div>
+
+  <!-- the end of a game -->
+  <div class="sheet" id="ending" hidden>
+    <div class="panelbox">
+      <div class="k" id="endKick">Game over</div>
+      <h2 id="endTitle">That's a game.</h2>
+      <div id="endStats"></div>
+      <p id="endLine"></p>
+      <textarea id="endStrip" readonly hidden aria-label="Today's card"></textarea>
+      <div class="btnrow">
+        <button class="btn" id="endAgain">Bowl another</button>
+        <button class="btn ember" id="endCopy" hidden>Copy the card</button>
+        <button class="btn ghost" id="endLanes">Other lanes</button>
+        <button class="btn ghost" id="endClose">Back to the alley</button>
+        <button class="btn ghost" id="endShare" hidden>Share the card</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- pass the phone: between bowlers -->
+  <div class="sheet" id="pass" hidden>
+    <div class="panelbox">
+      <div class="k" id="passKick">Pass the phone</div>
+      <h2 id="passTitle">Bowler 2, you're up</h2>
+      <div class="stand" id="passStand"></div>
+      <div class="btnrow"><button class="btn ember" id="passGo">I've got it</button></div>
+    </div>
+  </div>
+
+  <!-- the front door's buttons, for a screen reader: the same as the ones written on the alley (menu/menu.js) -->
+  <nav id="menu3d" class="sr" aria-label="The front door: Kings County Lanes"></nav>
+  <div id="replayTag"><i></i>Replay</div>
+  <div id="stats"></div>
+  <div id="fatal"><div><b>The page could not start.</b><br>Three.js did not load. Keep the vendor folder beside index.html, and serve it over http(s) rather than opening the file.</div></div>
+</div>
+
+<script src="music/tracks.js"></script>
+<script type="module" src="src/main.js"></script>
+<script nomodule>document.getElementById('fatal').style.display='grid';document.querySelector('#fatal div').innerHTML='<b>This browser is too old for the game.</b><br>It needs ES modules and import maps (Safari 16.4+, Chrome 89+).';</script>
+</body>
+</html>
