@@ -51,13 +51,30 @@
     try { localStorage.setItem(STORE_KEY, JSON.stringify(tape)); } catch (err) { /* storage blocked: list lives for this visit */ }
   }
   function isTaped(id) { return tape.indexOf(id) !== -1; }
-  function toggleTape(id) {
+  function toggleTape(id, btn) {
     var ep = byId(id);
     if (isTaped(id)) { tape = tape.filter(function (t) { return t !== id; }); toast("Erased “" + ep.title + "” from your tape"); }
-    else { tape.push(id); toast("Taped “" + ep.title + "”"); }
+    else {
+      tape.push(id);
+      toast("● REC  “" + ep.title + "” is on " + (tapeName() ? "“" + tapeName() + "”" : "your tape"));
+      if (!reduceMotion) recFeedback(btn);
+    }
     save();
     syncTapeUI(id);
   }
+  // A short "recording" moment: the button's red light blinks and the masthead cassette reels turn.
+  function recFeedback(btn) {
+    var tb = $("open-tape");
+    tb.classList.remove("rolling"); void tb.offsetWidth; tb.classList.add("rolling");
+    clearTimeout(tb._t); tb._t = setTimeout(function () { tb.classList.remove("rolling"); }, 1100);
+    if (!btn) return;
+    btn.classList.remove("recording"); void btn.offsetWidth; btn.classList.add("recording");
+    setTimeout(function () { btn.classList.remove("recording"); }, 900);
+  }
+
+  var NAME_KEY = "holiday-special:tape-name:v1";
+  function tapeName() { try { return (localStorage.getItem(NAME_KEY) || "").trim(); } catch (err) { return ""; } }
+  function setTapeName(v) { try { localStorage.setItem(NAME_KEY, v); } catch (err) { /* ignore */ } }
   function byId(id) { for (var i = 0; i < EPISODES.length; i++) if (EPISODES[i].id === id) return EPISODES[i]; }
 
   function syncTapeUI(changedId) {
@@ -82,13 +99,14 @@
     $("tape-empty").hidden = eps.length > 0;
     list.hidden = eps.length === 0;
     $("tape-clear").hidden = eps.length === 0;
+    $("tape-tools").hidden = eps.length === 0;
     $("tape-sub").textContent = eps.length
       ? eps.length + (eps.length === 1 ? " episode" : " episodes") + " · saved on this device only"
       : "Saved on this device only.";
-    eps.forEach(function (e) {
+    eps.forEach(function (e, i) {
       var li = document.createElement("li");
       li.innerHTML =
-        '<span class="t-title"></span><span class="t-meta"></span>' +
+        '<span class="t-no" aria-hidden="true">' + String(i + 1).padStart(2, "0") + '</span><span class="t-title"></span><span class="t-meta"></span>' +
         '<button type="button" class="btn btn-quiet">Erase</button>';
       li.querySelector(".t-title").textContent = e.title;
       li.querySelector(".t-meta").textContent = e.show + " · " + seLabel(e) + " · " + e._year;
@@ -127,9 +145,12 @@
       network: fd.get("network") || "all",
       holiday: fd.get("holiday") || "all",
       sort: fd.get("sort") || "date",
-      taped: $("taped-only").checked
+      taped: $("taped-only").checked,
+      yt: $("yt-only").checked
     };
   }
+  var ytCount = EPISODES.filter(function (e) { return e.youtube; }).length;
+  $("yt-only-label").textContent = "Has a Watch on YouTube link (" + ytCount + ")";
 
   function matches(e, s, terms) {
     if (s.genre !== "all" && e.genre !== s.genre) return false;
@@ -137,6 +158,7 @@
     if (s.network !== "all" && e.network !== s.network) return false;
     if (s.holiday !== "all" && (e.holidays || []).indexOf(s.holiday) === -1) return false;
     if (s.taped && !isTaped(e.id)) return false;
+    if (s.yt && !e.youtube) return false;
     if (!terms.length) return true;
     if (terms.length > 1 && e._hayCompact.indexOf(terms.join("")) !== -1) return true;
     for (var i = 0; i < terms.length; i++) {
@@ -220,14 +242,17 @@
       if (s.holiday !== "all") bits.push(HOLIDAY_LABEL[s.holiday]);
       $("empty-msg").textContent = s.taped && !tape.length
         ? "Your tape is blank, so there’s nothing to show yet. Tape a few episodes first."
-        : "Nothing in the guide matches " + (bits.length ? bits.join(" + ") : "those filters") + (s.taped ? " on your tape" : "") + ". Try fewer words, or clear the filters.";
+        : "Nothing in the guide matches " + (bits.length ? bits.join(" + ") : "those filters") + (s.taped ? " on your tape" : "") + (s.yt ? " with a YouTube link" : "") + ". Try fewer words, or clear the filters.";
+      renderTry();
     }
-    var filtered = s.q || s.genre !== "all" || s.decade !== "all" || s.network !== "all" || s.holiday !== "all" || s.taped;
+    var filtered = s.q || s.genre !== "all" || s.decade !== "all" || s.network !== "all" || s.holiday !== "all" || s.taped || s.yt;
     summary.innerHTML = filtered
       ? "Showing <strong>" + list.length + "</strong> of " + EPISODES.length + " episodes."
       : "All <strong>" + EPISODES.length + "</strong> episodes, " + (s.sort === "show" ? "grouped by show." : "in the order they first aired.");
+    $("surprise").disabled = list.length < 2;
+    egg(terms);
 
-    var extra = ["network", "holiday", "sort"].filter(function (k) { return s[k] !== "all" && s[k] !== "date"; }).length + (s.taped ? 1 : 0);
+    var extra = ["network", "holiday", "sort"].filter(function (k) { return s[k] !== "all" && s[k] !== "date"; }).length + (s.taped ? 1 : 0) + (s.yt ? 1 : 0);
     $("filters-toggle").textContent = extra ? "More filters (" + extra + ")" : "More filters";
 
     syncTapeUI();
@@ -241,6 +266,7 @@
     if (s.q) p.set("q", s.q);
     ["genre", "decade", "network", "holiday"].forEach(function (k) { if (s[k] !== "all") p.set(k, s[k]); });
     if (s.sort !== "date") p.set("sort", s.sort);
+    if (s.yt) p.set("yt", "1");
     var str = p.toString();
     try { history.replaceState(null, "", location.pathname + (str ? "?" + str : "") + location.hash); } catch (err) { /* file:// in some browsers */ }
   }
@@ -256,6 +282,8 @@
       var v = p.get(k), sel = $(k);
       if (v && Array.prototype.some.call(sel.options, function (o) { return o.value === v; })) { sel.value = v; form.classList.add("open"); $("filters-toggle").setAttribute("aria-expanded", "true"); }
     });
+    if (p.get("yt") === "1") { $("yt-only").checked = true; form.classList.add("open"); $("filters-toggle").setAttribute("aria-expanded", "true"); }
+    readSharedTape(p);
   }
 
   function resetAll() {
@@ -303,6 +331,170 @@
     $("cover-stats").innerHTML = rows.map(function (r) { return "<div><dt>" + r[1] + "</dt><dd>" + r[0] + "</dd></div>"; }).join("");
   })();
 
+  /* ---------- Easter eggs (only for the right search words) ---------- */
+  var EGGS = {
+    festivus: "The aluminium pole is up. Airing of grievances to follow.",
+    chrismukkah: "Eight nights plus one big morning: the best of both.",
+    kwanzaa: "Seven principles, seven candles. Habari gani?"
+  };
+  function egg(terms) {
+    var el = $("egg"), word = terms.join("");
+    var hit = Object.keys(EGGS).filter(function (k) { return word.indexOf(k) !== -1; })[0];
+    if (!hit) { el.hidden = true; el.dataset.k = ""; return; }
+    if (el.dataset.k === hit) return;
+    el.dataset.k = hit;
+    el.textContent = EGGS[hit];
+    el.className = "egg egg-" + hit;
+    el.hidden = false;
+  }
+
+  /* ---------- Empty-state suggestions ---------- */
+  var TRY = ["Festivus", "Chrismukkah", "Pokémon", "Hanukkah", "Batman", "Doctor Who", "Rugrats"];
+  function renderTry() {
+    var cur = norm(q.value);
+    var picks = TRY.filter(function (t) { return norm(t) !== cur; }).slice(0, 4);
+    $("try-chips").innerHTML = picks.map(function (t) { return '<button type="button" class="try-chip" data-q="' + esc(t) + '">' + esc(t) + "</button>"; }).join("");
+  }
+
+  /* ---------- Tune to an episode (Change the channel, Tonight's lineup) ---------- */
+  function rowEl(id) { return results.querySelector('.row[data-id="' + CSS.escape(id) + '"]'); }
+  var tuneToken = 0;
+  function tuneTo(id, quiet) {
+    var r = rowEl(id);
+    if (!r) { resetAll(); r = rowEl(id); }
+    if (!r) return;
+    results.querySelectorAll(".row.tuned").forEach(function (x) { x.classList.remove("tuned"); });
+    r.classList.remove("reveal"); r.classList.add("in");
+    // Nearby rows glide into place; far ones cut straight there, like changing the channel.
+    var far = Math.abs(r.getBoundingClientRect().top - innerHeight / 2) > innerHeight * 1.5;
+    var glide = !reduceMotion && !far;
+    r.scrollIntoView({ behavior: glide ? "smooth" : "instant", block: "center" });
+    r.setAttribute("tabindex", "-1");
+    r.focus({ preventScroll: true });
+    // Show the static once the row has arrived on screen, not mid-scroll.
+    var token = ++tuneToken, done = false;
+    function land() {
+      if (done || token !== tuneToken) return;
+      done = true;
+      window.removeEventListener("scrollend", land);
+      r.classList.add("tuned");
+      clearTimeout(r._t); r._t = setTimeout(function () { r.classList.remove("tuned"); }, 2600);
+    }
+    if (!glide) land();
+    else { window.addEventListener("scrollend", land); setTimeout(land, 700); }
+    var e = byId(id);
+    if (!quiet) toast("Now showing: " + e.show + ", “" + e.title + "”");
+  }
+  var lastPick = null, dialTurn = 0;
+  function surprise() {
+    var rows = Array.prototype.slice.call(results.querySelectorAll(".row"));
+    if (rows.length > 1) rows = rows.filter(function (r) { return r.dataset.id !== lastPick; });
+    if (!rows.length) return;
+    var r = rows[Math.floor(Math.random() * rows.length)];
+    lastPick = r.dataset.id;
+    dialTurn += 60 + Math.floor(Math.random() * 4) * 30;
+    document.querySelector("#surprise .dial").style.transform = "rotate(" + dialTurn + "deg)";
+    tuneTo(lastPick);
+  }
+
+  /* ---------- Tonight's lineup + countdown ---------- */
+  function doy(m, d) { return Math.round((Date.UTC(2001, m, d) - Date.UTC(2001, 0, 1)) / 864e5); }
+  (function tonight() {
+    var now = new Date();
+    var t = doy(now.getMonth(), now.getDate());
+    var scored = EPISODES.map(function (e) {
+      var a = Math.abs(doy(e._date.getMonth(), e._date.getDate()) - t);
+      return { e: e, d: Math.min(a, 365 - a) };
+    }).sort(function (a, b) { return a.d - b.d || a.e._year - b.e._year; });
+    if (!scored.length || scored[0].d > 45) return; // out of season: keep the page quiet
+    var seen = {}, picks = [];
+    scored.forEach(function (x) { if (picks.length < 4 && !seen[x.e.show]) { seen[x.e.show] = 1; picks.push(x); } });
+    var label = MONTHS[now.getMonth()] + " " + now.getDate();
+    $("tonight-date").textContent = DAYS[now.getDay()] + " · " + label;
+    $("tonight-note").textContent = picks[0].d === 0
+      ? "Real episodes from the guide that first aired on " + label + " or close to it."
+      : "Real episodes from the guide whose first air date sits closest to " + label + ".";
+    $("tonight-list").innerHTML = picks.map(function (x, i) {
+      var e = x.e, d = e._date;
+      var when = x.d === 0 ? "On this date" : x.d === 1 ? "1 day off" : x.d + " days off";
+      return '<li style="--i:' + i + '">' +
+        '<span class="bug" data-net="' + esc(e.network) + '">' + esc(e.bug || e.network) + "</span>" +
+        '<button type="button" class="tune" data-id="' + e.id + '">' +
+          '<span class="tune-show">' + esc(e.show) + "</span>" +
+          '<span class="tune-title">' + esc(e.title) + "</span>" +
+          '<span class="tune-meta">' + MONTHS[d.getMonth()] + " " + d.getDate() + ", " + e._year + " · " + when + "</span>" +
+          '<span class="visually-hidden">, show it in the listings</span>' +
+        "</button></li>";
+    }).join("");
+    var xmas = new Date(now.getFullYear(), 11, 25);
+    var days = Math.round((xmas - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 864e5);
+    var c = $("countdown");
+    if (days === 0) { c.textContent = "It’s Christmas. Everything’s on."; c.hidden = false; }
+    else if (days > 0 && days <= 40) { c.innerHTML = "<strong>" + days + "</strong> " + (days === 1 ? "sleep" : "sleeps") + " till Christmas"; c.hidden = false; }
+    $("tonight").hidden = false;
+  })();
+
+  /* ---------- Share, print and receive a tape ---------- */
+  function tapeEps() { return tape.map(byId).filter(Boolean); }
+  function shareTape() {
+    var eps = tapeEps();
+    if (!eps.length) return;
+    var name = tapeName() || "My holiday tape";
+    var url = location.origin + location.pathname + "?tape=" + encodeURIComponent(eps.map(function (e) { return e.id; }).join(",")) + (tapeName() ? "&label=" + encodeURIComponent(tapeName()) : "");
+    var text = name + "\n" + eps.map(function (e, i) { return (i + 1) + ". " + e.show + ": " + e.title + " (" + e._year + ")"; }).join("\n");
+    var copy = function () {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text + "\n\nLoad it in Holiday Special: " + url)
+          .then(function () { toast("Copied the list and a link that loads it"); })
+          .catch(function () { window.prompt("Copy this link to share your tape", url); });
+      } else window.prompt("Copy this link to share your tape", url);
+    };
+    if (navigator.share && window.matchMedia("(pointer: coarse)").matches) {
+      navigator.share({ title: name, text: text, url: url }).catch(function (err) { if (err && err.name !== "AbortError") copy(); });
+    } else copy();
+  }
+  function printTape() {
+    var eps = tapeEps();
+    var sheet = $("print-sheet");
+    sheet.innerHTML = '<p class="ps-kicker">Holiday Special · fridge listing</p><h1></h1><ol></ol><p class="ps-foot">Air dates are original premieres. Find them again at Holiday Special.</p>';
+    sheet.querySelector("h1").textContent = tapeName() || "My holiday tape";
+    var ol = sheet.querySelector("ol");
+    eps.forEach(function (e) {
+      var li = document.createElement("li");
+      var d = e._date;
+      li.innerHTML = '<span class="ps-box" aria-hidden="true"></span><span class="ps-date"></span><span class="ps-what"><b></b> <i></i></span><span class="ps-net"></span>';
+      li.querySelector(".ps-date").textContent = MONTHS[d.getMonth()] + " " + d.getDate() + ", " + e._year;
+      li.querySelector("b").textContent = e.show;
+      li.querySelector("i").textContent = e.title + " · " + seLabel(e);
+      li.querySelector(".ps-net").textContent = e.network;
+      ol.appendChild(li);
+    });
+    document.body.classList.add("print-tape");
+    window.print();
+    setTimeout(function () { document.body.classList.remove("print-tape"); }, 500);
+  }
+  var shared = [];
+  function readSharedTape(p) {
+    var raw = p.get("tape");
+    if (!raw) return;
+    var seen = {};
+    shared = raw.split(",").filter(function (id) { if (seen[id] || !byId(id)) return false; seen[id] = 1; return true; });
+    if (!shared.length) return;
+    var label = (p.get("label") || "").slice(0, 40);
+    $("shared-msg").textContent = (label ? "It’s labelled “" + label + "” and" : "It") + " holds " + shared.length + (shared.length === 1 ? " episode." : " episodes.") + " Adding them won’t erase anything already on yours.";
+    $("shared-list").innerHTML = shared.map(function (id) { var e = byId(id); return "<li><b>" + esc(e.show) + "</b> " + esc(e.title) + "</li>"; }).join("");
+    $("shared").hidden = false;
+  }
+  $("shared-add").addEventListener("click", function () {
+    var added = 0;
+    shared.forEach(function (id) { if (!isTaped(id)) { tape.push(id); added++; } });
+    save(); syncTapeUI("shared");
+    $("shared").hidden = true;
+    toast(added ? "Added " + added + (added === 1 ? " episode" : " episodes") + " to your tape" : "You already had all of these");
+    $("open-tape").focus();
+  });
+  $("shared-dismiss").addEventListener("click", function () { $("shared").hidden = true; q.focus(); });
+
   /* ---------- Events ---------- */
   var debounce;
   q.addEventListener("input", function () { clearTimeout(debounce); debounce = setTimeout(render, 120); });
@@ -322,8 +514,26 @@
   });
   results.addEventListener("click", function (ev) {
     var b = ev.target.closest(".rec");
-    if (b) toggleTape(b.dataset.id);
+    if (b) toggleTape(b.dataset.id, b);
   });
+  $("surprise").addEventListener("click", surprise);
+  $("tonight-list").addEventListener("click", function (ev) {
+    var b = ev.target.closest(".tune");
+    if (b) tuneTo(b.dataset.id);
+  });
+  $("try-chips").addEventListener("click", function (ev) {
+    var b = ev.target.closest(".try-chip");
+    if (!b) return;
+    HTMLFormElement.prototype.reset.call(form);
+    q.value = b.dataset.q; $("q-cover").value = "";
+    render();
+    q.focus();
+  });
+  var nameInput = $("tape-name");
+  nameInput.value = tapeName();
+  nameInput.addEventListener("input", function () { setTapeName(nameInput.value.trim()); });
+  $("tape-share").addEventListener("click", shareTape);
+  $("tape-print").addEventListener("click", printTape);
 
   var lastFocus;
   $("open-tape").addEventListener("click", function () {

@@ -19,7 +19,7 @@
       <a class="wordmark" href="#top" aria-label="Holiday Special, back to top">Holiday Special</a>
       <span class="issue">Winter issue · 1990–2009</span>
       <button class="tape-btn" type="button" id="open-tape" aria-haspopup="dialog" aria-controls="tape-dialog">
-        <svg class="tape-icon" viewBox="0 0 40 24" aria-hidden="true"><rect x="1" y="1" width="38" height="22" rx="2"/><rect class="win" x="9" y="7" width="22" height="9" rx="1"/><circle class="reel" cx="14" cy="11.5" r="3"/><circle class="reel" cx="26" cy="11.5" r="3"/></svg>
+        <svg class="tape-icon" viewBox="0 0 40 24" aria-hidden="true"><rect x="1" y="1" width="38" height="22" rx="2"/><rect class="win" x="9" y="7" width="22" height="9" rx="1"/><circle class="reel" cx="14" cy="11.5" r="3"/><circle class="reel" cx="26" cy="11.5" r="3"/><path class="hub" d="M14 9.8v3.4M12.3 11.5h3.4"/><path class="hub" d="M26 9.8v3.4M24.3 11.5h3.4"/></svg>
         <span>My tape</span>
         <span class="tape-count" id="tape-count" aria-live="polite">0</span>
       </button>
@@ -80,10 +80,39 @@
       </figure>
     </section>
 
+    <section class="tonight" id="tonight" aria-labelledby="tonight-title" hidden>
+      <div class="tonight-inner">
+        <div class="tonight-head">
+          <p class="tonight-kicker" id="tonight-date"></p>
+          <h2 id="tonight-title">Tonight’s lineup</h2>
+          <p class="tonight-note" id="tonight-note"></p>
+          <p class="countdown" id="countdown" hidden></p>
+        </div>
+        <ol class="tonight-list" id="tonight-list"></ol>
+      </div>
+    </section>
+
     <section class="listings" id="listings" aria-labelledby="listings-title">
+      <aside class="shared" id="shared" aria-labelledby="shared-title" hidden>
+        <h3 id="shared-title">Someone passed you a tape</h3>
+        <p id="shared-msg"></p>
+        <ol id="shared-list" class="shared-list"></ol>
+        <div class="shared-actions">
+          <button type="button" class="btn btn-primary" id="shared-add">Add these to my tape</button>
+          <button type="button" class="btn btn-quiet" id="shared-dismiss">No thanks</button>
+        </div>
+      </aside>
+
       <div class="listings-head">
         <h2 id="listings-title">This week's listings, all twenty winters</h2>
-        <p id="result-summary" class="result-summary" aria-live="polite" role="status"></p>
+        <div class="summary-row">
+          <p id="result-summary" class="result-summary" aria-live="polite" role="status"></p>
+          <button type="button" class="channel-btn" id="surprise">
+            <svg class="dial" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14"/><circle class="dial-cap" cx="16" cy="16" r="9"/><rect class="dial-tick" x="15" y="5" width="2" height="8" rx="1"/></svg>
+            <span>Change the channel</span>
+          </button>
+        </div>
+        <p class="egg" id="egg" hidden></p>
       </div>
 
       <form class="controls" id="controls" aria-label="Filter episodes" onsubmit="return false">
@@ -124,6 +153,10 @@
           <input type="checkbox" id="taped-only" name="taped">
           <span>Only what’s on my tape</span>
         </label>
+        <label class="control toggle more">
+          <input type="checkbox" id="yt-only" name="yt">
+          <span id="yt-only-label">Has a Watch on YouTube link</span>
+        </label>
         <button type="button" class="btn btn-quiet more" id="reset">Reset</button>
       </form>
 
@@ -135,6 +168,10 @@
           <h3>No signal on this channel.</h3>
           <p id="empty-msg">Nothing matches those filters.</p>
           <button type="button" class="btn btn-primary" id="empty-reset">Clear search and filters</button>
+          <div class="try" id="try">
+            <p class="try-label">Or tune to one of these:</p>
+            <div class="try-chips" id="try-chips"></div>
+          </div>
         </div>
       </div>
 
@@ -146,11 +183,17 @@
     <div class="tape-shell">
       <div class="tape-label">
         <h2 id="tape-title">My tape</h2>
+        <label class="tape-name-label" for="tape-name">Write on the label</label>
+        <input class="tape-name" id="tape-name" type="text" maxlength="40" autocomplete="off" spellcheck="false" placeholder="XMAS SPECIALS — do not tape over">
         <p class="tape-sub" id="tape-sub">Saved on this device only.</p>
       </div>
       <ol id="tape-list" class="tape-list"></ol>
       <div class="tape-empty" id="tape-empty">
         <p>The tape is blank. Press <strong>Tape it</strong> on any listing to add it here.</p>
+      </div>
+      <div class="tape-tools" id="tape-tools">
+        <button type="button" class="btn btn-gold" id="tape-share">Share this tape</button>
+        <button type="button" class="btn btn-quiet" id="tape-print">Print a fridge listing</button>
       </div>
       <div class="tape-actions">
         <button type="button" class="btn btn-quiet" id="tape-clear">Erase whole tape</button>
@@ -168,6 +211,7 @@
   </footer>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div class="print-sheet" id="print-sheet" aria-hidden="true"></div>
 
   <script src="data.js"></script>
   <script src="app.js"></script>
