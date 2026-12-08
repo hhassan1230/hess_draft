@@ -368,3 +368,7 @@ fieldset.chips legend { width: 100%; margin-bottom: 6px; float: left; }
   .dial { transition: none; }
 }
 .visually-hidden { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Falling snow: a fixed viewport canvas above the page but below toasts and the tape dialog (top layer). */
+.snow-canvas { position: fixed; top: 0; left: 0; pointer-events: none; z-index: 35; }
+@media print { .snow-canvas { display: none !important; } }
