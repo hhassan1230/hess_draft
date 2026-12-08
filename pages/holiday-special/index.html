@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Holiday Special — The 90s &amp; 2000s Winter TV Guide</title>
+  <meta name="description" content="A searchable guide to winter-holiday episodes of sitcoms, dramas and cartoons that first aired 1990–2009. Tape your favourites to a watchlist saved on this device.">
+  <meta name="theme-color" content="#0f3b2e">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/moc-700.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip" href="#listings">Skip to the listings</a>
+
+  <header class="masthead">
+    <div class="masthead-bar">
+      <a class="wordmark" href="#top" aria-label="Holiday Special, back to top">Holiday Special</a>
+      <span class="issue">Winter issue · 1990–2009</span>
+      <button class="tape-btn" type="button" id="open-tape" aria-haspopup="dialog" aria-controls="tape-dialog">
+        <svg class="tape-icon" viewBox="0 0 40 24" aria-hidden="true"><rect x="1" y="1" width="38" height="22" rx="2"/><rect class="win" x="9" y="7" width="22" height="9" rx="1"/><circle class="reel" cx="14" cy="11.5" r="3"/><circle class="reel" cx="26" cy="11.5" r="3"/><path class="hub" d="M14 9.8v3.4M12.3 11.5h3.4"/><path class="hub" d="M26 9.8v3.4M24.3 11.5h3.4"/></svg>
+        <span>My tape</span>
+        <span class="tape-count" id="tape-count" aria-live="polite">0</span>
+      </button>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="cover" aria-labelledby="cover-title">
+      <div class="cover-copy">
+        <h1 id="cover-title"><span class="h1-script">Holiday Special</span> <span class="h1-line">The ’90s &amp; 2000s winter TV guide</span></h1>
+        <p class="cover-lede">Every snowed-in, gift-swapping, Festivus-airing episode we could verify: sitcoms, dramas and Saturday-morning cartoons that first aired between 1990 and 2009. Find one, then tape it to your list.</p>
+        <form class="cover-search" role="search" action="#listings" id="cover-search">
+          <label for="q-cover">Search a show or episode</label>
+          <div class="search-row">
+            <input id="q-cover" name="q" type="search" autocomplete="off" placeholder="Try “Festivus”, “Pokemon” or “Chrismukkah”">
+            <button type="submit" class="btn btn-primary">Find it</button>
+          </div>
+        </form>
+        <dl class="cover-stats" id="cover-stats" aria-label="Guide at a glance"></dl>
+      </div>
+
+      <figure class="cover-art" aria-hidden="true">
+        <svg class="tv" viewBox="0 0 420 340" role="presentation">
+          <rect class="tv-body" x="10" y="30" width="400" height="290" rx="34"/>
+          <rect class="tv-bezel" x="34" y="54" width="290" height="230" rx="40"/>
+          <g class="tv-screen-g">
+            <rect class="tv-screen" x="48" y="68" width="262" height="202" rx="30"/>
+            <clipPath id="screen-clip"><rect x="48" y="68" width="262" height="202" rx="30"/></clipPath>
+            <g clip-path="url(#screen-clip)">
+              <rect x="48" y="68" width="38" height="150" fill="#e8e3d3"/>
+              <rect x="86" y="68" width="37" height="150" fill="#e2b33c"/>
+              <rect x="123" y="68" width="38" height="150" fill="#5aa6a0"/>
+              <rect x="161" y="68" width="37" height="150" fill="#3f8a4a"/>
+              <rect x="198" y="68" width="38" height="150" fill="#a8326e"/>
+              <rect x="236" y="68" width="37" height="150" fill="#b4232f"/>
+              <rect x="273" y="68" width="37" height="150" fill="#24479a"/>
+              <rect x="48" y="218" width="262" height="52" fill="#141414"/>
+              <text x="64" y="252" class="tv-caption">CH 12 · HOLIDAY SPECIAL</text>
+              <rect class="tracking" x="48" y="60" width="262" height="14" fill="#fff" opacity=".22"/>
+            </g>
+          </g>
+          <circle class="knob" cx="368" cy="110" r="20"/>
+          <circle class="knob" cx="368" cy="170" r="20"/>
+          <rect class="grille" x="346" y="214" width="44" height="6" rx="3"/>
+          <rect class="grille" x="346" y="230" width="44" height="6" rx="3"/>
+          <rect class="grille" x="346" y="246" width="44" height="6" rx="3"/>
+          <path class="antenna" d="M180 32 L120 0 M240 32 L310 2"/>
+          <rect class="tv-foot" x="70" y="318" width="50" height="14" rx="4"/>
+          <rect class="tv-foot" x="300" y="318" width="50" height="14" rx="4"/>
+        </svg>
+        <div class="vhs">
+          <div class="vhs-label">
+            <span class="vhs-hand">XMAS SPECIALS</span>
+            <span class="vhs-hand small">do NOT tape over!! — Mom</span>
+          </div>
+          <div class="vhs-window"><span></span><span></span></div>
+        </div>
+      </figure>
+    </section>
+
+    <section class="tonight" id="tonight" aria-labelledby="tonight-title" hidden>
+      <div class="tonight-inner">
+        <div class="tonight-head">
+          <p class="tonight-kicker" id="tonight-date"></p>
+          <h2 id="tonight-title">Tonight’s lineup</h2>
+          <p class="tonight-note" id="tonight-note"></p>
+          <p class="countdown" id="countdown" hidden></p>
+        </div>
+        <ol class="tonight-list" id="tonight-list"></ol>
+      </div>
+    </section>
+
+    <section class="listings" id="listings" aria-labelledby="listings-title">
+      <aside class="shared" id="shared" aria-labelledby="shared-title" hidden>
+        <h3 id="shared-title">Someone passed you a tape</h3>
+        <p id="shared-msg"></p>
+        <ol id="shared-list" class="shared-list"></ol>
+        <div class="shared-actions">
+          <button type="button" class="btn btn-primary" id="shared-add">Add these to my tape</button>
+          <button type="button" class="btn btn-quiet" id="shared-dismiss">No thanks</button>
+        </div>
+      </aside>
+
+      <div class="listings-head">
+        <h2 id="listings-title">This week's listings, all twenty winters</h2>
+        <div class="summary-row">
+          <p id="result-summary" class="result-summary" aria-live="polite" role="status"></p>
+          <button type="button" class="channel-btn" id="surprise">
+            <svg class="dial" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14"/><circle class="dial-cap" cx="16" cy="16" r="9"/><rect class="dial-tick" x="15" y="5" width="2" height="8" rx="1"/></svg>
+            <span>Change the channel</span>
+          </button>
+        </div>
+        <p class="egg" id="egg" hidden></p>
+      </div>
+
+      <form class="controls" id="controls" aria-label="Filter episodes" onsubmit="return false">
+        <div class="control control-search">
+          <label for="q">Search</label>
+          <input id="q" name="q" type="search" autocomplete="off" placeholder="Show, episode or holiday">
+        </div>
+        <fieldset class="control chips" id="genre-group">
+          <legend>Genre</legend>
+          <label><input type="radio" name="genre" value="all" checked><span>All</span></label>
+          <label><input type="radio" name="genre" value="sitcom"><span>Sitcoms</span></label>
+          <label><input type="radio" name="genre" value="drama"><span>Dramas</span></label>
+          <label><input type="radio" name="genre" value="cartoon"><span>Cartoons</span></label>
+        </fieldset>
+        <fieldset class="control chips" id="decade-group">
+          <legend>Decade</legend>
+          <label><input type="radio" name="decade" value="all" checked><span>Both</span></label>
+          <label><input type="radio" name="decade" value="1990"><span>’90s</span></label>
+          <label><input type="radio" name="decade" value="2000"><span>’00s</span></label>
+        </fieldset>
+        <button type="button" class="btn btn-quiet filters-toggle" id="filters-toggle" aria-expanded="false" aria-controls="controls">More filters</button>
+        <div class="control more">
+          <label for="network">Channel</label>
+          <select id="network" name="network"><option value="all">Every channel</option></select>
+        </div>
+        <div class="control more">
+          <label for="holiday">Holiday</label>
+          <select id="holiday" name="holiday"><option value="all">Any winter holiday</option></select>
+        </div>
+        <div class="control more">
+          <label for="sort">Order</label>
+          <select id="sort" name="sort">
+            <option value="date">By air date</option>
+            <option value="show">By show, A–Z</option>
+          </select>
+        </div>
+        <label class="control toggle more">
+          <input type="checkbox" id="taped-only" name="taped">
+          <span>Only what’s on my tape</span>
+        </label>
+        <label class="control toggle more">
+          <input type="checkbox" id="yt-only" name="yt">
+          <span id="yt-only-label">Has a Watch on YouTube link</span>
+        </label>
+        <button type="button" class="btn btn-quiet more" id="reset">Reset</button>
+      </form>
+
+      <div id="results" class="results"></div>
+
+      <div id="empty" class="empty" hidden>
+        <div class="static-tv" aria-hidden="true"><span></span></div>
+        <div>
+          <h3>No signal on this channel.</h3>
+          <p id="empty-msg">Nothing matches those filters.</p>
+          <button type="button" class="btn btn-primary" id="empty-reset">Clear search and filters</button>
+          <div class="try" id="try">
+            <p class="try-label">Or tune to one of these:</p>
+            <div class="try-chips" id="try-chips"></div>
+          </div>
+        </div>
+      </div>
+
+      <noscript><p class="noscript">The listings need JavaScript to search and filter. The full catalog lives in <a href="data.js">data.js</a>.</p></noscript>
+    </section>
+  </main>
+
+  <dialog id="tape-dialog" class="tape-dialog" aria-labelledby="tape-title">
+    <div class="tape-shell">
+      <div class="tape-label">
+        <h2 id="tape-title">My tape</h2>
+        <label class="tape-name-label" for="tape-name">Write on the label</label>
+        <input class="tape-name" id="tape-name" type="text" maxlength="40" autocomplete="off" spellcheck="false" placeholder="XMAS SPECIALS — do not tape over">
+        <p class="tape-sub" id="tape-sub">Saved on this device only.</p>
+      </div>
+      <ol id="tape-list" class="tape-list"></ol>
+      <div class="tape-empty" id="tape-empty">
+        <p>The tape is blank. Press <strong>Tape it</strong> on any listing to add it here.</p>
+      </div>
+      <div class="tape-tools" id="tape-tools">
+        <button type="button" class="btn btn-gold" id="tape-share">Share this tape</button>
+        <button type="button" class="btn btn-quiet" id="tape-print">Print a fridge listing</button>
+      </div>
+      <div class="tape-actions">
+        <button type="button" class="btn btn-quiet" id="tape-clear">Erase whole tape</button>
+        <button type="button" class="btn btn-primary" id="tape-close">Close</button>
+      </div>
+    </div>
+  </dialog>
+
+  <footer class="colophon">
+    <p class="colophon-name">Holiday Special</p>
+    <div class="colophon-cols">
+      <p>A fan-made guide by <a href="../../index.html">Hessvacio</a>. Episode numbers and original US (or UK) air dates come from the linked Wikipedia episode lists; descriptions are written for this guide. This page doesn’t host episodes. A few have “Watch on YouTube” links to uploads on official channels, marked as a full episode, a condensed cut or a clip; checked December 2026, and availability may change.</p>
+      <p>Drawings are original to this page. Type: Mountains of Christmas by Tart Workshop (Apache 2.0) and Archivo by Omnibus-Type (SIL OFL), served from this site.</p>
+    </div>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div class="print-sheet" id="print-sheet" aria-hidden="true"></div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+  <script src="snow.js"></script>
+</body>
+</html>
