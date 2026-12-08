@@ -170,10 +170,18 @@
         "</div>" +
         '<div class="row-actions">' +
           '<button type="button" class="rec" data-id="' + e.id + '" aria-pressed="false"><span class="rec-label">Tape it</span><span class="visually-hidden">: ' + esc(e.show + ", " + e.title) + "</span></button>" +
+          ytHTML(e) +
           '<a class="ref" href="' + esc(e.source) + '" target="_blank" rel="noopener noreferrer">Episode list<span class="visually-hidden"> for ' + esc(e.show) + " (opens Wikipedia)</span></a>" +
         "</div>" +
       "</li>"
     );
+  }
+  var YT_KIND = { full: "Full episode", condensed: "Condensed", clip: "Clip" };
+  function ytHTML(e) {
+    var y = e.youtube;
+    if (!y || !YT_KIND[y.kind]) return "";
+    return '<a class="yt" href="' + esc(y.url) + '" target="_blank" rel="noopener noreferrer">Watch on YouTube <span class="yt-kind">' + YT_KIND[y.kind] + "</span>" +
+      '<span class="visually-hidden">: ' + esc(e.show + ", " + e.title) + " (official " + esc(y.channel) + " channel, opens YouTube)</span></a>";
   }
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
 

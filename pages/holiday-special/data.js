@@ -1,4 +1,5 @@
-/* Holiday Special catalog. Air dates are original premieres per the linked Wikipedia episode lists; blurbs are original. */
+/* Holiday Special catalog. Air dates are original premieres per the linked Wikipedia episode lists; blurbs are original.
+   Optional `youtube` {url, kind: full|condensed|clip, channel, checked}: official-channel uploads only, matched by channel and oEmbed title on the `checked` date. */
 window.HOLIDAY_EPISODES = [
  {
   "id": "martin--i-saw-gina-kissing-santa-claus",
@@ -180,7 +181,13 @@ window.HOLIDAY_EPISODES = [
   "source": "https://en.wikipedia.org/wiki/List_of_Seinfeld_episodes",
   "season": 9,
   "episode": 10,
-  "aka": "festivus for the rest of us"
+  "aka": "festivus for the rest of us",
+  "youtube": {
+   "url": "https://www.youtube.com/watch?v=xRETV2oDvkM",
+   "kind": "clip",
+   "channel": "Seinfeld",
+   "checked": "2026-12-08"
+  }
  },
  {
   "id": "everybody-loves-raymond--all-i-want-for-christmas",
@@ -316,7 +323,13 @@ window.HOLIDAY_EPISODES = [
   "blurb": "Chandler is stuck in Oklahoma on Christmas Eve and decides some things matter more than the job.",
   "source": "https://en.wikipedia.org/wiki/List_of_Friends_episodes",
   "season": 9,
-  "episode": 10
+  "episode": 10,
+  "youtube": {
+   "url": "https://www.youtube.com/watch?v=8wlr0Yslj6U",
+   "kind": "clip",
+   "channel": "Friends",
+   "checked": "2026-12-08"
+  }
  },
  {
   "id": "frasier--frasier-grinch",
@@ -1017,7 +1030,13 @@ window.HOLIDAY_EPISODES = [
   ],
   "blurb": "A freshly regenerated Doctor sleeps through an alien invasion of London on Christmas Day.",
   "source": "https://en.wikipedia.org/wiki/List_of_Doctor_Who_episodes_(2005%E2%80%93present)",
-  "special": "Christmas special"
+  "special": "Christmas special",
+  "youtube": {
+   "url": "https://www.youtube.com/watch?v=GidbEhL0teE",
+   "kind": "clip",
+   "channel": "Doctor Who",
+   "checked": "2026-12-08"
+  }
  },
  {
   "id": "doctor-who--the-next-doctor",
@@ -1046,7 +1065,13 @@ window.HOLIDAY_EPISODES = [
   "blurb": "The Joker escapes Arkham on Christmas Eve and hijacks Gotham's airwaves for a holiday special of his own.",
   "source": "https://en.wikipedia.org/wiki/List_of_Batman:_The_Animated_Series_episodes",
   "season": 1,
-  "episode": 2
+  "episode": 2,
+  "youtube": {
+   "url": "https://www.youtube.com/watch?v=_x4olGP-oSY",
+   "kind": "condensed",
+   "channel": "DC Kids",
+   "checked": "2026-12-08"
+  }
  },
  {
   "id": "the-new-batman-adventure--holiday-knights",
@@ -1165,7 +1190,13 @@ window.HOLIDAY_EPISODES = [
   "blurb": "Brain's hypnotic Christmas doll is his best shot at world domination, until Pinky writes to Santa.",
   "source": "https://en.wikipedia.org/wiki/List_of_Pinky_and_the_Brain_episodes",
   "season": 1,
-  "episode": 8
+  "episode": 8,
+  "youtube": {
+   "url": "https://www.youtube.com/watch?v=0qGlf2GlYto",
+   "kind": "clip",
+   "channel": "Hulu",
+   "checked": "2026-12-08"
+  }
  },
  {
   "id": "pokemon--holiday-hi-jynx",
@@ -1225,7 +1256,13 @@ window.HOLIDAY_EPISODES = [
   "blurb": "Dexter sets out to prove Santa is fake with the full arsenal of his lab. Premiered in spring; a holiday staple ever since.",
   "source": "https://en.wikipedia.org/wiki/List_of_Dexter%27s_Laboratory_episodes",
   "season": 2,
-  "episode": 37
+  "episode": 37,
+  "youtube": {
+   "url": "https://www.youtube.com/watch?v=yzIeCPJlOT4",
+   "kind": "clip",
+   "channel": "Dexter's Laboratory",
+   "checked": "2026-12-08"
+  }
  },
  {
   "id": "ed-edd-n-eddy--fa-la-la-la-ed",
@@ -1375,7 +1412,13 @@ window.HOLIDAY_EPISODES = [
   "source": "https://en.wikipedia.org/wiki/List_of_Rugrats_episodes",
   "season": 4,
   "episode": 1,
-  "aka": "chanukah hanukkah"
+  "aka": "chanukah hanukkah",
+  "youtube": {
+   "url": "https://www.youtube.com/watch?v=Ry3De1WiofE",
+   "kind": "condensed",
+   "channel": "Nicktoons",
+   "checked": "2026-12-08"
+  }
  },
  {
   "id": "rugrats--a-rugrats-kwanzaa",
@@ -1390,7 +1433,13 @@ window.HOLIDAY_EPISODES = [
   "blurb": "Susie's great-aunt visits, and the babies learn the seven principles of Kwanzaa.",
   "source": "https://en.wikipedia.org/wiki/List_of_Rugrats_episodes",
   "season": 7,
-  "episode": 15
+  "episode": 15,
+  "youtube": {
+   "url": "https://www.youtube.com/watch?v=oi5UwyIypvU",
+   "kind": "clip",
+   "channel": "Paramount Plus",
+   "checked": "2026-12-08"
+  }
  },
  {
   "id": "doug--doug-s-christmas-story",
@@ -1435,7 +1484,13 @@ window.HOLIDAY_EPISODES = [
   "blurb": "Arnold searches for Mr. Hyunh's long-lost daughter as a Christmas gift, while Helga gives up her own wish to help.",
   "source": "https://en.wikipedia.org/wiki/List_of_Hey_Arnold!_episodes",
   "season": 1,
-  "episode": 18
+  "episode": 18,
+  "youtube": {
+   "url": "https://www.youtube.com/watch?v=4vWLnV9DCEU",
+   "kind": "clip",
+   "channel": "Nicktoons",
+   "checked": "2026-12-08"
+  }
  },
  {
   "id": "recess--yes-mikey-santa-does-shave",
@@ -1495,7 +1550,13 @@ window.HOLIDAY_EPISODES = [
   ],
   "blurb": "Arthur's quest for the perfect Christmas, while his friends celebrate their own holidays across Elwood City.",
   "source": "https://en.wikipedia.org/wiki/List_of_Arthur_episodes",
-  "special": "Special"
+  "special": "Special",
+  "youtube": {
+   "url": "https://www.youtube.com/watch?v=KjQ_u2T7-CE",
+   "kind": "full",
+   "channel": "PBS KIDS",
+   "checked": "2026-12-08"
+  }
  },
  {
   "id": "south-park--mr-hankey-the-christmas-poo",
