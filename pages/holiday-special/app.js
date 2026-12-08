@@ -1,0 +1,342 @@
+(function () {
+  "use strict";
+
+  var EPISODES = window.HOLIDAY_EPISODES || [];
+  var STORE_KEY = "holiday-special:tape:v1";
+  var GENRE_LABEL = { sitcom: "Sitcom", drama: "Drama", cartoon: "Cartoon" };
+  var HOLIDAY_LABEL = { christmas: "Christmas", hanukkah: "Hanukkah", chrismukkah: "Chrismukkah", festivus: "Festivus", kwanzaa: "Kwanzaa", "new-year": "New Year's", winter: "Winter break" };
+  var MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  var DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  var $ = function (id) { return document.getElementById(id); };
+  var form = $("controls");
+  var q = $("q");
+  var results = $("results");
+  var empty = $("empty");
+  var summary = $("result-summary");
+  var dialog = $("tape-dialog");
+
+  // Search normalisation: case, accents, apostrophes and punctuation all fold away,
+  // so "pokemon", "twas" and "x men" find "Pokémon", "'Twas" and "X-Men".
+  function norm(s) {
+    return String(s || "")
+      .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .replace(/[’'`´.]/g, "")
+      .replace(/&/g, " and ")
+      .replace(/[^a-z0-9]+/g, " ")
+      .trim();
+  }
+
+  EPISODES.forEach(function (e) {
+    var d = new Date(e.aired + "T12:00:00");
+    e._date = d;
+    e._year = d.getFullYear();
+    e._hay = norm([e.show, e.title, e.network, GENRE_LABEL[e.genre], (e.holidays || []).map(function (h) { return HOLIDAY_LABEL[h]; }).join(" "), e.blurb, e.aka || ""].join(" "));
+    e._hayCompact = e._hay.replace(/ /g, "");
+  });
+
+  /* ---------- Tape (watchlist) ---------- */
+  var tape = load();
+  function load() {
+    try {
+      var v = JSON.parse(localStorage.getItem(STORE_KEY) || "[]");
+      var ids = {};
+      EPISODES.forEach(function (e) { ids[e.id] = true; });
+      return Array.isArray(v) ? v.filter(function (id) { return ids[id]; }) : [];
+    } catch (err) { return []; }
+  }
+  function save() {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(tape)); } catch (err) { /* storage blocked: list lives for this visit */ }
+  }
+  function isTaped(id) { return tape.indexOf(id) !== -1; }
+  function toggleTape(id) {
+    var ep = byId(id);
+    if (isTaped(id)) { tape = tape.filter(function (t) { return t !== id; }); toast("Erased “" + ep.title + "” from your tape"); }
+    else { tape.push(id); toast("Taped “" + ep.title + "”"); }
+    save();
+    syncTapeUI(id);
+  }
+  function byId(id) { for (var i = 0; i < EPISODES.length; i++) if (EPISODES[i].id === id) return EPISODES[i]; }
+
+  function syncTapeUI(changedId) {
+    var c = $("tape-count");
+    c.textContent = tape.length;
+    $("open-tape").setAttribute("aria-label", "My tape, " + tape.length + (tape.length === 1 ? " episode" : " episodes") + " saved");
+    if (!reduceMotion && changedId) { c.classList.remove("bump"); void c.offsetWidth; c.classList.add("bump"); }
+    document.querySelectorAll(".rec").forEach(function (b) {
+      var on = isTaped(b.dataset.id);
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+      b.querySelector(".rec-label").textContent = on ? "On my tape" : "Tape it";
+      b.closest(".row").classList.toggle("is-taped", on);
+    });
+    renderTape();
+    if ($("taped-only").checked && changedId) render();
+  }
+
+  function renderTape() {
+    var list = $("tape-list");
+    list.innerHTML = "";
+    var eps = tape.map(byId).filter(Boolean);
+    $("tape-empty").hidden = eps.length > 0;
+    list.hidden = eps.length === 0;
+    $("tape-clear").hidden = eps.length === 0;
+    $("tape-sub").textContent = eps.length
+      ? eps.length + (eps.length === 1 ? " episode" : " episodes") + " · saved on this device only"
+      : "Saved on this device only.";
+    eps.forEach(function (e) {
+      var li = document.createElement("li");
+      li.innerHTML =
+        '<span class="t-title"></span><span class="t-meta"></span>' +
+        '<button type="button" class="btn btn-quiet">Erase</button>';
+      li.querySelector(".t-title").textContent = e.title;
+      li.querySelector(".t-meta").textContent = e.show + " · " + seLabel(e) + " · " + e._year;
+      var b = li.querySelector("button");
+      b.setAttribute("aria-label", "Erase " + e.title + " from my tape");
+      b.addEventListener("click", function () {
+        var next = li.nextElementSibling || li.previousElementSibling;
+        toggleTape(e.id);
+        var focusTarget = next && list.contains(next) ? next.querySelector("button") : $("tape-close");
+        (focusTarget || $("tape-close")).focus();
+      });
+      list.appendChild(li);
+    });
+  }
+
+  /* ---------- Filters ---------- */
+  function fillSelect(sel, values, labeler) {
+    values.forEach(function (v) {
+      var o = document.createElement("option");
+      o.value = v; o.textContent = labeler ? labeler(v) : v;
+      sel.appendChild(o);
+    });
+  }
+  var nets = {};
+  var hols = {};
+  EPISODES.forEach(function (e) { nets[e.network] = (nets[e.network] || 0) + 1; (e.holidays || []).forEach(function (h) { hols[h] = (hols[h] || 0) + 1; }); });
+  fillSelect($("network"), Object.keys(nets).sort(), function (n) { return n + " (" + nets[n] + ")"; });
+  fillSelect($("holiday"), Object.keys(hols).sort(function (a, b) { return hols[b] - hols[a]; }), function (h) { return HOLIDAY_LABEL[h] + " (" + hols[h] + ")"; });
+
+  function state() {
+    var fd = new FormData(form);
+    return {
+      q: q.value.trim(),
+      genre: fd.get("genre") || "all",
+      decade: fd.get("decade") || "all",
+      network: fd.get("network") || "all",
+      holiday: fd.get("holiday") || "all",
+      sort: fd.get("sort") || "date",
+      taped: $("taped-only").checked
+    };
+  }
+
+  function matches(e, s, terms) {
+    if (s.genre !== "all" && e.genre !== s.genre) return false;
+    if (s.decade !== "all" && Math.floor(e._year / 10) * 10 !== +s.decade) return false;
+    if (s.network !== "all" && e.network !== s.network) return false;
+    if (s.holiday !== "all" && (e.holidays || []).indexOf(s.holiday) === -1) return false;
+    if (s.taped && !isTaped(e.id)) return false;
+    if (!terms.length) return true;
+    if (terms.length > 1 && e._hayCompact.indexOf(terms.join("")) !== -1) return true;
+    for (var i = 0; i < terms.length; i++) {
+      var t = terms[i];
+      // one- and two-letter terms ("x", "oc") only count at the start of a word
+      if (t.length < 3) { if ((" " + e._hay).indexOf(" " + t) === -1) return false; }
+      else if (e._hay.indexOf(t) === -1 && e._hayCompact.indexOf(t) === -1) return false;
+    }
+    return true;
+  }
+
+  function seLabel(e) {
+    if (e.special) return e.special;
+    return "S" + e.season + " · E" + e.episode;
+  }
+
+  function rowHTML(e) {
+    var d = e._date;
+    var hol = (e.holidays || []).map(function (h) { return '<span class="tag">' + HOLIDAY_LABEL[h] + "</span>"; }).join("");
+    return (
+      '<li class="row" data-id="' + e.id + '">' +
+        '<div class="slot">' +
+          '<span class="slot-date">' + MONTHS[d.getMonth()] + " " + d.getDate() + "<small>" + DAYS[d.getDay()] + " " + e._year + "</small></span>" +
+          '<span class="bug" data-net="' + esc(e.network) + '" title="' + esc(e.network) + '">' + esc(e.bug || e.network) + "</span>" +
+        "</div>" +
+        '<div class="row-main">' +
+          '<p class="show">' + esc(e.show) + "</p>" +
+          '<h4 class="ep-title">' + esc(e.title) + "</h4>" +
+          '<p class="meta"><span>' + seLabel(e) + "</span><span>" + GENRE_LABEL[e.genre] + "</span>" + hol + "</p>" +
+          '<p class="blurb">' + esc(e.blurb) + "</p>" +
+        "</div>" +
+        '<div class="row-actions">' +
+          '<button type="button" class="rec" data-id="' + e.id + '" aria-pressed="false"><span class="rec-label">Tape it</span><span class="visually-hidden">: ' + esc(e.show + ", " + e.title) + "</span></button>" +
+          '<a class="ref" href="' + esc(e.source) + '" target="_blank" rel="noopener noreferrer">Episode list<span class="visually-hidden"> for ' + esc(e.show) + " (opens Wikipedia)</span></a>" +
+        "</div>" +
+      "</li>"
+    );
+  }
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+
+  function render() {
+    var s = state();
+    var terms = norm(s.q).split(" ").filter(Boolean);
+    var list = EPISODES.filter(function (e) { return matches(e, s, terms); });
+
+    var groups = [];
+    var key = s.sort === "show" ? function (e) { return e.show; } : function (e) { return String(e._year); };
+    list.sort(s.sort === "show"
+      ? function (a, b) { return a.show.localeCompare(b.show) || a._date - b._date; }
+      : function (a, b) { return a._date - b._date || a.show.localeCompare(b.show); });
+    var idx = {};
+    list.forEach(function (e) {
+      var k = key(e);
+      if (!(k in idx)) { idx[k] = groups.length; groups.push({ k: k, items: [] }); }
+      groups[idx[k]].items.push(e);
+    });
+
+    results.innerHTML = groups.map(function (g) {
+      var n = g.items.length;
+      var gid = "g-" + norm(g.k).replace(/ /g, "-");
+      return '<section class="year" aria-labelledby="' + gid + '">' +
+        '<div class="year-head"><h3 id="' + gid + '">' + esc(g.k) + '</h3><span class="wrap" aria-hidden="true"></span><span class="year-count">' + n + (n === 1 ? " episode" : " episodes") + "</span></div>" +
+        '<ol class="rows">' + g.items.map(rowHTML).join("") + "</ol></section>";
+    }).join("");
+
+    empty.hidden = list.length > 0;
+    if (!list.length) {
+      var bits = [];
+      if (s.q) bits.push("“" + s.q + "”");
+      if (s.genre !== "all") bits.push(GENRE_LABEL[s.genre].toLowerCase() + "s");
+      if (s.decade !== "all") bits.push("the " + (s.decade === "1990" ? "’90s" : "’00s"));
+      if (s.network !== "all") bits.push(s.network);
+      if (s.holiday !== "all") bits.push(HOLIDAY_LABEL[s.holiday]);
+      $("empty-msg").textContent = s.taped && !tape.length
+        ? "Your tape is blank, so there’s nothing to show yet. Tape a few episodes first."
+        : "Nothing in the guide matches " + (bits.length ? bits.join(" + ") : "those filters") + (s.taped ? " on your tape" : "") + ". Try fewer words, or clear the filters.";
+    }
+    var filtered = s.q || s.genre !== "all" || s.decade !== "all" || s.network !== "all" || s.holiday !== "all" || s.taped;
+    summary.innerHTML = filtered
+      ? "Showing <strong>" + list.length + "</strong> of " + EPISODES.length + " episodes."
+      : "All <strong>" + EPISODES.length + "</strong> episodes, " + (s.sort === "show" ? "grouped by show." : "in the order they first aired.");
+
+    var extra = ["network", "holiday", "sort"].filter(function (k) { return s[k] !== "all" && s[k] !== "date"; }).length + (s.taped ? 1 : 0);
+    $("filters-toggle").textContent = extra ? "More filters (" + extra + ")" : "More filters";
+
+    syncTapeUI();
+    writeURL(s);
+    observe();
+  }
+
+  /* ---------- URL state (shareable filters, no tape) ---------- */
+  function writeURL(s) {
+    var p = new URLSearchParams();
+    if (s.q) p.set("q", s.q);
+    ["genre", "decade", "network", "holiday"].forEach(function (k) { if (s[k] !== "all") p.set(k, s[k]); });
+    if (s.sort !== "date") p.set("sort", s.sort);
+    var str = p.toString();
+    try { history.replaceState(null, "", location.pathname + (str ? "?" + str : "") + location.hash); } catch (err) { /* file:// in some browsers */ }
+  }
+  function readURL() {
+    var p = new URLSearchParams(location.search);
+    if (p.get("q")) { q.value = p.get("q"); $("q-cover").value = p.get("q"); }
+    ["genre", "decade"].forEach(function (k) {
+      var v = p.get(k);
+      var el = v && form.querySelector('input[name="' + k + '"][value="' + CSS.escape(v) + '"]');
+      if (el) el.checked = true;
+    });
+    ["network", "holiday", "sort"].forEach(function (k) {
+      var v = p.get(k), sel = $(k);
+      if (v && Array.prototype.some.call(sel.options, function (o) { return o.value === v; })) { sel.value = v; form.classList.add("open"); $("filters-toggle").setAttribute("aria-expanded", "true"); }
+    });
+  }
+
+  function resetAll() {
+    HTMLFormElement.prototype.reset.call(form); // the #reset button shadows form.reset
+    q.value = ""; $("q-cover").value = "";
+    render();
+  }
+
+  /* ---------- Entrances ---------- */
+  var io = "IntersectionObserver" in window && !reduceMotion ? new IntersectionObserver(function (entries) {
+    entries.forEach(function (en) {
+      if (en.isIntersecting) { en.target.classList.add("in"); io.unobserve(en.target); }
+    });
+  }, { rootMargin: "0px 0px -8% 0px" }) : null;
+  function observe() {
+    if (!io) return;
+    var rows = results.querySelectorAll(".year-head, .row");
+    var vh = window.innerHeight;
+    var stagger = 0;
+    rows.forEach(function (r) {
+      var top = r.getBoundingClientRect().top;
+      if (top < vh * 0.95) return; // already on screen: never hide what the reader can see
+      r.classList.add("reveal");
+      r.style.transitionDelay = (stagger++ % 4) * 70 + "ms";
+      io.observe(r);
+    });
+  }
+
+  /* ---------- Toast ---------- */
+  var toastTimer;
+  function toast(msg) {
+    var t = $("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove("show"); }, 2200);
+  }
+
+  /* ---------- Cover stats ---------- */
+  (function () {
+    var shows = {};
+    EPISODES.forEach(function (e) { shows[e.show] = 1; });
+    var count = function (g) { return EPISODES.filter(function (e) { return e.genre === g; }).length; };
+    var rows = [[EPISODES.length, "episodes"], [Object.keys(shows).length, "shows"], [count("sitcom"), "sitcom"], [count("drama"), "drama"], [count("cartoon"), "cartoon"]];
+    $("cover-stats").innerHTML = rows.map(function (r) { return "<div><dt>" + r[1] + "</dt><dd>" + r[0] + "</dd></div>"; }).join("");
+  })();
+
+  /* ---------- Events ---------- */
+  var debounce;
+  q.addEventListener("input", function () { clearTimeout(debounce); debounce = setTimeout(render, 120); });
+  form.addEventListener("change", function (ev) { if (ev.target !== q) render(); });
+  $("reset").addEventListener("click", resetAll);
+  $("empty-reset").addEventListener("click", function () { resetAll(); q.focus(); });
+  $("filters-toggle").addEventListener("click", function () {
+    var open = form.classList.toggle("open");
+    this.setAttribute("aria-expanded", open ? "true" : "false");
+  });
+  $("cover-search").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    q.value = $("q-cover").value;
+    render();
+    $("listings").scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth" });
+    q.focus({ preventScroll: true });
+  });
+  results.addEventListener("click", function (ev) {
+    var b = ev.target.closest(".rec");
+    if (b) toggleTape(b.dataset.id);
+  });
+
+  var lastFocus;
+  $("open-tape").addEventListener("click", function () {
+    lastFocus = document.activeElement;
+    renderTape();
+    if (dialog.showModal) dialog.showModal(); else dialog.setAttribute("open", "");
+    $("tape-close").focus();
+  });
+  $("tape-close").addEventListener("click", function () { dialog.close(); });
+  dialog.addEventListener("click", function (ev) { if (ev.target === dialog) dialog.close(); });
+  dialog.addEventListener("close", function () { if (lastFocus) lastFocus.focus(); });
+  $("tape-clear").addEventListener("click", function () {
+    if (!window.confirm("Erase every episode from your tape?")) return;
+    tape = [];
+    save();
+    syncTapeUI("all");
+    toast("Tape erased");
+    $("tape-close").focus();
+  });
+  window.addEventListener("storage", function (ev) { if (ev.key === STORE_KEY) { tape = load(); syncTapeUI(); } });
+
+  readURL();
+  render();
+})();
