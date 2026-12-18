@@ -1,15 +1,23 @@
-Stapleton Holiday '96 - sh96-m7, web build for hessvacio.com (2026-12-16)
+Stapleton Holiday '96 - sh96-m10, web build for hessvacio.com (2026-12-18)
 
-What it is: sh96-m6 (the yard's decorations, the m6 fixes, finale pass 4) + sh96-m7 (the
-repainted buildings) + one mend: the snow angel now lies on top of the walks, asphalt and
-playground plates instead of under them, and takes the sun's shadow.
+What it is: everything since the sh96-m7 that is live now.
+  sh96-m8   the balloon's woven basket, the teal presents
+  sh96-m9   Unc, Ms. Dee and Kiki as animated people; JR's scarf, mittens and earmuffs
+  sh96-m10  the iPad: bigger buttons, up where the thumbs are; bigger lettering; a touch that begins
+            at the glass's edge kept for the game; the picture put right after a turn; and film
+            layers that cost far less to draw
+Also a new link picture and icon, with JR in his winter things.
 
-To put it up: unzip at the root of hhassan1230/hess_draft on gh-pages, so this folder sits at
-pages/stapleton-holiday/, commit and push. It will answer at
-https://hessvacio.com/pages/stapleton-holiday/
+To put it up: from the root of hhassan1230/hess_draft, on gh-pages or a branch of it,
+  unzip -o stapleton-holiday-sh96-m10-site.zip
+which writes these five files over the ones in pages/stapleton-holiday/ and touches nothing else;
+then commit and push. (In Finder, do not drag its "pages" folder over the site's: Replace would
+take every other page with it.) It answers at https://hessvacio.com/pages/stapleton-holiday/
+
+To go back: revert that commit. Evenings saved on people's machines go on in either.
 
 Files (sha256):
-  index.html    4ce5449f98b90225f262e1ceb0c3ff93bce65fe916481cadea8a01539068678a
-  three.min.js  e88777b710dc240de9ae99424dae9b140f708f11ec8bc39440f7fcfae3ffd601  (r128, Place of Sands' copy)
-  share.jpg     cf5dc06ee273f77c505f83ccf9feaaee0915a942addff8a719ce9dc0f19bbf2e  (1200x630 link picture)
-  icon.png      6bc957f30526bdacc6faf93521d89f91da672be08ccfc8302c0bee6679c0fdb4  (180x180)
+  index.html    6e4aa5e7039e054a2bb26686e38bdc2dac935113dd8e37128d6de79a7b71f267
+  three.min.js  e88777b710dc240de9ae99424dae9b140f708f11ec8bc39440f7fcfae3ffd601  (r128, Place of Sands' copy; not changed)
+  share.jpg     8c3659ac02fcc53ddaf4b3de10e15f93358066279bb3f87834e65a3f39799646  (1200x630 link picture)
+  icon.png      c5b1a2e086d6990d38db4bb50737ef26a4843a596e39785d6326c07fc73db959  (180x180)
