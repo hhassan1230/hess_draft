@@ -57,6 +57,130 @@
   });
   function showOf(e) { return SHOWS[e.show]; }
 
+  /* ---------- Original show stamps (the artwork lives in show-marks.svg) ---------- */
+  var SHOW_MARK = {
+    "Martin": "mic",
+    "The King of Queens": "parcel",
+    "Seinfeld": "pole",
+    "Everybody Loves Raymond": "house",
+    "Friends": "couch",
+    "Frasier": "headphones",
+    "The Fresh Prince of Bel-Air": "sneaker",
+    "Family Matters": "glasses",
+    "That '70s Show": "record",
+    "Scrubs": "medical",
+    "Malcolm in the Middle": "gamepad",
+    "Arrested Development": "banana",
+    "The Office": "stapler",
+    "30 Rock": "studio",
+    "Community": "pencil",
+    "The West Wing": "columns",
+    "ER": "pulse",
+    "Northern Exposure": "mountains",
+    "Beverly Hills, 90210": "palm",
+    "My So-Called Life": "notebook",
+    "Buffy the Vampire Slayer": "moon",
+    "The X-Files": "saucer",
+    "Ally McBeal": "scales",
+    "Touched by an Angel": "halo",
+    "Gilmore Girls": "coffee",
+    "Dawson's Creek": "dock",
+    "Smallville": "barn",
+    "The O.C.": "menorah",
+    "Grey's Anatomy": "medical",
+    "House": "pill",
+    "Supernatural": "road",
+    "Doctor Who": "clock",
+    "Batman: The Animated Series": "city",
+    "The New Batman Adventures": "arch",
+    "Animaniacs": "film",
+    "X-Men: The Animated Series": "helix",
+    "The Tick": "spoon",
+    "Pinky and the Brain": "mouse",
+    "Pokémon": "compass",
+    "Johnny Bravo": "sunglasses",
+    "Dexter's Laboratory": "flask",
+    "Ed, Edd n Eddy": "jar",
+    "The Powerpuff Girls": "stars",
+    "X-Men: Evolution": "wing",
+    "The Simpsons": "donut",
+    "Rugrats": "bottle",
+    "Doug": "notebook",
+    "Hey Arnold!": "stoop",
+    "Recess": "bell",
+    "SpongeBob SquarePants": "jellyfish",
+    "Kim Possible": "pager",
+    "Arthur": "book",
+    "South Park": "mittens",
+    "Futurama": "rocket",
+    "King of the Hill": "grill",
+    "I Love Lucy": "grapes",
+    "The Honeymooners": "bus",
+    "The Andy Griffith Show": "badge",
+    "The Dick Van Dyke Show": "ottoman",
+    "The Twilight Zone": "spiral",
+    "Bewitched": "broom",
+    "The Beverly Hillbillies": "truck",
+    "The Mary Tyler Moore Show": "hat",
+    "All in the Family": "chairs",
+    "The Bob Newhart Show": "couch",
+    "The Jeffersons": "key",
+    "M*A*S*H": "medical",
+    "Taxi": "taxi",
+    "WKRP in Cincinnati": "radio",
+    "Cheers": "stool",
+    "The Golden Girls": "cake",
+    "Night Court": "gavel",
+    "Moonlighting": "moon",
+    "Married... with Children": "coach",
+    "The Wonder Years": "book",
+    "NewsRadio": "headphones",
+    "3rd Rock from the Sun": "planet",
+    "Home Improvement": "hammer",
+    "Wings": "plane",
+    "Roseanne": "apron",
+    "Saved by the Bell": "bell",
+    "Kenan & Kel": "soda",
+    "The PJs": "city",
+    "Veronica Mars": "magnifier",
+    "Six Feet Under": "candle",
+    "Monk": "checklist",
+    "Boston Legal": "columns",
+    "Family Guy": "couch",
+    "Diff'rent Strokes": "hat",
+    "Father Knows Best": "little-tree",
+    "Dragnet (1951)": "badge",
+    "Rudolph the Red-Nosed Reindeer": "antlers",
+    "A Charlie Brown Christmas": "little-tree",
+    "How the Grinch Stole Christmas!": "sack",
+    "The Little Drummer Boy": "drum",
+    "Frosty the Snowman": "snowman",
+    "Santa Claus Is Comin' to Town": "stocking",
+    "The Year Without a Santa Claus": "weather",
+    "The Snowman": "scarf",
+    "A Muppet Family Christmas": "puppet",
+    "A Garfield Christmas": "lasagna",
+    "A Claymation Christmas Celebration": "clay",
+    "Olive, the Other Reindeer": "paw",
+    "Prep & Landing": "sleigh"
+  };
+  function showMarkHTML(sh) {
+    var mark = SHOW_MARK[sh.name];
+    var content;
+    if (mark) {
+      content = '<svg focusable="false" viewBox="0 0 32 32"><use href="show-marks.svg#' + mark + '"></use></svg>';
+    } else {
+      var words = norm(sh.name).split(" ").filter(function (word) {
+        return !/^(a|an|the|of|and|in|by|from|with|to)$/.test(word);
+      });
+      var initials = words.length > 1
+        ? words.slice(0, 3).map(function (word) { return word[0]; }).join("")
+        : (words[0] || sh.name).slice(0, 3);
+      content = esc(initials.toUpperCase());
+    }
+    return '<span class="show-mark" aria-hidden="true" data-genre="' + sh.featured.genre + '">' + content + '</span>';
+  }
+
   /* ---------- Where to stream (streaming.js) ---------- */
   var STREAM = window.HOLIDAY_STREAMING || { shows: {}, titles: {} };
   var streamDate = STREAM.checked ? new Date(STREAM.checked + "T12:00:00") : null;
@@ -257,6 +381,7 @@
         '<div class="slot">' +
           '<span class="slot-date">' + MONTHS[d.getMonth()] + " " + d.getDate() + "<small>" + DAYS[d.getDay()] + " " + e._year + "</small></span>" +
           '<span class="bug" data-net="' + esc(e.network) + '" title="' + esc(e.network) + '">' + esc(e.bug || e.network) + "</span>" +
+          (o.card ? showMarkHTML(sh) : "") +
         "</div>" +
         '<div class="row-main">' +
           badge +
@@ -528,10 +653,11 @@
     } else if (multi) {
       why = '<p class="why-text why-none">No pick researched for this show yet, so it leads with its earliest episode.</p>';
     }
-    return '<header class="sheet-head">' +
-        '<span class="bug" data-net="' + esc(f.network) + '">' + esc(f.bug || f.network) + "</span>" +
+    return '<header class="sheet-head">' + showMarkHTML(sh) +
         '<h2 id="show-title" tabindex="-1">' + esc(sh.name) + "</h2>" +
-        '<p class="sheet-sub">' + sh.eps.length + " holiday " + (sh.eps.length === 1 ? "episode" : "episodes") + " · " + GENRE_LABEL[f.genre] + " · " + sh.eps[0]._year + (sh.eps.length > 1 ? "–" + sh.eps[sh.eps.length - 1]._year : "") + "</p>" +
+        '<p class="sheet-sub"><span class="bug" data-net="' + esc(f.network) + '">' + esc(f.bug || f.network) + "</span>" +
+        '<span>' + (!multi && f.standalone ? "TV special" : sh.eps.length + " holiday " + (multi ? "episodes" : "episode")) + " · " + GENRE_LABEL[f.genre] + " · " + sh.eps[0]._year +
+        (multi && sh.eps[0]._year !== sh.eps[sh.eps.length - 1]._year ? "–" + sh.eps[sh.eps.length - 1]._year : "") + "</span></p>" +
         '<button type="button" class="sheet-close" id="show-close" aria-label="Close ' + esc(sh.name) + '">✕</button>' +
       "</header>" +
       '<div class="sheet-body">' + why + streamHTML(f, true) +
