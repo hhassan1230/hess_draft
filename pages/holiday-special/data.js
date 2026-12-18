@@ -1,4 +1,5 @@
-/* Holiday Special catalog. Air dates are original premieres per the linked Wikipedia episode lists; blurbs are original.
+/* Holiday Special catalog. Air dates are original US (or UK) broadcasts per the linked sources; blurbs are original.
+   `standalone: true` marks TV specials outside a show's regular episode run. `minutes` is the sourced runtime.
    Optional `youtube` {url, kind: full|condensed|clip, channel, checked}: official-channel uploads only, matched by channel and oEmbed title on the `checked` date. 
    Optional `gem` {reason, url, publisher}: our hidden-gem call, with the published ranking behind it. */
 window.HOLIDAY_EPISODES = [
@@ -1242,7 +1243,7 @@ window.HOLIDAY_EPISODES = [
   ],
   "blurb": "Johnny forgot to mail his letter to Santa, so he heads to the North Pole to deliver it himself.",
   "source": "https://en.wikipedia.org/wiki/List_of_Johnny_Bravo_episodes",
-  "special": "Special"
+  "standalone": true
  },
  {
   "id": "dexter-s-laboratory--dexter-vs-santa-s-claws",
@@ -1293,7 +1294,7 @@ window.HOLIDAY_EPISODES = [
   ],
   "blurb": "Unhappy with his presents, Eddy decides to get himself adopted by a neighbor with better ones.",
   "source": "https://en.wikipedia.org/wiki/List_of_Ed,_Edd_n_Eddy_episodes",
-  "special": "Special"
+  "standalone": true
  },
  {
   "id": "the-powerpuff-girls--twas-the-fight-before-christmas",
@@ -1307,7 +1308,7 @@ window.HOLIDAY_EPISODES = [
   ],
   "blurb": "Princess Morbucks breaks into the North Pole to get herself onto the Nice list.",
   "source": "https://en.wikipedia.org/wiki/List_of_The_Powerpuff_Girls_(1998_TV_series)_episodes",
-  "special": "Special"
+  "standalone": true
  },
  {
   "id": "justice-league--comfort-and-joy",
@@ -1551,7 +1552,7 @@ window.HOLIDAY_EPISODES = [
   ],
   "blurb": "Arthur's quest for the perfect Christmas, while his friends celebrate their own holidays across Elwood City.",
   "source": "https://en.wikipedia.org/wiki/List_of_Arthur_episodes",
-  "special": "Special",
+  "standalone": true,
   "youtube": {
    "url": "https://www.youtube.com/watch?v=KjQ_u2T7-CE",
    "kind": "full",
@@ -2401,5 +2402,246 @@ window.HOLIDAY_EPISODES = [
   "source": "https://en.wikipedia.org/wiki/List_of_The_Boondocks_episodes",
   "season": 1,
   "episode": 7
+ },
+ {
+  "id": "the-simpsons--simpsons-roasting-on-an-open-fire",
+  "show": "The Simpsons",
+  "title": "Simpsons Roasting on an Open Fire",
+  "aired": "1989-12-17",
+  "network": "Fox",
+  "genre": "cartoon",
+  "holidays": ["christmas"],
+  "blurb": "With no Christmas bonus to count on, Homer takes a department-store Santa job. The family’s biggest gift turns up at the dog track.",
+  "source": "https://en.wikipedia.org/wiki/Simpsons_Roasting_on_an_Open_Fire",
+  "sourceLabel": "About this episode",
+  "aka": "The Simpsons Christmas Special Santa's Little Helper",
+  "season": 1,
+  "episode": 1
+ },
+ {
+  "id": "diffrent-strokes--santas-helper",
+  "show": "Diff'rent Strokes",
+  "title": "Santa's Helper",
+  "aired": "1982-12-18",
+  "network": "NBC",
+  "genre": "sitcom",
+  "holidays": ["christmas"],
+  "blurb": "Arnold brings home a street-corner Santa, played by Garrett Morris, who has his eye on more than the cookies.",
+  "source": "https://en.wikipedia.org/wiki/List_of_Diff%27rent_Strokes_episodes#Season_5_(1982%E2%80%9383)",
+  "season": 5,
+  "episode": 12,
+  "gem": {
+   "reason": "Garrett Morris plays a decidedly unjolly Santa in this departure from the usual Christmas sitcom.",
+   "url": "https://www.denofgeek.com/tv/100-best-christmas-tv-episodes-of-all-time/",
+   "publisher": "Den of Geek"
+  }
+ },
+ {
+  "id": "father-knows-best--the-christmas-story",
+  "show": "Father Knows Best",
+  "title": "The Christmas Story",
+  "aired": "1954-12-19",
+  "network": "CBS",
+  "genre": "sitcom",
+  "holidays": ["christmas"],
+  "blurb": "The Andersons head into the mountains to cut their own tree and spend Christmas Eve snowed in with an unexpected host.",
+  "source": "https://en.wikipedia.org/wiki/List_of_Father_Knows_Best_episodes#Season_1_(1954%E2%80%9355)",
+  "season": 1,
+  "episode": 12
+ },
+ {
+  "id": "dragnet-1951--the-big-little-jesus",
+  "show": "Dragnet (1951)",
+  "title": "The Big Little Jesus",
+  "aired": "1953-12-25",
+  "network": "NBC",
+  "genre": "drama",
+  "holidays": ["christmas"],
+  "blurb": "Friday and Smith have until Christmas Mass to find the missing figure from a Los Angeles church’s nativity scene.",
+  "source": "https://en.wikipedia.org/wiki/List_of_Dragnet_(1951_TV_series)_episodes#Season_3_(1953%E2%80%9354)",
+  "season": 3,
+  "episode": 17,
+  "gem": {
+   "reason": "A small-scale, unusually tender case for Dragnet, in its original 1953 version.",
+   "url": "https://www.denofgeek.com/tv/100-best-christmas-tv-episodes-of-all-time/",
+   "publisher": "Den of Geek"
+  }
+ },
+ {
+  "id": "special--rudolph-the-red-nosed-reindeer",
+  "show": "Rudolph the Red-Nosed Reindeer",
+  "title": "Rudolph the Red-Nosed Reindeer",
+  "aired": "1964-12-06",
+  "network": "NBC",
+  "genre": "cartoon",
+  "holidays": ["christmas"],
+  "blurb": "A red-nosed reindeer and an elf who would rather be a dentist set off for the Island of Misfit Toys in the Rankin/Bass stop-motion special.",
+  "source": "https://en.wikipedia.org/wiki/Rudolph_the_Red-Nosed_Reindeer_(TV_special)",
+  "standalone": true,
+  "minutes": 52
+ },
+ {
+  "id": "special--a-charlie-brown-christmas",
+  "show": "A Charlie Brown Christmas",
+  "title": "A Charlie Brown Christmas",
+  "aired": "1965-12-09",
+  "network": "CBS",
+  "genre": "cartoon",
+  "holidays": ["christmas"],
+  "blurb": "A disastrous pageant rehearsal and a little tree help Charlie Brown find a Christmas he can finally get behind.",
+  "source": "https://en.wikipedia.org/wiki/A_Charlie_Brown_Christmas",
+  "aka": "Peanuts Snoopy",
+  "standalone": true,
+  "minutes": 25
+ },
+ {
+  "id": "special--how-the-grinch-stole-christmas",
+  "show": "How the Grinch Stole Christmas!",
+  "title": "How the Grinch Stole Christmas!",
+  "aired": "1966-12-18",
+  "network": "CBS",
+  "genre": "cartoon",
+  "holidays": ["christmas"],
+  "blurb": "The Grinch raids Whoville dressed as Santa, only to hear the Whos singing the next morning anyway. This is the Chuck Jones cartoon, narrated by Boris Karloff.",
+  "source": "https://en.wikipedia.org/wiki/How_the_Grinch_Stole_Christmas!_(TV_special)",
+  "aka": "Dr Seuss Chuck Jones",
+  "standalone": true,
+  "minutes": 24
+ },
+ {
+  "id": "special--the-little-drummer-boy",
+  "show": "The Little Drummer Boy",
+  "title": "The Little Drummer Boy",
+  "aired": "1968-12-23",
+  "network": "NBC",
+  "genre": "cartoon",
+  "holidays": ["christmas"],
+  "blurb": "An orphan travels to Bethlehem with three animal companions and has only his drum to give. The Rankin/Bass special aired in Canada before this US broadcast.",
+  "source": "https://en.wikipedia.org/wiki/The_Little_Drummer_Boy_(TV_special)",
+  "standalone": true,
+  "minutes": 25
+ },
+ {
+  "id": "special--frosty-the-snowman",
+  "show": "Frosty the Snowman",
+  "title": "Frosty the Snowman",
+  "aired": "1969-12-07",
+  "network": "CBS",
+  "genre": "cartoon",
+  "holidays": ["christmas"],
+  "blurb": "A magician’s hat brings Frosty to life, but he and Karen need to get him somewhere colder before the temperature rises.",
+  "source": "https://en.wikipedia.org/wiki/Frosty_the_Snowman_(TV_special)",
+  "standalone": true,
+  "minutes": 25
+ },
+ {
+  "id": "special--santa-claus-is-comin-to-town",
+  "show": "Santa Claus Is Comin' to Town",
+  "title": "Santa Claus Is Comin' to Town",
+  "aired": "1970-12-13",
+  "network": "ABC",
+  "genre": "cartoon",
+  "holidays": ["christmas"],
+  "blurb": "Fred Astaire’s mailman tells how a young Kris Kringle outwitted a toy ban and built a few Christmas traditions along the way.",
+  "source": "https://en.wikipedia.org/wiki/Santa_Claus_Is_Comin%27_to_Town_(TV_special)",
+  "aka": "Santa Claus is Coming to Town Rankin Bass",
+  "standalone": true,
+  "minutes": 51
+ },
+ {
+  "id": "special--the-year-without-a-santa-claus",
+  "show": "The Year Without a Santa Claus",
+  "title": "The Year Without a Santa Claus",
+  "aired": "1974-12-10",
+  "network": "ABC",
+  "genre": "cartoon",
+  "holidays": ["christmas"],
+  "blurb": "Mrs. Claus tries to save Christmas when Santa decides to stay home. Meanwhile, Heat Miser and Snow Miser are still fighting over the weather.",
+  "source": "https://en.wikipedia.org/wiki/The_Year_Without_a_Santa_Claus",
+  "standalone": true,
+  "minutes": 51
+ },
+ {
+  "id": "special--the-snowman",
+  "show": "The Snowman",
+  "title": "The Snowman",
+  "aired": "1982-12-26",
+  "network": "Channel 4",
+  "genre": "cartoon",
+  "holidays": ["christmas"],
+  "blurb": "A boy and his snowman take flight in a nearly wordless adaptation of Raymond Briggs’s picture book, first broadcast in Britain on Boxing Day.",
+  "source": "https://en.wikipedia.org/wiki/The_Snowman_(1982_film)",
+  "aka": "Walking in the Air",
+  "standalone": true,
+  "minutes": 26
+ },
+ {
+  "id": "special--a-muppet-family-christmas",
+  "show": "A Muppet Family Christmas",
+  "title": "A Muppet Family Christmas",
+  "aired": "1987-12-16",
+  "network": "ABC",
+  "genre": "variety",
+  "holidays": ["christmas"],
+  "blurb": "Fozzie’s family farmhouse fills up with Muppets, neighbours from Sesame Street and a few visitors from Fraggle Rock.",
+  "source": "https://en.wikipedia.org/wiki/A_Muppet_Family_Christmas",
+  "aka": "Jim Henson The Muppets",
+  "standalone": true,
+  "minutes": 48
+ },
+ {
+  "id": "special--a-garfield-christmas",
+  "show": "A Garfield Christmas",
+  "title": "A Garfield Christmas",
+  "aired": "1987-12-21",
+  "network": "CBS",
+  "genre": "cartoon",
+  "holidays": ["christmas"],
+  "blurb": "Garfield spends the holiday at the Arbuckle farm, where an unexpected find in the barn turns into a gift for Grandma.",
+  "source": "https://en.wikipedia.org/wiki/A_Garfield_Christmas",
+  "aka": "Garfield Christmas Special",
+  "standalone": true,
+  "minutes": 24
+ },
+ {
+  "id": "special--a-claymation-christmas-celebration",
+  "show": "A Claymation Christmas Celebration",
+  "title": "A Claymation Christmas Celebration",
+  "aired": "1987-12-21",
+  "network": "CBS",
+  "genre": "variety",
+  "holidays": ["christmas"],
+  "blurb": "Two dinosaurs present Christmas carols done in clay, including a performance by the California Raisins. CBS originally paired it with A Garfield Christmas.",
+  "source": "https://en.wikipedia.org/wiki/A_Claymation_Christmas_Celebration",
+  "aka": "Will Vinton Claymation Christmas",
+  "standalone": true,
+  "minutes": 24
+ },
+ {
+  "id": "special--olive-the-other-reindeer",
+  "show": "Olive, the Other Reindeer",
+  "title": "Olive, the Other Reindeer",
+  "aired": "1999-12-17",
+  "network": "Fox",
+  "genre": "cartoon",
+  "holidays": ["christmas"],
+  "blurb": "Olive the dog mishears the news about Santa’s sleigh and sets out to report for reindeer duty, with a penguin along for the ride.",
+  "source": "https://en.wikipedia.org/wiki/Olive,_the_Other_Reindeer",
+  "standalone": true,
+  "minutes": 45
+ },
+ {
+  "id": "special--prep-and-landing",
+  "show": "Prep & Landing",
+  "title": "Prep & Landing",
+  "aired": "2009-12-08",
+  "network": "ABC",
+  "genre": "cartoon",
+  "holidays": ["christmas"],
+  "blurb": "An elf passed over for promotion and his enthusiastic rookie partner have to clear a landing site for Santa before a storm closes in.",
+  "source": "https://en.wikipedia.org/wiki/Prep_%26_Landing",
+  "aka": "Disney Prep and Landing",
+  "standalone": true,
+  "minutes": 22
  }
 ];

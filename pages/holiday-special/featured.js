@@ -375,19 +375,19 @@ window.HOLIDAY_FEATURED = {
  "The Simpsons": {
   "pick": "the-simpsons--marge-be-not-proud",
   "confidence": "moderate",
-  "rationale": "Screen Rant's ranking of the show's best Christmas episodes puts it first; 1989's Roasting on an Open Fire is outside this guide's years.",
+  "rationale": "We kept Marge Be Not Proud as the featured pick: Screen Rant ranks it first among Simpsons Christmas episodes, ahead of the pilot. Den of Geek made a different editorial choice, singling out the 1989 pilot in its all-TV ranking.",
   "sources": [
    {
     "title": "The Simpsons' 10 Best Christmas Episodes, Ranked",
     "publisher": "Screen Rant",
     "url": "https://screenrant.com/the-simpsons-best-christmas-holiday-episodes-ranked/",
-    "note": "#1 Marge Be Not Proud, #2 Grift of the Magi."
+    "note": "#1 Marge Be Not Proud; #5 Simpsons Roasting on an Open Fire."
    },
    {
-    "title": "Marge Be Not Proud",
-    "publisher": "Wikipedia",
-    "url": "https://en.wikipedia.org/wiki/Marge_Be_Not_Proud",
-    "note": "Cites an Atlantic writer calling it the best Simpsons Christmas episode (not opened directly)."
+    "title": "100 Best Christmas TV Episodes of All Time",
+    "publisher": "Den of Geek",
+    "url": "https://www.denofgeek.com/tv/100-best-christmas-tv-episodes-of-all-time/",
+    "note": "#13 Simpsons Roasting on an Open Fire, on its list across all shows."
    }
   ]
  },

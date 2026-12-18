@@ -1,6 +1,6 @@
-/* Holiday Special: where each show streams in the US, per JustWatch's catalog on the `checked` date.
-   Show-level only: a service may not carry every season or the holiday episode itself. Subscription and free-with-ads services only; no rentals, purchases or live-TV bundles.
-   Shows we couldn't match on JustWatch, or with no listed service, are left out rather than guessed. */
+/* Holiday Special: US JustWatch listings on the `checked` date.
+   `shows` is series-level, not episode availability. `titles` is matched to the specific special (title and year), keyed by catalog ID.
+   Subscription and free-with-ads services only; no rentals, purchases or live-TV bundles. Unverified listings are omitted. */
 window.HOLIDAY_STREAMING = {
  "checked": "2026-12-18",
  "source": "JustWatch (US)",
@@ -549,6 +549,60 @@ window.HOLIDAY_STREAMING = {
     "Max"
    ],
    "url": "https://www.justwatch.com/us/tv-show/the-boondocks"
+  },
+  "Diff'rent Strokes": {
+   "services": ["Tubi", "The Roku Channel"],
+   "url": "https://www.justwatch.com/us/tv-show/diffrent-strokes"
+  },
+  "Father Knows Best": {
+   "services": ["Prime Video", "Peacock", "Pluto TV", "Tubi", "The Roku Channel"],
+   "url": "https://www.justwatch.com/us/tv-show/father-knows-best"
+  },
+  "Dragnet (1951)": {
+   "services": ["Tubi", "The Roku Channel"],
+   "url": "https://www.justwatch.com/us/tv-show/dragnet-1951"
+  }
+ },
+ "titles": {
+  "special--a-charlie-brown-christmas": {
+   "services": ["Apple TV"],
+   "url": "https://www.justwatch.com/us/movie/a-charlie-brown-christmas"
+  },
+  "special--how-the-grinch-stole-christmas": {
+   "services": ["Peacock"],
+   "url": "https://www.justwatch.com/us/movie/how-the-grinch-stole-christmas-1966"
+  },
+  "special--the-little-drummer-boy": {
+   "services": ["Hulu", "Paramount+"],
+   "url": "https://www.justwatch.com/us/movie/the-little-drummer-boy"
+  },
+  "special--frosty-the-snowman": {
+   "services": ["Hulu", "Paramount+"],
+   "url": "https://www.justwatch.com/us/movie/rankin-bass-frosty-the-snowman"
+  },
+  "special--santa-claus-is-comin-to-town": {
+   "services": ["Hulu", "Paramount+"],
+   "url": "https://www.justwatch.com/us/movie/santa-claus-is-comin-to-town"
+  },
+  "special--the-year-without-a-santa-claus": {
+   "services": ["AMC+"],
+   "url": "https://www.justwatch.com/us/movie/the-year-without-a-santa-claus"
+  },
+  "special--the-snowman": {
+   "services": ["Fandango at Home Free"],
+   "url": "https://www.justwatch.com/us/movie/the-snowman"
+  },
+  "special--a-garfield-christmas": {
+   "services": ["Paramount+"],
+   "url": "https://www.justwatch.com/us/movie/a-garfield-christmas-special"
+  },
+  "special--olive-the-other-reindeer": {
+   "services": ["AMC+"],
+   "url": "https://www.justwatch.com/us/movie/olive-the-other-reindeer"
+  },
+  "special--prep-and-landing": {
+   "services": ["Disney+"],
+   "url": "https://www.justwatch.com/us/movie/prep-and-landing"
   }
  }
 };
