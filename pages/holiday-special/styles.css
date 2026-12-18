@@ -111,6 +111,8 @@ button, input, select { font: inherit; color: inherit; }
 /* Listings */
 .listings { max-width: var(--max); margin: 0 auto; padding: 44px var(--m) 96px; }
 .listings-head h2 { margin: 0; font-weight: 900; font-stretch: 75%; font-size: clamp(30px, 7vw, 64px); line-height: .98; letter-spacing: -.025em; max-width: 18ch; }
+.listings:focus-visible { outline: none; }
+.listings:focus-visible .listings-head h2 { outline: 3px solid var(--pine); outline-offset: 4px; }
 .result-summary { margin: 10px 0 0; font-size: 17px; }
 .result-summary strong { font-weight: 800; }
 
