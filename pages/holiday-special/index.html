@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Holiday Special — The 90s &amp; 2000s Winter TV Guide</title>
-  <meta name="description" content="A searchable guide to winter-holiday episodes of sitcoms, dramas and cartoons that first aired 1990–2009. Tape your favourites to a watchlist saved on this device.">
+  <title>Holiday Special — Christmas Specials &amp; Holiday TV Episodes</title>
+  <meta name="description" content="Find classic Christmas TV specials and holiday episodes from the 1950s through 2009. Browse by era, find US watch options, and save your favourites to My Tape.">
   <meta name="theme-color" content="#0f3b2e">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
@@ -17,7 +17,7 @@
   <header class="masthead">
     <div class="masthead-bar">
       <a class="wordmark" href="#top" aria-label="Holiday Special, back to top">Holiday Special</a>
-      <span class="issue">Winter issue · 1990–2009</span>
+      <span class="issue">Winter issue · 1990–2009 + classics</span>
       <button class="tape-btn" type="button" id="open-tape" aria-haspopup="dialog" aria-controls="tape-dialog">
         <svg class="tape-icon" viewBox="0 0 40 24" aria-hidden="true"><rect x="1" y="1" width="38" height="22" rx="2"/><rect class="win" x="9" y="7" width="22" height="9" rx="1"/><circle class="reel" cx="14" cy="11.5" r="3"/><circle class="reel" cx="26" cy="11.5" r="3"/><path class="hub" d="M14 9.8v3.4M12.3 11.5h3.4"/><path class="hub" d="M26 9.8v3.4M24.3 11.5h3.4"/></svg>
         <span>My tape</span>
@@ -29,15 +29,16 @@
   <main id="top">
     <section class="cover" aria-labelledby="cover-title">
       <div class="cover-copy">
-        <h1 id="cover-title"><span class="h1-script">Holiday Special</span> <span class="h1-line">The ’90s &amp; 2000s winter TV guide</span></h1>
-        <p class="cover-lede">Every snowed-in, gift-swapping, Festivus-airing episode we could verify: sitcoms, dramas and Saturday-morning cartoons that first aired between 1990 and 2009. Find one, then tape it to your list.</p>
+        <h1 id="cover-title"><span class="h1-script">Holiday Special</span> <span class="h1-line">Christmas specials &amp; holiday TV</span></h1>
+        <p class="cover-lede">From Charlie Brown to Chrismukkah: find standalone Christmas specials and holiday episodes from the ’90s and ’00s, plus classics going back to the ’50s. Save your favourites to My Tape.</p>
         <form class="cover-search" role="search" action="#listings" id="cover-search">
-          <label for="q-cover">Search a show or episode</label>
+          <label for="q-cover">Search a show, episode or special</label>
           <div class="search-row">
-            <input id="q-cover" name="q" type="search" autocomplete="off" placeholder="Try “Festivus”, “Pokemon” or “Chrismukkah”">
+            <input id="q-cover" name="q" type="search" autocomplete="off" placeholder="Try “Charlie Brown”">
             <button type="submit" class="btn btn-primary">Find it</button>
           </div>
         </form>
+        <a class="cover-specials" href="?format=special#listings">Browse Christmas TV specials <span aria-hidden="true">↓</span></a>
         <dl class="cover-stats" id="cover-stats" aria-label="Guide at a glance"></dl>
       </div>
 
@@ -92,7 +93,7 @@
       </div>
     </section>
 
-    <section class="listings" id="listings" aria-labelledby="listings-title">
+    <section class="listings" id="listings" aria-labelledby="listings-title" tabindex="-1">
       <aside class="shared" id="shared" aria-labelledby="shared-title" hidden>
         <h3 id="shared-title">Someone passed you a tape</h3>
         <p id="shared-msg"></p>
@@ -104,7 +105,7 @@
       </aside>
 
       <div class="listings-head">
-        <h2 id="listings-title">This week's listings, all twenty winters</h2>
+        <h2 id="listings-title">This week's listings, every winter on file</h2>
         <div class="summary-row">
           <p id="result-summary" class="result-summary" aria-live="polite" role="status"></p>
           <button type="button" class="channel-btn" id="surprise">
@@ -115,10 +116,10 @@
         <p class="egg" id="egg" hidden></p>
       </div>
 
-      <form class="controls" id="controls" aria-label="Filter episodes" onsubmit="return false">
+      <form class="controls" id="controls" aria-label="Filter listings" onsubmit="return false">
         <div class="control control-search">
           <label for="q">Search</label>
-          <input id="q" name="q" type="search" autocomplete="off" placeholder="Show, episode or holiday">
+          <input id="q" name="q" type="search" autocomplete="off" placeholder="Show, episode, special or holiday">
         </div>
         <fieldset class="control chips" id="genre-group">
           <legend>Genre</legend>
@@ -126,13 +127,19 @@
           <label><input type="radio" name="genre" value="sitcom"><span>Sitcoms</span></label>
           <label><input type="radio" name="genre" value="drama"><span>Dramas</span></label>
           <label><input type="radio" name="genre" value="cartoon"><span>Cartoons</span></label>
+          <label><input type="radio" name="genre" value="variety"><span>Variety</span></label>
         </fieldset>
         <fieldset class="control chips" id="decade-group">
           <legend>Decade</legend>
-          <label><input type="radio" name="decade" value="all" checked><span>Both</span></label>
+          <label><input type="radio" name="decade" value="all" checked><span>All</span></label>
+          <label><input type="radio" name="decade" value="classic"><span>Classics</span></label>
           <label><input type="radio" name="decade" value="1990"><span>’90s</span></label>
           <label><input type="radio" name="decade" value="2000"><span>’00s</span></label>
         </fieldset>
+        <label class="control toggle">
+          <input type="checkbox" id="specials-only" name="format" value="special">
+          <span>Standalone TV specials only</span>
+        </label>
         <button type="button" class="btn btn-quiet filters-toggle" id="filters-toggle" aria-expanded="false" aria-controls="controls">More filters</button>
         <div class="control more">
           <label for="network">Channel</label>
@@ -143,10 +150,14 @@
           <select id="holiday" name="holiday"><option value="all">Any winter holiday</option></select>
         </div>
         <div class="control more">
+          <label for="svc" id="svc-label">Streams on</label>
+          <select id="svc" name="svc"><option value="all">Any service</option></select>
+        </div>
+        <div class="control more">
           <label for="sort">Order</label>
           <select id="sort" name="sort">
             <option value="date">By air date</option>
-            <option value="show">By show, A–Z</option>
+            <option value="show">By title, A–Z</option>
           </select>
         </div>
         <label class="control toggle more">
@@ -202,11 +213,15 @@
     </div>
   </dialog>
 
+  <dialog id="show-dialog" class="show-dialog" aria-labelledby="show-title"></dialog>
+
   <footer class="colophon">
     <p class="colophon-name">Holiday Special</p>
     <div class="colophon-cols">
-      <p>A fan-made guide by <a href="../../index.html">Hessvacio</a>. Episode numbers and original US (or UK) air dates come from the linked Wikipedia episode lists; descriptions are written for this guide. This page doesn’t host episodes. A few have “Watch on YouTube” links to uploads on official channels, marked as a full episode, a condensed cut or a clip; checked December 2026, and availability may change.</p>
-      <p>Drawings are original to this page. Type: Mountains of Christmas by Tart Workshop (Apache 2.0) and Archivo by Omnibus-Type (SIL OFL), served from this site.</p>
+      <p>A fan-made guide by <a href="../../index.html">Hessvacio</a>. The source links document episode numbers and original US (or UK) air dates. Descriptions are written for this guide. Standalone specials aired outside a show’s regular season; a Christmas episode (even a pilot) can still be part of a series. This page doesn’t host programmes.</p>
+      <p>“Watch this special” means JustWatch listed the exact title on a US subscription or free-with-ads service on the date shown. “Show streams on” is a series-level listing and doesn’t confirm the holiday episode is included. YouTube links point to official uploads labelled full episode, condensed cut or clip. Catalogs and availability can change.</p>
+      <p>“Hidden gem” is our call on a lesser-known episode. “Our pick” is the featured episode of a show; its sources and rationale are in the show’s view.</p>
+      <p>The cover art and show stamps are original drawings for this guide, not official show artwork. Type: Mountains of Christmas by Tart Workshop (Apache 2.0) and Archivo by Omnibus-Type (SIL OFL), served from this site.</p>
     </div>
   </footer>
 
@@ -214,6 +229,8 @@
   <div class="print-sheet" id="print-sheet" aria-hidden="true"></div>
 
   <script src="data.js"></script>
+  <script src="featured.js"></script>
+  <script src="streaming.js"></script>
   <script src="app.js"></script>
   <script src="snow.js"></script>
 </body>
