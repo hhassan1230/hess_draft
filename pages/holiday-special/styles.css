@@ -156,7 +156,8 @@ fieldset.chips legend { width: 100%; margin-bottom: 6px; float: left; }
 .bug[data-net="Kids' WB"], .bug[data-net="The WB"], .bug[data-net="The CW"] { background: var(--gold); color: var(--ink); }
 .bug[data-net="Nickelodeon"] { background: #b5470c; }
 .bug[data-net="NBC"] { background: var(--pine); }
-.bug[data-net="CBS"], .bug[data-net="ABC"] { background: #2a1a14; }
+.bug[data-net="CBS"], .bug[data-net="ABC"], .bug[data-net="USA Network"] { background: #2a1a14; }
+.bug[data-net="UPN"], .bug[data-net="Adult Swim"] { background: #3b2a5c; }
 .bug[data-net="BBC One"], .bug[data-net="HBO"], .bug[data-net="Comedy Central"], .bug[data-net="Disney Channel"], .bug[data-net="Syndication"] { background: var(--berry); }
 
 .row-main { min-width: 0; }
@@ -432,3 +433,16 @@ fieldset.chips legend { width: 100%; margin-bottom: 6px; float: left; }
 .show-dialog .row-actions { grid-column: 2; grid-row: auto; flex-direction: row; align-items: center; margin-top: 10px; }
 @media (prefers-reduced-motion: reduce) { .show-dialog[open], .show-dialog[open]::backdrop { animation: none; } }
 @media print { .show-dialog { display: none !important; } }
+
+/* ---------- Streams on (show-level, dated) + hidden gems ---------- */
+.where { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 6px; margin: 10px 0 0; font-size: 13px; line-height: 1.3; color: var(--ink-soft); }
+.where-k { font-weight: 900; font-stretch: 85%; letter-spacing: .06em; text-transform: uppercase; font-size: 11px; color: var(--ink); }
+.svc { padding: 2px 8px 1px; border: 1.5px solid var(--ink); border-radius: 3px; background: var(--paper); color: var(--ink); font-weight: 700; font-stretch: 90%; white-space: nowrap; }
+.where-date { font-style: italic; font-size: 12px; }
+.where small { flex-basis: 100%; font-size: 12px; }
+.where a { color: inherit; }
+.sheet-body > .where { margin: 0 0 16px; padding: 10px 12px; border: 1.5px dashed var(--ink-soft); border-radius: 4px; background: var(--snow); }
+.gem-note { margin: 10px 0 0; padding: 7px 10px 7px 12px; border-left: 4px solid var(--berry); background: color-mix(in srgb, var(--gold) 22%, var(--snow)); font-size: 13.5px; line-height: 1.4; color: var(--ink); max-width: 62ch; }
+.gem-k { display: inline-block; margin-right: 4px; font-weight: 900; font-stretch: 85%; letter-spacing: .06em; text-transform: uppercase; font-size: 11px; color: var(--berry); }
+.gem-k::before { content: "◆ "; }
+.gem-note a { color: var(--berry-2); font-weight: 700; }

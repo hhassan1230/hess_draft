@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Holiday Special — The 90s &amp; 2000s Winter TV Guide</title>
-  <meta name="description" content="A searchable guide to winter-holiday episodes of sitcoms, dramas and cartoons that first aired 1990–2009. Tape your favourites to a watchlist saved on this device.">
+  <title>Holiday Special — The 90s &amp; 2000s Winter TV Guide, Plus Classics</title>
+  <meta name="description" content="A searchable guide to winter-holiday episodes of sitcoms, dramas and cartoons that first aired 1990–2009, plus a shelf of classics from the 1950s on. Tape your favourites to a watchlist saved on this device.">
   <meta name="theme-color" content="#0f3b2e">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
@@ -17,7 +17,7 @@
   <header class="masthead">
     <div class="masthead-bar">
       <a class="wordmark" href="#top" aria-label="Holiday Special, back to top">Holiday Special</a>
-      <span class="issue">Winter issue · 1990–2009</span>
+      <span class="issue">Winter issue · 1990–2009 + classics</span>
       <button class="tape-btn" type="button" id="open-tape" aria-haspopup="dialog" aria-controls="tape-dialog">
         <svg class="tape-icon" viewBox="0 0 40 24" aria-hidden="true"><rect x="1" y="1" width="38" height="22" rx="2"/><rect class="win" x="9" y="7" width="22" height="9" rx="1"/><circle class="reel" cx="14" cy="11.5" r="3"/><circle class="reel" cx="26" cy="11.5" r="3"/><path class="hub" d="M14 9.8v3.4M12.3 11.5h3.4"/><path class="hub" d="M26 9.8v3.4M24.3 11.5h3.4"/></svg>
         <span>My tape</span>
@@ -30,7 +30,7 @@
     <section class="cover" aria-labelledby="cover-title">
       <div class="cover-copy">
         <h1 id="cover-title"><span class="h1-script">Holiday Special</span> <span class="h1-line">The ’90s &amp; 2000s winter TV guide</span></h1>
-        <p class="cover-lede">Every snowed-in, gift-swapping, Festivus-airing episode we could verify: sitcoms, dramas and Saturday-morning cartoons that first aired between 1990 and 2009. Find one, then tape it to your list.</p>
+        <p class="cover-lede">Every snowed-in, gift-swapping, Festivus-airing episode we could verify: sitcoms, dramas and Saturday-morning cartoons that first aired between 1990 and 2009, plus a shelf of classics going back to 1955. Find one, then tape it to your list.</p>
         <form class="cover-search" role="search" action="#listings" id="cover-search">
           <label for="q-cover">Search a show or episode</label>
           <div class="search-row">
@@ -104,7 +104,7 @@
       </aside>
 
       <div class="listings-head">
-        <h2 id="listings-title">This week's listings, all twenty winters</h2>
+        <h2 id="listings-title">This week's listings, every winter on file</h2>
         <div class="summary-row">
           <p id="result-summary" class="result-summary" aria-live="polite" role="status"></p>
           <button type="button" class="channel-btn" id="surprise">
@@ -129,7 +129,8 @@
         </fieldset>
         <fieldset class="control chips" id="decade-group">
           <legend>Decade</legend>
-          <label><input type="radio" name="decade" value="all" checked><span>Both</span></label>
+          <label><input type="radio" name="decade" value="all" checked><span>All</span></label>
+          <label><input type="radio" name="decade" value="classic"><span>Classics</span></label>
           <label><input type="radio" name="decade" value="1990"><span>’90s</span></label>
           <label><input type="radio" name="decade" value="2000"><span>’00s</span></label>
         </fieldset>
@@ -141,6 +142,10 @@
         <div class="control more">
           <label for="holiday">Holiday</label>
           <select id="holiday" name="holiday"><option value="all">Any winter holiday</option></select>
+        </div>
+        <div class="control more">
+          <label for="svc" id="svc-label">Streams on</label>
+          <select id="svc" name="svc"><option value="all">Any service</option></select>
         </div>
         <div class="control more">
           <label for="sort">Order</label>
@@ -207,7 +212,7 @@
   <footer class="colophon">
     <p class="colophon-name">Holiday Special</p>
     <div class="colophon-cols">
-      <p>A fan-made guide by <a href="../../index.html">Hessvacio</a>. Episode numbers and original US (or UK) air dates come from the linked Wikipedia episode lists; descriptions are written for this guide. This page doesn’t host episodes. A few have “Watch on YouTube” links to uploads on official channels, marked as a full episode, a condensed cut or a clip; checked December 2026, and availability may change. Each show leads with “Our pick” of its holiday episodes: an editorial choice, with the published lists and reviews behind it in that show’s view.</p>
+      <p>A fan-made guide by <a href="../../index.html">Hessvacio</a>. Episode numbers and original US (or UK) air dates come from the linked Wikipedia episode lists; descriptions are written for this guide. This page doesn’t host episodes. A few have “Watch on YouTube” links to uploads on official channels, marked as a full episode, a condensed cut or a clip; checked December 2026, and availability may change. “Streams on” lists the US subscription and free-with-ads services JustWatch showed for each show on the date given; it’s show-level, so a service may not carry the holiday episode itself, and catalogs change often. “Hidden gem” marks our own call on a lesser-known episode, with the published ranking behind it. Each show leads with “Our pick” of its holiday episodes: an editorial choice, with the published lists and reviews behind it in that show’s view.</p>
       <p>Drawings are original to this page. Type: Mountains of Christmas by Tart Workshop (Apache 2.0) and Archivo by Omnibus-Type (SIL OFL), served from this site.</p>
     </div>
   </footer>
@@ -217,6 +222,7 @@
 
   <script src="data.js"></script>
   <script src="featured.js"></script>
+  <script src="streaming.js"></script>
   <script src="app.js"></script>
   <script src="snow.js"></script>
 </body>

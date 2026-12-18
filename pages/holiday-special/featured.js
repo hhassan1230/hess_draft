@@ -11,13 +11,13 @@ window.HOLIDAY_FEATURED = {
  "The King of Queens": {
   "pick": "the-king-of-queens--mentalo-case",
   "confidence": "moderate",
-  "rationale": "The only holiday episode in Collider's ranking of the show's best episodes. No Christmas-only ranking from a major outlet turned up.",
+  "rationale": "The only one of its seven holiday episodes on Collider's series-wide best-episodes list (#6).",
   "sources": [
    {
     "title": "King of Queens: Best Episodes of Kevin James' Sitcom Ranked",
     "publisher": "Collider",
     "url": "https://collider.com/king-of-queens-best-episodes/",
-    "note": "Mentalo Case #6; the other three holiday episodes aren't listed."
+    "note": "#6 Mentalo Case; no other holiday episode is listed (rechecked Dec 18 with three added episodes)."
    }
   ]
  },
@@ -104,14 +104,20 @@ window.HOLIDAY_FEATURED = {
  },
  "Frasier": {
   "pick": "frasier--merry-christmas-mrs-moskowitz",
-  "confidence": "strong",
-  "rationale": "Ranked above the other two by CBR and Looper, and its script won an Emmy; Screen Rant prefers Perspectives on Christmas.",
+  "confidence": "moderate",
+  "rationale": "Contested. CBR ranks it #1 of Frasier's Christmas episodes and Looper puts it highest on its series-wide list, and its script won an Emmy. But Den of Geek names Miracle on Third or Fourth Street the best Christmas TV episode of all time, and CBR ranks Miracle last.",
   "sources": [
+   {
+    "title": "The 100 Best Christmas TV Episodes of All Time",
+    "publisher": "Den of Geek",
+    "url": "https://www.denofgeek.com/tv/100-best-christmas-tv-episodes-of-all-time/",
+    "note": "#1 overall: Miracle on 3rd or 4th Street. No other Frasier episode is listed."
+   },
    {
     "title": "Every Christmas Episode Of Frasier, Ranked",
     "publisher": "CBR",
     "url": "https://www.cbr.com/tv-frasier-christmas-episodes-ranked/",
-    "note": "#1 Mrs. Moskowitz, #4 Frasier Grinch, #8 Perspectives."
+    "note": "#1 Mrs. Moskowitz, #4 Frasier Grinch, #8 Perspectives, #9 (last) Miracle on 3rd or 4th Street."
    },
    {
     "title": "30 Best Frasier Episodes Ranked",
@@ -129,15 +135,22 @@ window.HOLIDAY_FEATURED = {
     "title": "Frasier: Every Holiday Episode",
     "publisher": "Screen Rant",
     "url": "https://screenrant.com/frasier-every-holiday-episode/",
-    "note": "Disagrees: Perspectives #3, Frasier Grinch #7, Mrs. Moskowitz #8."
+    "note": "Perspectives #3, Frasier Grinch #7, Mrs. Moskowitz #8. Its summary calls Miracle one of the strongest; we couldn't read its top two on the page."
    }
   ]
  },
  "The Fresh Prince of Bel-Air": {
-  "pick": "the-fresh-prince-of-bel---deck-the-halls",
-  "confidence": "thin",
-  "rationale": "Our pick: the first Banks family Christmas, which sets up the show's Philly-meets-Bel-Air premise.",
-  "sources": []
+  "pick": "the-fresh-prince-of-bel---twas-the-night-before-christening",
+  "confidence": "moderate",
+  "rationale": "Den of Geek ranks it #7 of the 100 best Christmas TV episodes; neither of the show's other Christmas episodes is listed.",
+  "sources": [
+   {
+    "title": "The 100 Best Christmas TV Episodes of All Time",
+    "publisher": "Den of Geek",
+    "url": "https://www.denofgeek.com/tv/100-best-christmas-tv-episodes-of-all-time/",
+    "note": "#7: 'Twas the Night Before Christening."
+   }
+  ]
  },
  "That '70s Show": {
   "pick": "that-70s-show--the-best-christmas-ever",
@@ -234,10 +247,16 @@ window.HOLIDAY_FEATURED = {
   ]
  },
  "ER": {
-  "pick": "er--blizzard",
+  "pick": "er--i-ll-be-home-for-christmas",
   "confidence": "moderate",
-  "rationale": "Gold Derby ranks it among ER's five greatest episodes; a Bustle essay argues for Homeless for the Holidays instead.",
+  "rationale": "The only ER episode on Den of Geek's all-time Christmas list (#11). Contested: Gold Derby ranks Blizzard #5 of ER's greatest episodes overall (not a Christmas list), and a Bustle essay argues for Homeless for the Holidays.",
   "sources": [
+   {
+    "title": "The 100 Best Christmas TV Episodes of All Time",
+    "publisher": "Den of Geek",
+    "url": "https://www.denofgeek.com/tv/100-best-christmas-tv-episodes-of-all-time/",
+    "note": "#11: I'll Be Home for Christmas. No other ER episode is listed."
+   },
    {
     "title": "'ER': 25 Greatest Episodes Ranked Worst to Best",
     "publisher": "Gold Derby",
@@ -266,10 +285,17 @@ window.HOLIDAY_FEATURED = {
   ]
  },
  "Ally McBeal": {
-  "pick": "ally-mcbeal--making-spirits-bright",
-  "confidence": "thin",
-  "rationale": "Our pick: the unicorn case is the more Ally McBeal of the two.",
-  "sources": []
+  "pick": "ally-mcbeal--silver-bells",
+  "confidence": "moderate",
+  "rationale": "The only Ally McBeal episode on Den of Geek's all-time Christmas list (#82).",
+  "sources": [
+   {
+    "title": "The 100 Best Christmas TV Episodes of All Time",
+    "publisher": "Den of Geek",
+    "url": "https://www.denofgeek.com/tv/100-best-christmas-tv-episodes-of-all-time/",
+    "note": "#82: Silver Bells. The other two aren't listed."
+   }
+  ]
  },
  "Gilmore Girls": {
   "pick": "gilmore-girls--the-bracebridge-dinner",
@@ -415,5 +441,24 @@ window.HOLIDAY_FEATURED = {
     "note": "#8 overall; 'Twas the Nut Before Christmas isn't listed."
    }
   ]
+ },
+ "House": {
+  "pick": "house--joy-to-the-world",
+  "confidence": "moderate",
+  "rationale": "Den of Geek ranks it #81 of the 100 best Christmas TV episodes; Merry Little Christmas isn't listed.",
+  "sources": [
+   {
+    "title": "The 100 Best Christmas TV Episodes of All Time",
+    "publisher": "Den of Geek",
+    "url": "https://www.denofgeek.com/tv/100-best-christmas-tv-episodes-of-all-time/",
+    "note": "#81: Joy to the World."
+   }
+  ]
+ },
+ "M*A*S*H": {
+  "pick": "m-a-s-h--death-takes-a-holiday",
+  "confidence": "thin",
+  "rationale": "Our pick: a Christmas-truce story that keeps the whole camp in the frame. We found no published ranking that compares it with Dear Dad.",
+  "sources": []
  }
 };

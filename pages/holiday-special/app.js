@@ -57,6 +57,20 @@
   });
   function showOf(e) { return SHOWS[e.show]; }
 
+  /* ---------- Where to stream (streaming.js, show-level, dated) ---------- */
+  var STREAM = window.HOLIDAY_STREAMING || { shows: {} };
+  var streamDate = STREAM.checked ? new Date(STREAM.checked + "T12:00:00") : null;
+  var streamAsOf = streamDate ? MONTHS[streamDate.getMonth()] + " " + streamDate.getDate() + ", " + streamDate.getFullYear() : "";
+  function servicesOf(name) { var s = STREAM.shows[name]; return s ? s.services : []; }
+  function streamHTML(sh, long) {
+    var s = STREAM.shows[sh.name];
+    if (!s || !s.services.length) return "";
+    return '<p class="where"><span class="where-k">Streams on</span> ' + s.services.map(function (v) { return '<span class="svc">' + esc(v) + "</span>"; }).join("") +
+      '<span class="where-date">as of ' + streamAsOf + "</span>" +
+      (long ? '<small>Show-level listing from <a href="' + esc(s.url) + '" target="_blank" rel="noopener noreferrer">JustWatch (US)</a>; a service may not carry every season or this holiday episode, and catalogs change often.</small>' : "") +
+      "</p>";
+  }
+
   /* ---------- Tape (watchlist) ---------- */
   var tape = load();
   function load() {
@@ -155,6 +169,11 @@
   EPISODES.forEach(function (e) { nets[e.network] = (nets[e.network] || 0) + 1; (e.holidays || []).forEach(function (h) { hols[h] = (hols[h] || 0) + 1; }); });
   fillSelect($("network"), Object.keys(nets).sort(), function (n) { return n + " (" + nets[n] + ")"; });
   fillSelect($("holiday"), Object.keys(hols).sort(function (a, b) { return hols[b] - hols[a]; }), function (h) { return HOLIDAY_LABEL[h] + " (" + hols[h] + ")"; });
+  var svcs = {};
+  Object.keys(SHOWS).forEach(function (n) { servicesOf(n).forEach(function (v) { svcs[v] = (svcs[v] || 0) + 1; }); });
+  fillSelect($("svc"), Object.keys(svcs).sort(function (a, b) { return svcs[b] - svcs[a] || a.localeCompare(b); }), function (v) { return v + " (" + svcs[v] + (svcs[v] === 1 ? " show)" : " shows)"); });
+  $("svc").title = streamAsOf ? "Per JustWatch (US), as of " + streamAsOf : "";
+  var DECADE_LABEL = { classic: "the classics", "1990": "the ’90s", "2000": "the ’00s" };
 
   function state() {
     var fd = new FormData(form);
@@ -164,6 +183,7 @@
       decade: fd.get("decade") || "all",
       network: fd.get("network") || "all",
       holiday: fd.get("holiday") || "all",
+      svc: fd.get("svc") || "all",
       sort: fd.get("sort") || "date",
       taped: $("taped-only").checked,
       yt: $("yt-only").checked
@@ -174,7 +194,8 @@
 
   function matches(e, s, terms) {
     if (s.genre !== "all" && e.genre !== s.genre) return false;
-    if (s.decade !== "all" && Math.floor(e._year / 10) * 10 !== +s.decade) return false;
+    if (s.decade === "classic" ? e._year >= 1990 : s.decade !== "all" && Math.floor(e._year / 10) * 10 !== +s.decade) return false;
+    if (s.svc !== "all" && servicesOf(e.show).indexOf(s.svc) === -1) return false;
     if (s.network !== "all" && e.network !== s.network) return false;
     if (s.holiday !== "all" && (e.holidays || []).indexOf(s.holiday) === -1) return false;
     if (s.taped && !isTaped(e.id)) return false;
@@ -213,6 +234,9 @@
         '<span class="visually-hidden"> from ' + esc(e.show) + "</span></button>";
     }
     var hol = (e.holidays || []).map(function (h) { return '<span class="tag">' + HOLIDAY_LABEL[h] + "</span>"; }).join("");
+    var gem = e.gem
+      ? '<p class="gem-note"><span class="gem-k">Hidden gem · our call</span> ' + esc(e.gem.reason) + ' <a href="' + esc(e.gem.url) + '" target="_blank" rel="noopener noreferrer">' + esc(e.gem.publisher) + '<span class="visually-hidden"> ranking (opens in a new tab)</span></a></p>'
+      : "";
     return (
       '<li class="row' + (o.match && !o.card ? " hl" : "") + '" data-id="' + e.id + '">' +
         '<div class="slot">' +
@@ -225,6 +249,8 @@
           '<h4 class="ep-title">' + esc(e.title) + "</h4>" +
           '<p class="meta"><span>' + seLabel(e) + "</span><span>" + GENRE_LABEL[e.genre] + "</span>" + hol + "</p>" +
           '<p class="blurb">' + esc(e.blurb) + "</p>" +
+          gem +
+          (o.card ? streamHTML(sh) : "") +
           more +
         "</div>" +
         '<div class="row-actions">' +
@@ -277,7 +303,7 @@
       if (!(k in idx)) { idx[k] = groups.length; groups.push({ k: k, items: [] }); }
       groups[idx[k]].items.push(c);
     });
-    var filtered = s.q || s.genre !== "all" || s.decade !== "all" || s.network !== "all" || s.holiday !== "all" || s.taped || s.yt;
+    var filtered = s.q || s.genre !== "all" || s.decade !== "all" || s.network !== "all" || s.holiday !== "all" || s.svc !== "all" || s.taped || s.yt;
 
     results.innerHTML = groups.map(function (g) {
       var n = g.items.length;
@@ -295,9 +321,10 @@
       var bits = [];
       if (s.q) bits.push("“" + s.q + "”");
       if (s.genre !== "all") bits.push(GENRE_LABEL[s.genre].toLowerCase() + "s");
-      if (s.decade !== "all") bits.push("the " + (s.decade === "1990" ? "’90s" : "’00s"));
+      if (s.decade !== "all") bits.push(DECADE_LABEL[s.decade] || s.decade);
       if (s.network !== "all") bits.push(s.network);
       if (s.holiday !== "all") bits.push(HOLIDAY_LABEL[s.holiday]);
+      if (s.svc !== "all") bits.push("shows on " + s.svc);
       $("empty-msg").textContent = s.taped && !tape.length
         ? "Your tape is blank, so there’s nothing to show yet. Tape a few episodes first."
         : "Nothing in the guide matches " + (bits.length ? bits.join(" + ") : "those filters") + (s.taped ? " on your tape" : "") + (s.yt ? " with a YouTube link" : "") + ". Try fewer words, or clear the filters.";
@@ -310,7 +337,7 @@
     $("surprise").disabled = list.length < 2;
     egg(terms);
 
-    var extra = ["network", "holiday", "sort"].filter(function (k) { return s[k] !== "all" && s[k] !== "date"; }).length + (s.taped ? 1 : 0) + (s.yt ? 1 : 0);
+    var extra = ["network", "holiday", "svc", "sort"].filter(function (k) { return s[k] !== "all" && s[k] !== "date"; }).length + (s.taped ? 1 : 0) + (s.yt ? 1 : 0);
     $("filters-toggle").textContent = extra ? "More filters (" + extra + ")" : "More filters";
 
     syncTapeUI();
@@ -322,7 +349,7 @@
   function writeURL(s) {
     var p = new URLSearchParams();
     if (s.q) p.set("q", s.q);
-    ["genre", "decade", "network", "holiday"].forEach(function (k) { if (s[k] !== "all") p.set(k, s[k]); });
+    ["genre", "decade", "network", "holiday", "svc"].forEach(function (k) { if (s[k] !== "all") p.set(k, s[k]); });
     if (s.sort !== "date") p.set("sort", s.sort);
     if (s.yt) p.set("yt", "1");
     if (openShow) { p.set("show", openShow.sh.slug); if (openShow.hl.length) p.set("ep", openShow.hl[0]); }
@@ -337,7 +364,7 @@
       var el = v && form.querySelector('input[name="' + k + '"][value="' + CSS.escape(v) + '"]');
       if (el) el.checked = true;
     });
-    ["network", "holiday", "sort"].forEach(function (k) {
+    ["network", "holiday", "svc", "sort"].forEach(function (k) {
       var v = p.get(k), sel = $(k);
       if (v && Array.prototype.some.call(sel.options, function (o) { return o.value === v; })) { sel.value = v; form.classList.add("open"); $("filters-toggle").setAttribute("aria-expanded", "true"); }
     });
@@ -488,7 +515,7 @@
         '<p class="sheet-sub">' + sh.eps.length + " holiday " + (sh.eps.length === 1 ? "episode" : "episodes") + " · " + GENRE_LABEL[f.genre] + " · " + sh.eps[0]._year + (sh.eps.length > 1 ? "–" + sh.eps[sh.eps.length - 1]._year : "") + "</p>" +
         '<button type="button" class="sheet-close" id="show-close" aria-label="Close ' + esc(sh.name) + '">✕</button>' +
       "</header>" +
-      '<div class="sheet-body">' + why +
+      '<div class="sheet-body">' + why + streamHTML(sh, true) +
         '<ol class="rows">' + sh.order.map(function (e, i) {
           var row = rowHTML(e, { match: hl.indexOf(e.id) !== -1 && e !== f });
           return i === 1 ? '</ol><h3 class="sheet-more">More from ' + esc(sh.name) + ', as they aired</h3><ol class="rows">' + row : row;

@@ -1,5 +1,6 @@
 /* Holiday Special catalog. Air dates are original premieres per the linked Wikipedia episode lists; blurbs are original.
-   Optional `youtube` {url, kind: full|condensed|clip, channel, checked}: official-channel uploads only, matched by channel and oEmbed title on the `checked` date. */
+   Optional `youtube` {url, kind: full|condensed|clip, channel, checked}: official-channel uploads only, matched by channel and oEmbed title on the `checked` date. 
+   Optional `gem` {reason, url, publisher}: our hidden-gem call, with the published ranking behind it. */
 window.HOLIDAY_EPISODES = [
  {
   "id": "martin--i-saw-gina-kissing-santa-claus",
@@ -1633,5 +1634,772 @@ window.HOLIDAY_EPISODES = [
   "source": "https://en.wikipedia.org/wiki/List_of_King_of_the_Hill_episodes",
   "season": 5,
   "episode": 8
+ },
+ {
+  "id": "i-love-lucy--i-love-lucy-christmas-show",
+  "show": "I Love Lucy",
+  "title": "I Love Lucy Christmas Show",
+  "aired": "1956-12-24",
+  "network": "CBS",
+  "genre": "sitcom",
+  "holidays": [
+   "christmas"
+  ],
+  "blurb": "Trimming the tree on Christmas Eve, the Ricardos and the Mertzes drift into memories of their best moments, told through flashbacks.",
+  "source": "https://en.wikipedia.org/wiki/List_of_I_Love_Lucy_episodes",
+  "season": 6,
+  "episode": 11
+ },
+ {
+  "id": "the-honeymooners--twas-the-night-before-christmas",
+  "show": "The Honeymooners",
+  "title": "'Twas the Night Before Christmas",
+  "aired": "1955-12-24",
+  "network": "CBS",
+  "genre": "sitcom",
+  "holidays": [
+   "christmas"
+  ],
+  "blurb": "Ralph's present for Alice turns out to be less special than he thought, and replacing it on Christmas Eve with no money is pure Kramden.",
+  "source": "https://en.wikipedia.org/wiki/List_of_The_Honeymooners_episodes",
+  "season": 1,
+  "episode": 13
+ },
+ {
+  "id": "the-andy-griffith-show--the-christmas-story",
+  "show": "The Andy Griffith Show",
+  "title": "The Christmas Story",
+  "aired": "1960-12-19",
+  "network": "CBS",
+  "genre": "sitcom",
+  "holidays": [
+   "christmas"
+  ],
+  "blurb": "Mayberry's resident Scrooge forces Andy to lock up a moonshiner on Christmas Eve, so Andy brings Christmas to the courthouse.",
+  "source": "https://en.wikipedia.org/wiki/List_of_The_Andy_Griffith_Show_episodes",
+  "season": 1,
+  "episode": 11
+ },
+ {
+  "id": "the-dick-van-dyke-show--the-alan-brady-show-presents",
+  "show": "The Dick Van Dyke Show",
+  "title": "The Alan Brady Show Presents",
+  "aired": "1963-12-18",
+  "network": "CBS",
+  "genre": "sitcom",
+  "holidays": [
+   "christmas"
+  ],
+  "blurb": "Alan Brady wants more heart in his Christmas special, so Rob, Laura and the writers end up singing in it themselves.",
+  "source": "https://en.wikipedia.org/wiki/List_of_The_Dick_Van_Dyke_Show_episodes",
+  "season": 3,
+  "episode": 13,
+  "youtube": {
+   "url": "https://www.youtube.com/watch?v=jAQ8KHxb-e0",
+   "kind": "full",
+   "channel": "FilmRise Television",
+   "checked": "2026-12-18"
+  }
+ },
+ {
+  "id": "the-twilight-zone--the-night-of-the-meek",
+  "show": "The Twilight Zone",
+  "title": "The Night of the Meek",
+  "aired": "1960-12-23",
+  "network": "CBS",
+  "genre": "drama",
+  "holidays": [
+   "christmas"
+  ],
+  "blurb": "Art Carney plays a fired, down-on-his-luck department store Santa who finds a sack that gives people exactly what they wish for.",
+  "source": "https://en.wikipedia.org/wiki/List_of_The_Twilight_Zone_(1959_TV_series)_episodes",
+  "season": 2,
+  "episode": 11,
+  "youtube": {
+   "url": "https://www.youtube.com/watch?v=CMZTKmhnKRk",
+   "kind": "clip",
+   "channel": "The Twilight Zone",
+   "checked": "2026-12-18"
+  }
+ },
+ {
+  "id": "bewitched--a-vision-of-sugar-plums",
+  "show": "Bewitched",
+  "title": "A Vision of Sugar Plums",
+  "aired": "1964-12-24",
+  "network": "ABC",
+  "genre": "sitcom",
+  "holidays": [
+   "christmas"
+  ],
+  "blurb": "An orphan who doesn't believe in Santa spends Christmas with the Stephenses, and Samantha has one very convincing way to change his mind.",
+  "source": "https://en.wikipedia.org/wiki/List_of_Bewitched_episodes",
+  "season": 1,
+  "episode": 15,
+  "youtube": {
+   "url": "https://www.youtube.com/watch?v=6fNLzZe12GQ",
+   "kind": "clip",
+   "channel": "Bewitched",
+   "checked": "2026-12-18"
+  }
+ },
+ {
+  "id": "the-beverly-hillbillies--christmas-at-the-clampetts",
+  "show": "The Beverly Hillbillies",
+  "title": "Christmas at the Clampetts",
+  "aired": "1963-12-25",
+  "network": "CBS",
+  "genre": "sitcom",
+  "holidays": [
+   "christmas"
+  ],
+  "blurb": "Mr. Drysdale showers the Clampetts with gifts to keep them in Beverly Hills, while the family's own idea of a mink for Mrs. Drysdale is the live animal.",
+  "source": "https://en.wikipedia.org/wiki/List_of_The_Beverly_Hillbillies_episodes",
+  "season": 2,
+  "episode": 14
+ },
+ {
+  "id": "the-mary-tyler-moore-sho--christmas-and-the-hard-luck-kid-ii",
+  "show": "The Mary Tyler Moore Show",
+  "title": "Christmas and the Hard-Luck Kid II",
+  "aired": "1970-12-19",
+  "network": "CBS",
+  "genre": "sitcom",
+  "holidays": [
+   "christmas"
+  ],
+  "blurb": "Mary gets stuck working Christmas Eve and Christmas Day at WJM, and resigns herself to a lonely shift until the newsroom turns up.",
+  "source": "https://en.wikipedia.org/wiki/List_of_The_Mary_Tyler_Moore_Show_episodes",
+  "season": 1,
+  "episode": 14,
+  "gem": {
+   "reason": "Den of Geek ranks it #3 of the 100 best Christmas TV episodes, and Wikipedia notes TV Guide once named it the best of all.",
+   "url": "https://www.denofgeek.com/tv/100-best-christmas-tv-episodes-of-all-time/",
+   "publisher": "Den of Geek"
+  }
+ },
+ {
+  "id": "all-in-the-family--christmas-day-at-the-bunkers",
+  "show": "All in the Family",
+  "title": "Christmas Day at the Bunkers'",
+  "aired": "1971-12-18",
+  "network": "CBS",
+  "genre": "sitcom",
+  "holidays": [
+   "christmas"
+  ],
+  "blurb": "A mistake at work costs Archie his Christmas bonus, and he is in no mood for the holiday.",
+  "source": "https://en.wikipedia.org/wiki/List_of_All_in_the_Family_episodes",
+  "season": 2,
+  "episode": 13
+ },
+ {
+  "id": "the-bob-newhart-show--bob-has-to-have-his-tonsils-out-so-he-spends-christmas-eve-in-the-hospital",
+  "show": "The Bob Newhart Show",
+  "title": "Bob Has to Have His Tonsils Out, So He Spends Christmas Eve in the Hospital",
+  "aired": "1975-12-20",
+  "network": "CBS",
+  "genre": "sitcom",
+  "holidays": [
+   "christmas"
+  ],
+  "blurb": "Exactly what the title promises: Bob loses his tonsils and spends Christmas Eve on a hospital ward.",
+  "source": "https://en.wikipedia.org/wiki/List_of_The_Bob_Newhart_Show_episodes",
+  "season": 4,
+  "episode": 15,
+  "gem": {
+   "reason": "Den of Geek ranks it #69 of the 100 best Christmas TV episodes.",
+   "url": "https://www.denofgeek.com/tv/100-best-christmas-tv-episodes-of-all-time/",
+   "publisher": "Den of Geek"
+  }
+ },
+ {
+  "id": "the-jeffersons--984-w-124th-street-apt-5c",
+  "show": "The Jeffersons",
+  "title": "984 W. 124th Street, Apt. 5C",
+  "aired": "1977-12-24",
+  "network": "CBS",
+  "genre": "sitcom",
+  "holidays": [
+   "christmas"
+  ],
+  "blurb": "At Christmas, George is secretly sending gifts to an address in Harlem, and Louise follows the trail back to his childhood home.",
+  "source": "https://en.wikipedia.org/wiki/List_of_The_Jeffersons_episodes",
+  "season": 4,
+  "episode": 15,
+  "gem": {
+   "reason": "Den of Geek ranks it #43 of the 100 best Christmas TV episodes.",
+   "url": "https://www.denofgeek.com/tv/100-best-christmas-tv-episodes-of-all-time/",
+   "publisher": "Den of Geek"
+  }
+ },
+ {
+  "id": "m-a-s-h--dear-dad",
+  "show": "M*A*S*H",
+  "title": "Dear Dad",
+  "aired": "1972-12-17",
+  "network": "CBS",
+  "genre": "sitcom",
+  "holidays": [
+   "christmas"
+  ],
+  "blurb": "Hawkeye writes home to his father about Christmas at the 4077th.",
+  "source": "https://en.wikipedia.org/wiki/List_of_M*A*S*H_episodes",
+  "season": 1,
+  "episode": 12
+ },
+ {
+  "id": "m-a-s-h--death-takes-a-holiday",
+  "show": "M*A*S*H",
+  "title": "Death Takes a Holiday",
+  "aired": "1980-12-15",
+  "network": "CBS",
+  "genre": "sitcom",
+  "holidays": [
+   "christmas"
+  ],
+  "blurb": "During a Christmas truce the camp throws a party for orphans, while Hawkeye, B.J. and Margaret try to keep a dying soldier alive past Christmas Day for his family's sake.",
+  "source": "https://en.wikipedia.org/wiki/List_of_M*A*S*H_episodes",
+  "season": 9,
+  "episode": 5
+ },
+ {
+  "id": "taxi--a-full-house-for-christmas",
+  "show": "Taxi",
+  "title": "A Full House for Christmas",
+  "aired": "1978-12-12",
+  "network": "ABC",
+  "genre": "sitcom",
+  "holidays": [
+   "christmas"
+  ],
+  "blurb": "Louie's brother visits at Christmas but won't spend time with their mother, so Louie talks Alex into a poker game for revenge.",
+  "source": "https://en.wikipedia.org/wiki/List_of_Taxi_episodes",
+  "season": 1,
+  "episode": 13,
+  "gem": {
+   "reason": "Den of Geek ranks it #85 of the 100 best Christmas TV episodes.",
+   "url": "https://www.denofgeek.com/tv/100-best-christmas-tv-episodes-of-all-time/",
+   "publisher": "Den of Geek"
+  }
+ },
+ {
+  "id": "wkrp-in-cincinnati--jennifer-s-home-for-christmas",
+  "show": "WKRP in Cincinnati",
+  "title": "Jennifer's Home for Christmas",
+  "aired": "1979-12-17",
+  "network": "CBS",
+  "genre": "sitcom",
+  "holidays": [
+   "christmas"
+  ],
+  "blurb": "Sure that Jennifer will spend Christmas alone, each of her coworkers turns up at her apartment with a tree.",
+  "source": "https://en.wikipedia.org/wiki/List_of_WKRP_in_Cincinnati_episodes",
+  "season": 2,
+  "episode": 11,
+  "gem": {
+   "reason": "Den of Geek ranks it #57 of the 100 best Christmas TV episodes.",
+   "url": "https://www.denofgeek.com/tv/100-best-christmas-tv-episodes-of-all-time/",
+   "publisher": "Den of Geek"
+  }
+ },
+ {
+  "id": "cheers--christmas-cheers",
+  "show": "Cheers",
+  "title": "Christmas Cheers",
+  "aired": "1987-12-17",
+  "network": "NBC",
+  "genre": "sitcom",
+  "holidays": [
+   "christmas"
+  ],
+  "blurb": "Rebecca schedules everyone to work Christmas Eve, Sam hunts for a last-minute gift for her, and the regulars swap presents at the bar.",
+  "source": "https://en.wikipedia.org/wiki/List_of_Cheers_episodes",
+  "season": 6,
+  "episode": 12
+ },
+ {
+  "id": "the-golden-girls--twas-the-nightmare-before-christmas",
+  "show": "The Golden Girls",
+  "title": "'Twas the Nightmare Before Christmas",
+  "aired": "1986-12-20",
+  "network": "NBC",
+  "genre": "sitcom",
+  "holidays": [
+   "christmas"
+  ],
+  "blurb": "Cancelled flights, a hostage-taking Santa and a roadside diner: everything conspires against the girls' Christmas Eve.",
+  "source": "https://en.wikipedia.org/wiki/List_of_The_Golden_Girls_episodes",
+  "season": 2,
+  "episode": 11
+ },
+ {
+  "id": "night-court--santa-goes-downtown",
+  "show": "Night Court",
+  "title": "Santa Goes Downtown",
+  "aired": "1984-01-11",
+  "network": "NBC",
+  "genre": "sitcom",
+  "holidays": [
+   "christmas"
+  ],
+  "blurb": "Harry hears the case of a trespasser who says he's Santa Claus, and tries to get through to two cynical teenage runaways, one played by Michael J. Fox.",
+  "source": "https://en.wikipedia.org/wiki/List_of_Night_Court_episodes",
+  "season": 1,
+  "episode": 2,
+  "gem": {
+   "reason": "Only the show's second episode, and Den of Geek ranks it #89 of the 100 best Christmas TV episodes.",
+   "url": "https://www.denofgeek.com/tv/100-best-christmas-tv-episodes-of-all-time/",
+   "publisher": "Den of Geek"
+  }
+ },
+ {
+  "id": "moonlighting--twas-the-episode-before-christmas",
+  "show": "Moonlighting",
+  "title": "'Twas the Episode Before Christmas",
+  "aired": "1985-12-17",
+  "network": "ABC",
+  "genre": "drama",
+  "holidays": [
+   "christmas"
+  ],
+  "blurb": "A murdered witness named Joseph, a baby left with Agnes and three FBI agents called King: Blue Moon's Christmas case is a nativity in disguise.",
+  "source": "https://en.wikipedia.org/wiki/List_of_Moonlighting_episodes",
+  "season": 2,
+  "episode": 10,
+  "gem": {
+   "reason": "It ends with the cast and crew singing a carol straight to camera, and Den of Geek ranks it #74 of the 100 best Christmas TV episodes.",
+   "url": "https://www.denofgeek.com/tv/100-best-christmas-tv-episodes-of-all-time/",
+   "publisher": "Den of Geek"
+  }
+ },
+ {
+  "id": "married-with-children--you-better-watch-out",
+  "show": "Married... with Children",
+  "title": "You Better Watch Out",
+  "aired": "1987-12-20",
+  "network": "Fox",
+  "genre": "sitcom",
+  "holidays": [
+   "christmas"
+  ],
+  "blurb": "A mall Santa stunt ends in the Bundys' yard, and Al is left facing a crowd of kids who still believe.",
+  "source": "https://en.wikipedia.org/wiki/List_of_Married..._with_Children_episodes",
+  "season": 2,
+  "episode": 13
+ },
+ {
+  "id": "the-wonder-years--christmas",
+  "show": "The Wonder Years",
+  "title": "Christmas",
+  "aired": "1988-12-14",
+  "network": "ABC",
+  "genre": "sitcom",
+  "holidays": [
+   "christmas"
+  ],
+  "blurb": "Kevin and Wayne lobby for a color TV, and Kevin agonizes over what to give Winnie after she surprises him with a present.",
+  "source": "https://en.wikipedia.org/wiki/List_of_The_Wonder_Years_episodes",
+  "season": 2,
+  "episode": 3
+ },
+ {
+  "id": "frasier--miracle-on-third-or-fourth-street",
+  "show": "Frasier",
+  "title": "Miracle on Third or Fourth Street",
+  "aired": "1993-12-16",
+  "network": "NBC",
+  "genre": "sitcom",
+  "holidays": [
+   "christmas"
+  ],
+  "blurb": "With Frederick whisked off to Austria and Martin not speaking to him, Frasier takes the Christmas Day shift and gets the gloomiest callers in Seattle.",
+  "source": "https://en.wikipedia.org/wiki/List_of_Frasier_episodes",
+  "season": 1,
+  "episode": 12,
+  "aka": "Miracle on 3rd or 4th Street"
+ },
+ {
+  "id": "er--i-ll-be-home-for-christmas",
+  "show": "ER",
+  "title": "I'll Be Home for Christmas",
+  "aired": "2001-12-13",
+  "network": "NBC",
+  "genre": "drama",
+  "holidays": [
+   "christmas"
+  ],
+  "blurb": "Benton's last shift at County, a holiday bombshell from Carter's father and a whole ER hoping for a Christmas miracle.",
+  "source": "https://en.wikipedia.org/wiki/List_of_ER_episodes",
+  "season": 8,
+  "episode": 10
+ },
+ {
+  "id": "the-fresh-prince-of-bel---twas-the-night-before-christening",
+  "show": "The Fresh Prince of Bel-Air",
+  "title": "'Twas the Night Before Christening",
+  "aired": "1993-12-20",
+  "network": "NBC",
+  "genre": "sitcom",
+  "holidays": [
+   "christmas"
+  ],
+  "blurb": "Will promises a live Boyz II Men performance at baby Nicky's Christmas Eve christening, told as a bedtime story from the future.",
+  "source": "https://en.wikipedia.org/wiki/List_of_The_Fresh_Prince_of_Bel-Air_episodes",
+  "season": 4,
+  "episode": 13
+ },
+ {
+  "id": "the-king-of-queens--noel-cowards",
+  "show": "The King of Queens",
+  "title": "Noel Cowards",
+  "aired": "1998-12-14",
+  "network": "CBS",
+  "genre": "sitcom",
+  "holidays": [
+   "christmas"
+  ],
+  "blurb": "Arthur's Christmas gift is a tiny car that Doug and Carrie hate, and Richie's plan is to leave it somewhere it will get stolen.",
+  "source": "https://en.wikipedia.org/wiki/List_of_The_King_of_Queens_episodes",
+  "season": 1,
+  "episode": 11
+ },
+ {
+  "id": "the-king-of-queens--better-camera",
+  "show": "The King of Queens",
+  "title": "Better Camera",
+  "aired": "2000-12-11",
+  "network": "CBS",
+  "genre": "sitcom",
+  "holidays": [
+   "christmas"
+  ],
+  "blurb": "Doug and Deacon shop together for their wives' Christmas cameras, and the price gap between the two gifts sets off a chain reaction.",
+  "source": "https://en.wikipedia.org/wiki/List_of_The_King_of_Queens_episodes",
+  "season": 3,
+  "episode": 11
+ },
+ {
+  "id": "the-king-of-queens--baker-s-doesn-t",
+  "show": "The King of Queens",
+  "title": "Baker's Doesn't",
+  "aired": "2005-12-19",
+  "network": "CBS",
+  "genre": "sitcom",
+  "holidays": [
+   "christmas"
+  ],
+  "blurb": "Carrie can't bake but has promised a cake for the church sale, while Arthur and Spence try to write a Christmas song.",
+  "source": "https://en.wikipedia.org/wiki/List_of_The_King_of_Queens_episodes",
+  "season": 8,
+  "episode": 11
+ },
+ {
+  "id": "newsradio--xmas-story",
+  "show": "NewsRadio",
+  "title": "Xmas Story",
+  "aired": "1995-12-19",
+  "network": "NBC",
+  "genre": "sitcom",
+  "holidays": [
+   "christmas"
+  ],
+  "blurb": "Jimmy James gives the staff sports cars for Christmas (Matthew gets tapes), and Bill is convinced the lobby Santa is stalking him.",
+  "source": "https://en.wikipedia.org/wiki/List_of_NewsRadio_episodes",
+  "season": 2,
+  "episode": 10,
+  "gem": {
+   "reason": "A five-season ensemble comedy that Den of Geek ranks #66 of the 100 best Christmas TV episodes.",
+   "url": "https://www.denofgeek.com/tv/100-best-christmas-tv-episodes-of-all-time/",
+   "publisher": "Den of Geek"
+  }
+ },
+ {
+  "id": "3rd-rock-from-the-sun--jolly-old-st-dick",
+  "show": "3rd Rock from the Sun",
+  "title": "Jolly Old St. Dick",
+  "aired": "1996-12-15",
+  "network": "NBC",
+  "genre": "sitcom",
+  "holidays": [
+   "christmas"
+  ],
+  "blurb": "The Solomons throw themselves into Christmas: Dick is arrested for cutting down someone's tree, and Harry learns his mall Santa isn't the real one.",
+  "source": "https://en.wikipedia.org/wiki/List_of_3rd_Rock_from_the_Sun_episodes",
+  "season": 2,
+  "episode": 12
+ },
+ {
+  "id": "everybody-hates-chris--everybody-hates-christmas",
+  "show": "Everybody Hates Chris",
+  "title": "Everybody Hates Christmas",
+  "aired": "2005-12-15",
+  "network": "UPN",
+  "genre": "sitcom",
+  "holidays": [
+   "christmas"
+  ],
+  "blurb": "Chris wants a portable cassette player his parents can't afford, and his teacher is sure he must be one of the needy.",
+  "source": "https://en.wikipedia.org/wiki/List_of_Everybody_Hates_Chris_episodes",
+  "season": 1,
+  "episode": 11
+ },
+ {
+  "id": "home-improvement--twas-the-flight-before-christmas",
+  "show": "Home Improvement",
+  "title": "'Twas the Flight Before Christmas",
+  "aired": "1995-12-12",
+  "network": "ABC",
+  "genre": "sitcom",
+  "holidays": [
+   "christmas"
+  ],
+  "blurb": "Tim and Al are stranded at a tiny Michigan airport on Christmas Eve, while the boys take on the lights contest without him.",
+  "source": "https://en.wikipedia.org/wiki/List_of_Home_Improvement_episodes",
+  "season": 5,
+  "episode": 12
+ },
+ {
+  "id": "wings--a-terminal-christmas",
+  "show": "Wings",
+  "title": "A Terminal Christmas",
+  "aired": "1990-12-21",
+  "network": "NBC",
+  "genre": "sitcom",
+  "holidays": [
+   "christmas"
+  ],
+  "blurb": "Everyone's Christmas plans fall through, so the gang rallies around Fay on her first Christmas without her husband.",
+  "source": "https://en.wikipedia.org/wiki/List_of_Wings_episodes",
+  "season": 2,
+  "episode": 11,
+  "gem": {
+   "reason": "Den of Geek ranks it #84 of the 100 best Christmas TV episodes.",
+   "url": "https://www.denofgeek.com/tv/100-best-christmas-tv-episodes-of-all-time/",
+   "publisher": "Den of Geek"
+  }
+ },
+ {
+  "id": "roseanne--white-trash-christmas",
+  "show": "Roseanne",
+  "title": "White Trash Christmas",
+  "aired": "1993-12-14",
+  "network": "ABC",
+  "genre": "sitcom",
+  "holidays": [
+   "christmas"
+  ],
+  "blurb": "Told by the neighborhood association to tone down their decorations, Roseanne and Dan answer by going bigger.",
+  "source": "https://en.wikipedia.org/wiki/List_of_Roseanne_episodes",
+  "season": 6,
+  "episode": 12
+ },
+ {
+  "id": "saved-by-the-bell--home-for-christmas",
+  "show": "Saved by the Bell",
+  "title": "Home for Christmas",
+  "aired": "1991-12-07",
+  "network": "NBC",
+  "genre": "sitcom",
+  "holidays": [
+   "christmas"
+  ],
+  "blurb": "Zack's Christmas job at the mall brings him into the lives of a girl and her father who have no home.",
+  "source": "https://en.wikipedia.org/wiki/List_of_Saved_by_the_Bell_episodes",
+  "season": 3,
+  "episode": 24
+ },
+ {
+  "id": "kenan-kel--merry-christmas-kenan",
+  "show": "Kenan & Kel",
+  "title": "Merry Christmas, Kenan",
+  "aired": "1996-12-14",
+  "network": "Nickelodeon",
+  "genre": "sitcom",
+  "holidays": [
+   "christmas"
+  ],
+  "blurb": "Saving for a new bike, Kenan takes a day job as the mall Santa and meets a boy whose wish changes his plans.",
+  "source": "https://en.wikipedia.org/wiki/List_of_Kenan_&_Kel_episodes",
+  "season": 1,
+  "episode": 11
+ },
+ {
+  "id": "the-pjs--how-the-super-stoled-christmas",
+  "show": "The PJs",
+  "title": "How the Super Stoled Christmas",
+  "aired": "1999-12-17",
+  "network": "Fox",
+  "genre": "cartoon",
+  "holidays": [
+   "christmas"
+  ],
+  "blurb": "Short of cash for Muriel's Christmas computer, Thurgood moonlights as the building's repo man, in a stop-motion Grinch parody.",
+  "source": "https://en.wikipedia.org/wiki/List_of_The_PJs_episodes",
+  "season": 1,
+  "episode": 14,
+  "gem": {
+   "reason": "A stop-motion sitcom that ran three seasons; Den of Geek ranks this #79 of the 100 best Christmas TV episodes.",
+   "url": "https://www.denofgeek.com/tv/100-best-christmas-tv-episodes-of-all-time/",
+   "publisher": "Den of Geek"
+  }
+ },
+ {
+  "id": "ally-mcbeal--silver-bells",
+  "show": "Ally McBeal",
+  "title": "Silver Bells",
+  "aired": "1997-12-15",
+  "network": "Fox",
+  "genre": "drama",
+  "holidays": [
+   "christmas"
+  ],
+  "blurb": "Cage & Fish argue for a legal three-way marriage while Ally counts the triangles in her own life, all before the office Christmas party.",
+  "source": "https://en.wikipedia.org/wiki/List_of_Ally_McBeal_episodes",
+  "season": 1,
+  "episode": 11
+ },
+ {
+  "id": "house--joy-to-the-world",
+  "show": "House",
+  "title": "Joy to the World",
+  "aired": "2008-12-09",
+  "network": "Fox",
+  "genre": "drama",
+  "holidays": [
+   "christmas"
+  ],
+  "blurb": "A teenager collapses at her school's Christmas program, and House's holiday gift-giving keeps the team guessing.",
+  "source": "https://en.wikipedia.org/wiki/List_of_House_episodes",
+  "season": 5,
+  "episode": 11,
+  "youtube": {
+   "url": "https://www.youtube.com/watch?v=72UAoyqPODk",
+   "kind": "clip",
+   "channel": "House M.D.",
+   "checked": "2026-12-18"
+  }
+ },
+ {
+  "id": "veronica-mars--an-echolls-family-christmas",
+  "show": "Veronica Mars",
+  "title": "An Echolls Family Christmas",
+  "aired": "2004-12-14",
+  "network": "UPN",
+  "genre": "drama",
+  "holidays": [
+   "christmas"
+  ],
+  "blurb": "Money vanishes from a high-stakes poker game among Neptune's rich kids, and the case lands on Veronica's desk at Christmas.",
+  "source": "https://en.wikipedia.org/wiki/List_of_Veronica_Mars_episodes",
+  "season": 1,
+  "episode": 10,
+  "gem": {
+   "reason": "From the show's first season on UPN; Den of Geek ranks it #44 of the 100 best Christmas TV episodes.",
+   "url": "https://www.denofgeek.com/tv/100-best-christmas-tv-episodes-of-all-time/",
+   "publisher": "Den of Geek"
+  }
+ },
+ {
+  "id": "six-feet-under--it-s-the-most-wonderful-time-of-the-year",
+  "show": "Six Feet Under",
+  "title": "It's the Most Wonderful Time of the Year",
+  "aired": "2002-04-21",
+  "network": "HBO",
+  "genre": "drama",
+  "holidays": [
+   "christmas"
+  ],
+  "blurb": "A seasonal Santa's flamboyant funeral arrives with the first anniversary of Nathaniel's death, and the Fishers relive Christmas.",
+  "source": "https://en.wikipedia.org/wiki/List_of_Six_Feet_Under_episodes",
+  "season": 2,
+  "episode": 8
+ },
+ {
+  "id": "monk--mr-monk-meets-his-dad",
+  "show": "Monk",
+  "title": "Mr. Monk Meets His Dad",
+  "aired": "2006-11-17",
+  "network": "USA Network",
+  "genre": "drama",
+  "holidays": [
+   "christmas"
+  ],
+  "blurb": "Monk's trucker father rolls into town at Christmas after 39 years away, and the reunion becomes a road trip and a murder case.",
+  "source": "https://en.wikipedia.org/wiki/List_of_Monk_episodes",
+  "season": 5,
+  "episode": 9,
+  "youtube": {
+   "url": "https://www.youtube.com/watch?v=xLtngG-Opus",
+   "kind": "clip",
+   "channel": "Monk",
+   "checked": "2026-12-18"
+  },
+  "gem": {
+   "reason": "Den of Geek ranks it #60 of the 100 best Christmas TV episodes.",
+   "url": "https://www.denofgeek.com/tv/100-best-christmas-tv-episodes-of-all-time/",
+   "publisher": "Den of Geek"
+  },
+  "bug": "USA"
+ },
+ {
+  "id": "boston-legal--the-nutcrackers",
+  "show": "Boston Legal",
+  "title": "The Nutcrackers",
+  "aired": "2006-12-05",
+  "network": "ABC",
+  "genre": "drama",
+  "holidays": [
+   "christmas"
+  ],
+  "blurb": "Christmas at Crane, Poole & Schmidt brings a widow suing God, a custody fight and Denny at his most unpredictable.",
+  "source": "https://en.wikipedia.org/wiki/List_of_Boston_Legal_episodes",
+  "season": 3,
+  "episode": 10
+ },
+ {
+  "id": "curb-your-enthusiasm--mary-joseph-and-larry",
+  "show": "Curb Your Enthusiasm",
+  "title": "Mary, Joseph and Larry",
+  "aired": "2002-11-10",
+  "network": "HBO",
+  "genre": "sitcom",
+  "holidays": [
+   "christmas"
+  ],
+  "blurb": "Cheryl's parents are coming for Christmas, Larry objects to a tree in the house, and he fusses over who gets a holiday tip.",
+  "source": "https://en.wikipedia.org/wiki/List_of_Curb_Your_Enthusiasm_episodes",
+  "season": 3,
+  "episode": 9
+ },
+ {
+  "id": "family-guy--a-very-special-family-guy-freakin-christmas",
+  "show": "Family Guy",
+  "title": "A Very Special Family Guy Freakin' Christmas",
+  "aired": "2001-12-21",
+  "network": "Fox",
+  "genre": "cartoon",
+  "holidays": [
+   "christmas"
+  ],
+  "blurb": "Lois's perfect Christmas collapses one disaster at a time until she snaps, while Stewie plays baby Jesus to stay off Santa's naughty list.",
+  "source": "https://en.wikipedia.org/wiki/List_of_Family_Guy_episodes",
+  "season": 3,
+  "episode": 16
+ },
+ {
+  "id": "the-boondocks--a-huey-freeman-christmas",
+  "show": "The Boondocks",
+  "title": "A Huey Freeman Christmas",
+  "aired": "2005-12-18",
+  "network": "Adult Swim",
+  "genre": "cartoon",
+  "holidays": [
+   "christmas"
+  ],
+  "blurb": "Huey gets full creative control of the school Christmas play, then hires Quincy Jones and fires his cast.",
+  "source": "https://en.wikipedia.org/wiki/List_of_The_Boondocks_episodes",
+  "season": 1,
+  "episode": 7
  }
 ];
