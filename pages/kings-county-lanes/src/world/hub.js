@@ -128,13 +128,26 @@ function muralTex(kind, realmsLit) {
     x.fillStyle = 'rgba(0,0,0,.18)'; for (let y = 0; y < H; y += 2) x.fillRect(0, y, W, 1);   /* scan the mural */
   });      /* on the wall they are drawn half their size or less: sampled every other texel, their fine lines (a railing, a row of windows) came and went as the camera moved */
 }
+/* the room's lettering is in the page's face, Barlow Condensed, which on a first visit arrives after the room is built:
+   drawn then in a fallback (wider, and so cut at a sign's ends), it stayed that way all evening. Each sign and lane
+   monitor is kept, and drawn again when a face arrives (the street's are street.js's LETTERED; the front door's,
+   menu.js's refresh) */
+const LETTERED = [];
 function signTex(text, fg, bg, w, h, size) {
-  return canvasTex(w || 512, h || 96, (x) => {
+  const t = canvasTex(w || 512, h || 96, (x) => {
     x.fillStyle = bg || hex(PAL.ink); x.fillRect(0, 0, w || 512, h || 96);
-    x.font = '800 ' + (size || 58) + 'px "Barlow Condensed","Arial Narrow",Arial,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    /* the size asked for, or smaller if the words would run off the sign (a wider face than the one it was sized in) */
+    const face = (px) => '800 ' + px + 'px "Barlow Condensed","Arial Narrow",Arial,sans-serif';
+    let px = size || 58; x.font = face(px); const tw = x.measureText(text).width, room = (w || 512) * 0.94; if (tw > room) { px = Math.floor(px * room / tw); x.font = face(px); }
+    x.textAlign = 'center'; x.textBaseline = 'middle';
     x.fillStyle = 'rgba(255,255,255,.08)'; x.fillText(text, (w || 512) / 2 + 3, (h || 96) / 2 + 4);
     x.fillStyle = fg || hex(PAL.ember); x.fillText(text, (w || 512) / 2, (h || 96) / 2);
   });
+  LETTERED.push(t); return t;
+}
+function reletter() {
+  for (const t of LETTERED) { const c = t.userData.canvas; t.userData.draw(c.getContext('2d'), c.width, c.height); t.needsUpdate = true; }
+  for (const t of LIVE.monitors) if (t && t.userData.lines) drawMonitor(t, t.userData.lines, t.userData.hot);
 }
 function screenTex() {
   return canvasTex(64, 64, (x) => {
@@ -149,7 +162,7 @@ export function monitorTex() {
   return t;
 }
 export function drawMonitor(t, lines, hot) {
-  const c = t.userData.canvas, x = c.getContext('2d');
+  const c = t.userData.canvas, x = c.getContext('2d'); t.userData.lines = lines; t.userData.hot = hot;          /* what it says, to say again in the right face */
   x.fillStyle = '#0a0e14'; x.fillRect(0, 0, 128, 64);
   x.fillStyle = hot ? hex(PAL.ember) : hex(PAL.teal); x.fillRect(0, 0, 128, 3);
   x.textAlign = 'center'; x.fillStyle = hex(PAL.paper); x.font = '700 11px "Barlow Condensed",Arial,sans-serif'; x.fillText(lines[0] || '', 64, 20);
@@ -180,6 +193,7 @@ function portalMaterial() {
 
 /* ---- build ---- */
 export function buildHub(extra) {
+  try { if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', reletter); } catch (e) {}
   const G = new THREE.Group(); G.name = 'hub'; scene.add(G);
   const S = new THREE.Group(); G.add(S);            /* statics to merge */
   /* everything only seen from inside (the lanes, the murals, the signs, the lamps) is under I, hidden while you are out

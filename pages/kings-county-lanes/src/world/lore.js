@@ -65,7 +65,7 @@ export const CAST = [
   { id: 'mo', n: 'Mo', r: 'Regular', k: 'regular', x: 3.8, z: -6.2, yaw: Math.PI, skin: 0x8A5A3C, shirt: 0xD2662B, pants: 0x3D2A47, hair: 0x1E1612,
     body: 'm_vest', look: { skin: 0x8A5A3C, hair: 'short', hc: 0x1E1612, shirt: 0xD2662B, pants: 0x3D2A47, shoes: 0xE9E7E1 },
     talk: ['I have bowled here since the carpet was a different carpet.', 'A gutter ball is a ball that explored. Nobody put that on a trophy, though.', 'Ask Pearl for the house ball. The purple one. It has opinions.',
-      'On the House 15, hook it left: a full hook starts on board 7, half a hook on 12. Straight, 15. The purple one, half a hook from 5. It does the rest itself.'] },
+      'On the House 15, hook it left: a full hook starts on board 7, half a hook on 12. Straight, 15. The purple one, half a hook from 5. It leans the rest of the way.'] },
 ];
 
 /* what the alley says about a ball, by what it was. Picked at random; {n} the player, {pins} the count.
@@ -89,6 +89,8 @@ export const LINES = {
   perfect: ['Dead on the green.'],
   focus: ['Focus throw. The room goes quiet.'],
   /* Dez, when the oil on your line has worn */
+  /* when the Boardwalk 13 is on the player's rack but not in hand: the one moment the game says to change ball */
+  dryBoardwalk: ['Dez: "Your line is drying out. The Boardwalk 13 does not care. Grab it off the rack."', 'Dez: "Heads are burning up where you throw. That sand ball, the Boardwalk, rides whatever oil is left. Try it."'],
   dry: ['Dez: "Your line is drying out. Same ball hooks sooner now. Move left a board."', 'Dez: "The heads are burning up where you throw. Go left, find some oil."', 'Dez: "Ball is reading early. That is the oil leaving, not you. Move in."'],
 };
 /* one small goal a game; three done and Pearl hands over the boardwalk ball */

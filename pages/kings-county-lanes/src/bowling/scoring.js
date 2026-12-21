@@ -12,9 +12,12 @@ export class Game {
     g.frames = frames; g.frameIdx = Math.max(0, Math.min(frames.length - 1, j.frameIdx | 0)); g.ball = Math.max(0, Math.min(2, j.ball | 0));
     if (!pinsOk(j.standing) && (j.ball | 0) > 0) return new Game();                 /* a second ball with no deck to throw it at: start again */
     g.standing = pinsOk(j.standing) ? j.standing.slice() : FRESH.slice(); g.over = !!j.over;
+    /* the cartoons this bowler's game has had (cartoons/player.js: the kinds seen and the ordinary ones dealt, for the
+       cap); a save from before v0.2.60 has none and counts from zero */
+    const t = j.toons; if (t && Array.isArray(t.kinds)) g.toons = { n: Math.max(0, Math.min(99, t.n | 0)), kinds: t.kinds.filter(k => typeof k === 'string').slice(0, 20) };
     return g;
   }
-  toJSON() { return { frames: this.frames, frameIdx: this.frameIdx, ball: this.ball, standing: this.standing, over: this.over }; }
+  toJSON() { return { frames: this.frames, frameIdx: this.frameIdx, ball: this.ball, standing: this.standing, over: this.over, toons: this.toons || undefined }; }
   rolls() { return [].concat(...this.frames); }
   /* record a ball: pins down this ball, and the new standing mask */
   roll(down, standing) {

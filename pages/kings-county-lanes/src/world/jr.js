@@ -230,15 +230,24 @@ function skinMat(fade, rent) {
   const key = m.customProgramCacheKey; m.customProgramCacheKey = () => 'jrskin' + key();
   return m;
 }
+/* the ink's push for nearness (inkMat): near and far in metres from the lens, extra the push's growth at near (a uniform,
+   so the checks can set it to 0, the push before v0.2.60) */
+export const INK = { near: 0.9, far: 2.2, extra: { value: 1.6 } };
 function inkMat(fade) {
   const m = new THREE.MeshBasicMaterial({ color: PAL.dark, side: THREE.BackSide });
   m.userData.fade = fade;
   psxify(m);
   const base = m.onBeforeCompile;
   /* the ink a little further from the lens along the line of sight, so the folds of his face do not show it (Place of
-     Sands v35.10, scaled to him); the PSX snap still comes after */
+     Sands v35.10, scaled to him); the PSX snap still comes after. Up close (v0.2.60) the push grows with nearness, so a
+     close-up (his face at the glass, the tunnel's glass, the pole seat) has no line down his nose: nearer than INK.far
+     metres it rises smoothly to 1 + INK.extra times the push at INK.near and under. At INK.far and beyond smoothstep is
+     1 and the factor 1.0 exactly: the push of before, to the bit */
   const push = (0.035 * PS).toFixed(4);
-  m.onBeforeCompile = (sh, r) => { base(sh, r); sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n mvPosition.xyz += normalize(mvPosition.xyz) * ' + push + '; gl_Position = projectionMatrix * mvPosition;'); };
+  m.onBeforeCompile = (sh, r) => {
+    base(sh, r); sh.uniforms.inkExtra = INK.extra;
+    sh.vertexShader = 'uniform float inkExtra;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n mvPosition.xyz += normalize(mvPosition.xyz) * ' + push + ' * (1.0 + inkExtra * (1.0 - smoothstep(' + INK.near.toFixed(2) + ', ' + INK.far.toFixed(2) + ', length(mvPosition.xyz)))); gl_Position = projectionMatrix * mvPosition;');
+  };
   const key = m.customProgramCacheKey; m.customProgramCacheKey = () => 'jrink' + key();
   return m;
 }

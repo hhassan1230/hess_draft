@@ -199,6 +199,23 @@ export const AU = {
   shrug() { this.blip(300, 0.18, 'triangle', 0.06, 0.9); this.blip(260, 0.26, 'triangle', 0.05, 0.9, 0.16); },
   fanfare() { [523, 659, 784, 659, 784, 1047].forEach((f, i) => this.blip(f, 0.18, 'square', 0.06, 1.0, i * 0.11)); },
   bell() { this.blip(2200, 0.5, 'sine', 0.06, 0.98); this.blip(3300, 0.35, 'sine', 0.03, 0.98); },
+  /* the balls' tricks (v0.2.57): a sting when focus is spent on one, and the sound of its moment on the lane */
+  trick(id) {
+    if (id === 'opinions') { this.blip(196, 0.36, 'triangle', 0.07, 0.9); this.blip(185, 0.32, 'triangle', 0.05, 1.06, 0.13); }
+    else if (id === 'sidepocket') { this.hit(3200, 0.07, 0.05, 'bandpass', 2, 1.5); this.blip(1900, 0.05, 'square', 0.05, 1.0, 0.12); this.blip(2150, 0.05, 'square', 0.05, 1.0, 0.18); }
+    else if (id === 'swat') { this.blip(700, 0.12, 'sawtooth', 0.04, 1.5); this.blip(1050, 0.2, 'triangle', 0.05, 0.7, 0.1); }
+    else if (id === 'bumpers') { this.blip(1320, 0.12, 'square', 0.05, 1.0); this.blip(1760, 0.18, 'square', 0.05, 1.0, 0.1); }
+    else if (id === 'express') this.chime();
+    else if (id === 'astral') { this.blip(523, 0.7, 'sine', 0.05, 2.0); this.blip(784, 0.7, 'sine', 0.04, 2.0, 0.06); }
+  },
+  boing() { this.blip(220, 0.28, 'sine', 0.1, 2.2); this.hit(900, 0.06, 0.05, 'bandpass', 1.5, 1.2); },
+  swat() { this.hit(2400, 0.13, 0.07, 'bandpass', 1.0, 0.5); this.blip(900, 0.1, 'triangle', 0.05, 1.6, 0.02); },
+  clack() { this.hit(2600, 0.04, 0.13, 'bandpass', 2.5, 1.0); this.blip(1500, 0.03, 'square', 0.04, 1.0); },
+  steer() { this.blip(330, 0.42, 'triangle', 0.05, 1.3); },
+  horn() { this.blip(277, 0.5, 'sawtooth', 0.045, 1.0); this.blip(349, 0.5, 'sawtooth', 0.035, 1.0); },
+  shimmer() { [1046, 1318, 1568].forEach((f, i) => this.blip(f, 0.7, 'sine', 0.035, 0.6, i * 0.06)); },
+  /* a ball set down on the rack and another picked up */
+  ballSwap() { this.hit(260, 0.09, 0.09, 'lowpass', 1.1, 0.8); this.blip(120, 0.12, 'sine', 0.06, 0.8, 0.07); this.blip(880, 0.05, 'triangle', 0.035, 1.2, 0.1); },
   /* the first touch of the deck: a wood thump under the clack */
   thump(k) { k = Math.min(1, k || 0.6); this.hit(150, 0.16, 0.16 + 0.12 * k, 'lowpass', 1.1, 0.6); this.blip(48, 0.22, 'sine', 0.1 + 0.08 * k, 0.7); },
   /* the room, disappointed: a crowd 'aww' that falls */

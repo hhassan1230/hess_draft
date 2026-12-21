@@ -67,9 +67,28 @@ export const FX = {
   lines(v) { $('speed').style.opacity = String(Math.max(0, Math.min(1, v))); },
   buzz(ms) {
     if (!this.haptics) return;
-    if (INPUT.mode === 'pad') { PADS.rumble(ms); return; }
+    if (INPUT.mode === 'pad') { PADS.rumble(ms); return; }      /* stretched for a motor and sized (input.js PADS.rumble) */
     try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {}
   },
+  /* what a phone's buzz can't carry, on a pad only and only with Haptics on: a tap on each of his steps, a tick as the
+     green opens, a thump at the release by its power, a hum on the heavy motor while the ball rolls (every 100 ms, from
+     0.25 at rest to 0.5 at its top speed), the hit by the pins in flight. Felt only: no ball changes. The numbers are
+     the builder's, inside 60 to 200 ms at 0.25 to 0.7 */
+  cueLog: [], cueT: 0,
+  padCue(kind, amount) {
+    if (!this.haptics || INPUT.mode !== 'pad') return;
+    const now = performance.now(), a = +amount || 0; let o = null;
+    if (kind === 'step') o = { strong: 0.25, weak: 0.12, ms: 60 };
+    else if (kind === 'green') o = { strong: 0.3, weak: 0.18, ms: 60 };
+    else if (kind === 'release') { const st = 0.4 + 0.3 * Math.max(0, Math.min(1, a)); o = { strong: st, weak: st * 0.6, ms: 120 }; }
+    else if (kind === 'roll') { if (!(a > 0.3) || now - this.cueT < 100) return; this.cueT = now; o = { strong: 0.25 + 0.25 * Math.min(1, a / 9), weak: 0, ms: 110 }; }
+    else if (kind === 'hit') { const st = Math.min(0.7, 0.35 + 0.035 * Math.max(0, a)); o = { strong: st, weak: st * 0.7, ms: 200 }; }
+    if (!o) return;
+    this.cueLog.push({ kind, strong: o.strong, ms: o.ms, t: now }); if (this.cueLog.length > 80) this.cueLog.shift();
+    PADS.motor(o);
+  },
+  /* a phone's buzz, or on a pad the cue in its place */
+  cue(kind, amount, phoneMs) { if (INPUT.mode === 'pad') this.padCue(kind, amount); else if (phoneMs) this.buzz(phoneMs); },
   letterbox(on) { $('stage').classList.toggle('boxed', !!on && !this.calm); },
   init() {
     if (this.inited) return; this.inited = true;

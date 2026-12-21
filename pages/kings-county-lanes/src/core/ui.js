@@ -1,6 +1,7 @@
 /* ---------- UI: sheets, prompts, dialogue, bubbles, the panels ---------- */
 import { state, COMFORT, fmtTime, save } from './state.js';
-import { INPUT } from './input.js';
+import { INPUT, PADS } from './input.js';
+import { TV } from './tv.js';
 import { AU, BEAT, MUSIC } from './audio.js';
 import { frameMarks } from '../bowling/scoring.js';
 
@@ -26,7 +27,9 @@ export function sheet(id, on) {
   el.hidden = !on;
   if (on) AU.select();
 }
-export function anySheetOpen() { return ['title', 'lanes', 'menu', 'card', 'ending', 'pass'].some(id => !$(id).hidden) || $('panels').classList.contains('on'); }
+export function anySheetOpen() { return ['title', 'lanes', 'menu', 'card', 'ending', 'pass', 'padcheck', 'probe'].some(id => { const e = $(id); return e && !e.hidden; }) || $('panels').classList.contains('on'); }      /* the probe's sheet is built by probe.js and gone after Close */
+/* the probe's sheet (#probe, bowling/probe.js) is up: it is the frame's, and nothing behind it answers (main.js) */
+export function probeUp() { const e = document.getElementById('probe'); return !!e && !e.hidden; }
 export function closeAll() { ['menu', 'card', 'lanes'].forEach(id => sheet(id, false)); }
 
 let toastT = 0, held = [], gen = 0;
@@ -40,14 +43,17 @@ export const UI = {
   hint(text, key) {
     const el = $('prompt');
     if (!text) { el.classList.remove('on'); return; }
-    const n = INPUT.names();
-    el.innerHTML = (key === false ? '' : '<kbd>' + (key || n.b) + '</kbd>') + text; el.classList.add('on');
+    const n = INPUT.names(), k = key || n.b, g = k === n.b ? INPUT.glyph('b') : k === n.a ? INPUT.glyph('a') : '';
+    el.innerHTML = (key === false ? '' : g ? '<kbd class="gl">' + g + '</kbd>' : '<kbd>' + k + '</kbd>') + text; el.classList.add('on');
   },
   /* strong: a tail set in bold (what the line reaches: 'the pocket'); one that starts with 'misses' goes ember */
   hint2(text, strong) {
     const el = $('hint2'); if (!text) { el.classList.remove('on'); return; }
-    el.textContent = text;
-    if (strong) { const b = document.createElement('b'); b.textContent = strong; if (/^misses/.test(strong)) b.className = 'miss'; el.appendChild(document.createTextNode(' · ')); el.appendChild(b); }
+    /* it breaks only between its parts ('the / pocket' did on a 320 phone): a short part holds together, a long one wraps */
+    el.textContent = '';
+    const part = (t, tag) => { const s = document.createElement(tag); s.textContent = t; if (t.length <= 24) s.classList.add('nb'); return s; };
+    String(text).split(' · ').forEach((t, i) => { if (i) el.appendChild(document.createTextNode(' · ')); el.appendChild(part(t, 'span')); });
+    if (strong) { const b = part(strong, 'b'); if (/^misses/.test(strong)) b.classList.add('miss'); el.appendChild(document.createTextNode(' · ')); el.appendChild(b); }
     el.classList.add('on');
   },
   hud(on) { $('hud').classList.toggle('hidden', !on); },
@@ -57,7 +63,16 @@ export const UI = {
   },
   focus(v, ready) { const el = $('focus'); el.classList.toggle('ready', !!ready); $('focusFill').style.width = Math.round(v * 100) + '%'; $('stage').classList.toggle('focusready', !!ready); },
   focusOn(on) { $('focus').classList.toggle('on', !!on); },
-  btnLabels() { const n = INPUT.names(); const a = $('btnA'), b = $('btnB'); if (a) a.firstChild.textContent = n.a; if (b) b.firstChild.textContent = n.b; },
+  btnLabels() {
+    const n = INPUT.names();
+    for (const [el, role] of [[$('btnA'), 'a'], [$('btnB'), 'b']]) {
+      if (!el) continue;
+      const g = INPUT.glyph(role); let sp = el.querySelector('.gl');
+      if (g) { if (!sp) { sp = document.createElement('span'); sp.className = 'gl'; el.insertBefore(sp, el.firstChild); } if (sp._g !== g) { sp._g = g; sp.innerHTML = g; } }
+      else if (sp) sp.remove();
+      const t = Array.from(el.childNodes).find((c) => c.nodeType === 3); if (t) t.textContent = g ? '' : n[role];
+    }
+  },
   bLabel(t) { const s = $('btnB').querySelector('small'); if (s) s.textContent = t; },
   aLabel(t) { const s = $('btnA').querySelector('small'); if (s) s.textContent = t; },
 };
@@ -136,6 +151,8 @@ export const PANELS = {
     this.timer.push(setTimeout(() => { root.classList.remove('on'); root.classList.remove('smash'); this.on = false; const cb = this.cb; this.cb = null; cb && cb(); }, 320));
   },
   key() { if (this.on && !$('panelGo').hidden) this.smash(); },
+  /* a fresh evening: the panels gone at once, their timers and their done call with them */
+  reset() { this.timer.forEach(clearTimeout); this.timer = []; this.cb = null; this.on = false; const root = $('panels'); root.classList.remove('on', 'smash', 'ready'); $('panelGo').hidden = true; },
 };
 
 /* ---------- the settings, once: the menu sheet draws them as rows, Pearl's clipboard at the front door as a form
@@ -161,11 +178,23 @@ export function settingsRows(opts) {
   head('Playing');
   const nb = Math.max(1, Math.min(4, state.players || 1));
   const later = opts.bowling && opts.bowling() && !(opts.fresh && opts.fresh());          /* a game under way changes from the next one */
-  row('controls', 'Bowlers (pass the phone)', nb === 1 ? 'Just me' : nb + (later ? ' · next game' : ''), null, () => { state.players = nb % 4 + 1; save(); opts.setPlayers && opts.setPlayers(state.players); });
+  row('controls', 'Bowlers (' + INPUT.passWord() + ')', nb === 1 ? 'Just me' : nb + (later ? ' · next game' : ''), null, () => { state.players = nb % 4 + 1; save(); opts.setPlayers && opts.setPlayers(state.players); });
   row('controls', 'Left-handed layout', COMFORT.lefty ? 'On' : 'Off', COMFORT.lefty, () => { COMFORT.lefty = !COMFORT.lefty; COMFORT.save(); COMFORT.apply(); });
-  row('controls', 'Look speed', COMFORT.speedName(), null, () => { COMFORT.nextSpeed(); COMFORT.save(); });
-  row('controls', 'Invert look', COMFORT.inv ? 'On' : 'Off', COMFORT.inv, () => { COMFORT.inv = !COMFORT.inv; COMFORT.save(); });
+  /* looking round is only the following camera's: the fixed angles turn by themselves (world/camera.js drops the look) */
+  if (state.cams !== 'fixed') {
+    row('controls', 'Look speed', COMFORT.speedName(), null, () => { COMFORT.nextSpeed(); COMFORT.save(); });
+    row('controls', 'Invert look', COMFORT.inv ? 'On' : 'Off', COMFORT.inv, () => { COMFORT.inv = !COMFORT.inv; COMFORT.save(); });
+  }
   row('picture', 'Performance readout', state.stats ? 'On' : 'Off', state.stats, () => { state.stats = !state.stats; $('stats').classList.toggle('on', state.stats); save(); });
+  /* the pad's rows (spec 1.9): Buttons and Controller test once a pad has been seen in this browser or on a console; Big
+     screen on a console or once a pad has been seen. A phone that has never seen a pad shows none of them */
+  if (INPUT.seenPad || TV.console) {
+    const PN = { xbox: 'Xbox', ps: 'PlayStation', nintendo: 'Nintendo' }, ORDER = ['auto', 'xbox', 'ps', 'nintendo'];
+    const ch = (state.pad === 'xbox' || state.pad === 'ps' || state.pad === 'nintendo') ? state.pad : 'auto';
+    row('controls', 'Buttons', ch === 'auto' ? 'Auto (' + PN[PADS.bfam() || PADS.auto] + ')' : PN[ch], null, () => { const nx = ORDER[(ORDER.indexOf(ch) + 1) % ORDER.length]; if (nx === 'auto') delete state.pad; else state.pad = nx; PADS.kind = PADS.fam(); save(); UI.btnLabels(); });
+    if (opts.padCheck) row(null, 'Controller test', '\u25b8', null, () => { sheet('menu', false); opts.padCheck(); });
+    row('controls', 'Big screen', TV.on ? 'On' : 'Off', TV.on, () => { state.big = !TV.on; state.bigV = 1; save(); TV.apply(); TV.fs(INPUT.mode !== 'pad'); });
+  }
   head('Totals');
   row('you', 'Games bowled', String(state.games), null); row('you', 'Best game', String(state.best), null); row('you', 'Strikes · Brooklyns · Gutters', state.strikes + ' · ' + state.brooklyns + ' · ' + state.gutters, null);
   row('you', 'Realms restored on lane five', state.realms + ' of 4', null);
@@ -173,7 +202,7 @@ export function settingsRows(opts) {
   row('you', 'Time in the alley', fmtTime(state.playT), null, null);
   return R;
 }
-/* ---------- the menu (Totals) ---------- */
+/* ---------- the menu sheet: the settings, the totals, the way out ---------- */
 export function buildMenu(opts) {
   const rows = $('menuRows'); rows.innerHTML = '';
   for (const r of settingsRows(opts)) {
@@ -181,8 +210,17 @@ export function buildMenu(opts) {
     const el = document.createElement('div');
     if (r.head) { el.className = 'row head'; el.textContent = r.head; rows.appendChild(el); continue; }
     el.className = 'row' + (r.on === true ? ' on' : r.on === false ? ' off' : '');
-    el.innerHTML = '<span>' + r.label + '</span><span class="v">' + r.val + '</span>';
-    if (r.click) el.addEventListener('click', () => { r.click(); AU.select(); buildMenu(opts); }); else el.classList.add('static');
+    /* a short value holds together (JUST / ME and 0 OF / 4 broke on a 320 phone); a longer one breaks only between its
+       parts, each short part whole, a long one (a cartoon's title) free to wrap; the arrow stays with the word before it */
+    const nb = (t) => t.length <= 16 ? '<span class="nb">' + t + '</span>' : t, val = String(r.val).replace(/ \u25b8$/, '\u00a0\u25b8');
+    const v = val.length <= 16 ? nb(val) : val.split(' \u00b7 ').map(nb).join(' \u00b7 ');
+    el.innerHTML = '<span>' + r.label + '</span><span class="v">' + v + '</span>';
+    if (r.click) {
+      el.addEventListener('click', () => { r.click(); AU.select(); buildMenu(opts); });
+      /* a row is a button to a pad and the keyboard as well as a thumb: it takes the focus, and Enter presses it */
+      el.tabIndex = 0; el.setAttribute('role', 'button');
+      el.addEventListener('keydown', (e) => { if (e.key !== 'Enter' || e.repeat) return; e.preventDefault(); const at = Array.prototype.indexOf.call(rows.children, el); el.click(); const n = rows.children[at]; if (n && n.tabIndex === 0) n.focus(); });      /* drawn again with its new value: the focus stays on it */
+    } else el.classList.add('static');
     rows.appendChild(el);
   }
   $('menuLine').textContent = fmtTime(state.playT) + ' in the alley';
@@ -196,7 +234,7 @@ export function buildMenu(opts) {
 export function keysText() {
   const m = INPUT.mode;
   const look = state.cams !== 'fixed';          /* with the fixed cameras (the default) there is nothing to look with */
-  if (m === 'pad') return '<b>Left stick</b> walks · ' + (look ? '<b>Right stick</b> looks · ' : '') + '<b>A</b> jumps · <b>B</b> acts · at the lane: <b>stick</b> moves your line a board at a time, <b>hold A</b> while he runs up and let go when the bar says NOW, <b>triggers</b> hook, <b>B</b> is a focus throw when it lights up.';
+  if (m === 'pad') { const n = INPUT.names(); return '<b>Left stick</b> walks · ' + (look ? '<b>Right stick</b> looks · ' : '') + '<b>' + n.a + '</b> jumps · <b>' + n.b + '</b> acts · at the lane: <b>stick</b> moves your line a board at a time, <b>hold ' + n.a + '</b> while he runs up and let go when the bar says NOW, <b>triggers</b> hook, <b>' + n.b + '</b> is a focus throw when it lights up, <b>' + n.y + '</b> changes ball, <b>' + n.menu + '</b> is this menu.'; }
   if (m === 'keys') return '<b>WASD</b> walks · ' + (look ? '<b>drag</b> looks · ' : '') + '<b>Space</b> jumps · <b>E</b> acts · at the lane: <b>←→</b> move your line a board, <b>hold Space</b> while he runs up and let go when the bar says NOW, <b>A/D</b> while holding for hook, <b>E</b> before the throw spends a full focus meter.';
   /* on glass: the throw in three steps, then the rest in a line */
   return '<div class="steps"><div><i>1</i><b>Slide</b>sideways to aim at the pins</div><div><i>2</i><b>Pull down</b>and hold while he runs up</div><div><i>3</i><b>Flick up</b>when the bar says NOW</div></div>'

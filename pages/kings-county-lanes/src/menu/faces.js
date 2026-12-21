@@ -5,8 +5,9 @@
    Each draw also writes down where its buttons are, in the canvas's own pixels (S.region), so menu.js can turn a tap's
    uv into a point on the canvas and ask which button is under it (S.at).
    The paper and print are the deep-autumn colours: cream, burgundy, rust, olive, brown. The night around them stays
-   the night. Text is drawn big for its size and the textures are mipmapped (min) and nearest (mag), so it reads at
-   the PlayStation resolution without shimmering while the lens moves. */
+   the night. Text is drawn big for its size and the textures are mipmapped, so it holds still while the lens moves.
+   While the menu is up these faces are drawn at the screen's own pixels, not the PlayStation picture's (render.js
+   CRISP): a small line reads as it was drawn here. */
 import * as THREE from 'three';
 import { crisp } from '../core/render.js';
 
@@ -92,8 +93,9 @@ export function drawDoor(x, S, st) {
   /* the top of each leaf: the hours, in small gold */
   font(x, '700', 15, COND); x.fillStyle = 'rgba(232,176,74,.85)';
   x.fillText('OPEN LATE', lo / 2, 26); x.fillText('7 DAYS', (hi + W) / 2, 26);
-  /* the sticker at the foot of the right leaf: the studio, the build */
-  font(x, '700', 12, COND); x.fillStyle = 'rgba(242,230,207,.6)'; x.fillText('MADE IN BROOKLYN GAMES', (hi + W) / 2, H - 26); x.fillText(st.build || '', (hi + W) / 2, H - 12);
+  /* the sticker at the foot of the right leaf: the studio, the build (made smaller if a wider face than Barlow
+     Condensed is standing in: it reads now, at the screen's pixels, so a cut end would show) */
+  fit(x, 'MADE IN BROOKLYN GAMES', (W - hi) * 0.86, 12, '700'); x.fillStyle = 'rgba(242,230,207,.6)'; x.fillText('MADE IN BROOKLYN GAMES', (hi + W) / 2, H - 26); x.fillText(st.build || '', (hi + W) / 2, H - 12);
   if (st.focus && !st.press) { chase(x, 8, y - size * 0.95, lo - 14, size * 1.35, st.ph || 0, 8); chase(x, hi + 6, y - size * 0.95, W - hi - 14, size * 1.35, st.ph || 0, 8); }
   S.region('play', 0, 0, W, H);
 }
@@ -286,8 +288,8 @@ export function drawTag(x, S, st) {
   }
   x.textAlign = 'left';
   fit(x, st.name || '', W - 40, 30, '800'); x.fillStyle = AUT.ink; x.fillText(st.name || '', 26, 33);
-  /* weight, hook, speed: five pips each, in a row under the name */
-  const labs = ['WT', 'HK', 'SP'], cw = (W - 24) / 3; font(x, '800', 11, COND);
+  /* power, hook, control: five pips each, in a row under the name (v0.2.57; they were weight, hook, speed) */
+  const labs = ['PW', 'HK', 'CT'], cw = (W - 24) / 3; font(x, '800', 11, COND);
   (st.stats || [0, 0, 0]).forEach((n, i) => {
     const sx = 12 + i * cw; x.fillStyle = AUT.brown; x.fillText(labs[i], sx, 49);
     for (let k = 0; k < 5; k++) { x.fillStyle = k < n ? AUT.burgundy : 'rgba(90,58,36,.2)'; x.fillRect(sx + 17 + k * 9, 41, 7, 8); }

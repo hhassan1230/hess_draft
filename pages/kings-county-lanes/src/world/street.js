@@ -5,7 +5,7 @@
    room inside takes over. v0.2.9 built the block either side; v0.2.11 dressed the curb. */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { scene, cam, box, cyl, mat, toonMat, canvasTex, hex, PAL, softTex, UNIT, ink, mergeStatic, decal } from '../core/render.js';
+import { scene, cam, box, cyl, mat, toonMat, canvasTex, hex, PAL, softTex, UNIT, ink, mergeStatic, decal, crispFace } from '../core/render.js';
 import { AU } from '../core/audio.js';
 import { P } from './player.js';
 import { solid } from './collide.js';
@@ -578,12 +578,13 @@ export function buildStreet(RG, RS, G, S) {
   box(S, 0, 3.15, Z0 - 0.75, 5.6, 2.1, 0.5, C.ink2);
   /* (the sign's face, and the blade's two, hang a centimetre off their boxes: pulled forward in depth, render.js decal) */
   const bowl = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 1.95), decal(toonMat({ map: bowlTex, emissive: 0xffffff, emissiveMap: bowlTex, emissiveIntensity: 1.0 }))); bowl.position.set(0, 4.2, Z0 - 1.01); bowl.rotation.y = Math.PI; G.add(bowl); STREET.bowl = bowl;
+  crispFace(bowl);                   /* the title over the door: drawn at the screen's pixels while the front door is the menu, as the menu's faces are (render.js CRISP) */
   /* the blade: out from the wall, two faces, chaser bulbs */
   const bt = canvasTex(128, 768, (x) => { x.fillStyle = hex(C.navy); x.fillRect(0, 0, 128, 768); }); STREET.bladeTex = bt; drawBlade(bt, 0);
   const bladeMat = decal(toonMat({ map: bt, emissive: 0xffffff, emissiveMap: bt, emissiveIntensity: 1.0 }));
   const blade = new THREE.Group(); blade.position.set(4.2, 0, Z0 - 1.1); G.add(blade); STREET.blade = blade;
   box(S, 4.2, 3.4, Z0 - 1.1, 0.26, 6.3, 1.26, C.ink2);
-  for (const sgn of [-1, 1]) { const f = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 6.1), bladeMat); f.position.set(4.2 + sgn * 0.14, 6.55, Z0 - 1.1); f.rotation.y = sgn > 0 ? Math.PI / 2 : -Math.PI / 2; G.add(f); }
+  for (const sgn of [-1, 1]) { const f = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 6.1), bladeMat); f.position.set(4.2 + sgn * 0.14, 6.55, Z0 - 1.1); f.rotation.y = sgn > 0 ? Math.PI / 2 : -Math.PI / 2; G.add(f); crispFace(f); }
   box(S, 4.2, 5.0, Z0 - 0.5, 0.12, 0.12, 0.9, C.steel, { ink: false }); box(S, 4.2, 8.6, Z0 - 0.5, 0.12, 0.12, 0.9, C.steel, { ink: false });
   box(S, 4.2, 9.7, Z0 - 1.1, 0.5, 0.4, 0.5, C.ember, { emissive: C.ember, ei: 0.8 });                   /* the finial */
 

@@ -6,35 +6,37 @@
    oil, the first game you finish there on your own is the day's card) and a realm trial (lane 5, the Museum: a few
    balls under one realm's rule; make it and the realm goes back in its frame). */
 import * as THREE from 'three';
-import { state, save, saveNow, once } from '../core/state.js';
+import { state, save, saveNow, once, later } from '../core/state.js';
 import { INPUT, IN } from '../core/input.js';
-import { UI, $, sheet, drawScore, countScore, PANELS, BUB } from '../core/ui.js';
+import { UI, $, sheet, drawScore, countScore, PANELS, BUB, anySheetOpen, DLG } from '../core/ui.js';
 import { FX, TIME } from '../core/fx.js';
 import { AU } from '../core/audio.js';
 import { Game } from './scoring.js';
 import { PHYS, setLane, rack, settlePins, throwBall, physTick, readPins, stopBall, eyesTick, syncMeshes, pinDownLook, deckRack, deckState, replayStart, replayStop, replayTick, pinFaces, predictBall } from './physics.js';
 import { returnStart, returnTake, returnStop, returnHold, returnPop } from './ballreturn.js';
-import { THROW, throwBegin, throwCancel, throwAbort, throwTick, throwKeyA, boardName, boardThrough, markMiss, guideBend, DEFAULT_BOARD, stanceX, hookSpin } from './throw.js';
+import { THROW, throwBegin, throwCancel, throwAbort, throwTick, throwKeyA, boardName, boardThrough, markMiss, guideBend, setSweet, DEFAULT_BOARD, stanceX, hookSpin } from './throw.js';
 import { oilLane, oilPack, oilUnpack, wear, trackWear, dryLine } from './oil.js';
-import { applyBall, current as ballNow } from './balls.js';
+import { BALLS, applyBall, ownBall, sweetFor, dressBall, nextBall as nextRackBall, choose as chooseBall, unlocked, byId } from './balls.js';
+import { bagInit, bagShow, bagHide, bagClose, bagIsOpen } from './bag.js';
 import { classify } from './outcomes.js';
 import { theaterPlay, theaterTick, theaterStop, THEATER } from './theater.js';
 import { BCAM, bcamSet, bcamTick } from './cameras.js';
 import { SETTER, setterInit, setterStart, setterTick, setterSkip, setterStop } from './setter.js';
 import { LANE, LANES, LIVE, PIN_SPOTS, laneMonitor, redrawPortal, portalFlare } from '../world/hub.js';
-import { PAL } from '../core/render.js';
+import { PAL, scene } from '../core/render.js';
 import { P, placePlayer, playerShadow } from '../world/player.js';
 import { rigNeutral, rigFace, rigWalk, rigIdle, rigMark, rigHold, HOLD } from '../world/rig.js';
 import { jrSync } from '../world/jr.js';
 import { pick, fill, LINES, CHALLENGES, REALMS, TRIALS, RIVALS, endLines } from '../world/lore.js';
 import { dailyKey, dailyNum, dailyPattern, dailyLabel, dailyDone, dailyRecord, dailyCard, dayDate } from './daily.js';
 import { trialAtmos } from './trials.js';
-import { CARTOON, cartoonPlay, cartoonStop, cartoonSkip, dealCartoon } from '../cartoons/player.js';
+import { CARTOON, cartoonPlay, cartoonStop, cartoonSkip, dealCartoon, cartoonWarm } from '../cartoons/player.js';
 import { isTrip } from '../cartoons/tripdeal.js';
 import { returnSpot } from '../world/floorplan.js';
 
+const JR_IN = 0.18;                      /* upright, how long JR takes to dither in at the pull (the fade block in matchTick) */
 export const MATCH = {
-  on: false, lane: null, game: null, phase: 'idle', t: 0, focus: 0, armed: false, log: [], shots: {}, before: null, outcome: null,
+  on: false, lane: null, game: null, phase: 'idle', t: 0, focus: 0, armed: false, jrIn: 1, jrBall: false, log: [], shots: {}, before: null, outcome: null,
   mode: 'game', players: [], cur: 0, trial: null, frameDone: false, day: null, rec: null, snapScore: false,
   bowlerZ: -3.9, startZ: -3.9, pose: 'hold', poseT: 0, settleT: 0, hitDone: false, camT: 0, wantShot: null, onQuit: null, slowUsed: false, resumeHint: false, skipHint: false,
   maskKey: '', maskT: 0, noHitT: 0, slideFrom: 0, slideT: 1, relArm: 0, stepPh: 0, stepSide: 0, sweepShort: false,
@@ -46,6 +48,17 @@ const HAND = 0.3, SLIDE_Z = -0.35;                    /* his right hand hangs th
 const ease = (k) => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k));
 /* a red cape for a messenger pin (the pinsetter is setter.js) */
 let CAPE = null;
+/* the Boardwalk 13's bumpers: a neon rail along each gutter of the lane in play, up while its trick is armed and thrown */
+let RAILS = null;
+function buildRails() {
+  const m = new THREE.MeshBasicMaterial({ color: 0xFF4FA3, transparent: true, opacity: 0.9 });
+  RAILS = [-1, 1].map(() => { const r = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.07, LANE.deckEnd - 0.2), m); r.visible = false; scene.add(r); return r; });
+}
+function railsShow(on) {
+  if (!RAILS) return;
+  for (let i = 0; i < 2; i++) { const r = RAILS[i], sd = i ? 1 : -1; r.visible = !!on; if (on && MATCH.lane) r.position.set(MATCH.lane.x + sd * (LANE.w / 2 + 0.02), 0.05, (LANE.deckEnd - 0.2) / 2); }
+}
+function railsFlash() { if (RAILS) { RAILS[0].material.color.setHex(0xFFFFFF); clearTimeout(MATCH.railT); MATCH.railT = setTimeout(() => RAILS && RAILS[0].material.color.setHex(0xFF4FA3), 140); } }
 function buildRigging() {
   const cs = new THREE.Shape(); cs.moveTo(-0.035, 0); cs.lineTo(0.035, 0); cs.lineTo(0.06, -0.2); cs.lineTo(-0.06, -0.2); cs.closePath();
   CAPE = new THREE.Mesh(new THREE.ShapeGeometry(cs), new THREE.MeshBasicMaterial({ color: PAL.red, side: THREE.DoubleSide }));
@@ -53,7 +66,10 @@ function buildRigging() {
 }
 
 export function matchInit() {
-  THROW.onRelease = onRelease; buildRigging(); deckMapBuild();
+  THROW.onRelease = onRelease; buildRigging(); buildRails(); deckMapBuild();
+  /* the bag: a tap on the chip opens the rack (bag.js), Q or a pad's Y hands over the next ball */
+  bagInit({ onPick: (id) => takeBall(id, 'tray'), canOpen: () => MATCH.on && MATCH.phase === 'aim' && !anySheetOpen() && !DLG.open });
+  INPUT.onBall = (dir) => { if (anySheetOpen() || DLG.open) return; if (bagIsOpen()) bagClose(); if (MATCH.on && MATCH.phase === 'aim' && THROW.phase === 'aim') takeBall(nextRackBall(heldBall().id, dir).id, 'cycle'); };
   /* the line, said in boards, while you move it */
   THROW.onBoard = () => { if (MATCH.on && MATCH.phase === 'aim') aimLine(); };
   THROW.onTap = () => { if (MATCH.on && MATCH.phase === 'aim') { if (INPUT.mode === 'touch') UI.hint2('Slide to aim · pull down and hold to throw'); else aimLine(); } };
@@ -94,14 +110,58 @@ function styleOf(s, i) {
   const t = s && typeof s === 'object' ? s : i === 0 ? state.style : null;
   return { full: (t && +t.full) || 0, leave: (t && +t.leave) || 0 };
 }
+/* the ball in the hands of whoever is up: each bowler keeps their own (bowler 1's is the one the shop handed over), the
+   house ball for one not yet earned */
+function heldBall() { const p = MATCH.players[MATCH.cur]; return ownBall((p && p.ball) || state.ball); }
+/* the trick that goes with it: its own, but in the Museum's trials every ball's focus throw is the House Special
+   (v0.2.58). A realm tests the bowler, not the bag, and its tips were written for the throw; the ball's own line (its
+   weight, cover, hook and green) still goes there, so the Teal 11 for the Lost is still a choice */
+function heldTrick() { return MATCH.trial ? BALLS[0].trick : heldBall().trick; }
+/* Side Pocket wants a leave: on a full rack it is not offered, and the meter keeps for the next ball (v0.2.58: armed
+   there, every pin the ball sent flying found another, and the spare ball struck 70% of the time) */
+function pocketWaits() { return heldTrick().id === 'sidepocket' && !!MATCH.game && MATCH.game.standing.every(Boolean); }
+function canSpend() { return MATCH.focus >= 1 && !MATCH.armed && !pocketWaits(); }
+function readyHint() { if (canSpend()) UI.hint(heldTrick().name + ' ready', INPUT.names().b); else if (MATCH.focus >= 1 && !MATCH.armed && pocketWaits()) UI.hint('Side Pocket waits for a leave', false); }
+/* he has it: the mesh wears it, the green is its green, the chip, B and the prompt name its trick */
+function ballInHand() {
+  const b = heldBall();
+  dressBall(PHYS.ballMesh, b);
+  THROW.SWEET = sweetFor(b, state.shoes); setSweet(THROW.SWEET);
+  UI.bLabel(heldTrick().b);
+  bagShow(b, canSpend(), MATCH.trial ? heldTrick() : null);
+}
+/* a ball from the bag, while lining up: in his hands, and the line-up reads it at once */
+function takeBall(id, how) {
+  if (!MATCH.on || MATCH.phase !== 'aim' || (THROW.phase !== 'aim' && THROW.phase !== 'line')) return false;
+  const b = ownBall(id), p = MATCH.players[MATCH.cur]; if (!p) return false;
+  const same = heldBall().id === b.id;
+  p.ball = b.id; if (owner()) chooseBall(b.id);          /* bowler 1's ball is the shop's choice too: the next game starts with it */
+  const waits = MATCH.armed && pocketWaits(); if (waits) disarm();      /* armed with another ball, then the Teal 11 on a full rack: Side Pocket waits, and the meter comes back */
+  ballInHand(); aimLine(); railsShow(MATCH.armed && heldTrick().id === 'bumpers');
+  readyHint();
+  if (!same) { AU.ballSwap(); FX.buzz(8); UI.say(b.name + ': ' + b.feel + (MATCH.trial ? '' : waits ? ' Side Pocket waits for a leave: your focus keeps.' : MATCH.armed ? ' Focus: ' + b.trick.name + '.' : ' Its trick: ' + b.trick.name + '.'), 2.8); }
+  else if (how === 'tray') AU.select();
+  if (!state.seen.bagged) { state.seen.bagged = 1; save(); }
+  saveMatch();
+  return true;
+}
+/* a trick armed and not thrown: put away, the meter full again (it was full to arm it) */
+function disarm() {
+  MATCH.armed = false; THROW.focus = false; MATCH.focus = 1; UI.focus(1, true);
+  const aw = MATCH.armWord; MATCH.armWord = null; if (aw && aw.isConnected) aw.remove();
+}
 function usePlayer(i) {
+  MATCH.first = null;                       /* one bowler's kept first ball never deals for the next */
   MATCH.cur = i; const p = MATCH.players[i];
   MATCH.game = p.game; MATCH.focus = p.focus || 0; THROW.strikeBoard = p.board || state.board || DEFAULT_BOARD; MATCH.chal = p.chal || null;
   MATCH.snapScore = true;
   UI.focus(MATCH.focus, MATCH.focus >= 1);
   playersShow();
 }
-function storePlayer() { const p = MATCH.players[MATCH.cur]; if (!p) return; p.game = MATCH.game; p.focus = MATCH.focus; p.board = THROW.strikeBoard; p.chal = MATCH.chal; }
+/* the meter a bowler keeps: a trick armed and not thrown costs nothing (it was full to arm it), and a ball thrown and not
+   yet scored (left mid-roll) changes nothing: its Perfect's bonus, or the trick spent on it, come with the score (settle) */
+function keptFocus() { return MATCH.armed ? 1 : MATCH.preFocus != null ? MATCH.preFocus : MATCH.focus; }
+function storePlayer() { const p = MATCH.players[MATCH.cur]; if (!p) return; p.game = MATCH.game; p.focus = keptFocus(); p.board = THROW.strikeBoard; p.chal = MATCH.chal; }
 function playersShow() {
   const multi = MATCH.on && MATCH.players.length > 1;
   $('chipPlayer').hidden = !multi; $('chipLane').hidden = multi;
@@ -145,13 +205,14 @@ export function matchStart(laneI, resume) {
   const pattern = MATCH.mode === 'daily' ? dailyPattern() : 'house';
   if (saved) {
     const list = saved.players && saved.players.length ? saved.players : [{ game: saved.game, focus: saved.focus, board: saved.board, chal: saved.chal }];
-    MATCH.players = list.map((p, i) => ({ game: Game.from(p.game), focus: p.focus || 0, board: p.board || state.board || DEFAULT_BOARD, chal: p.chal || null, style: styleOf(p.style, i) }));
+    MATCH.players = list.map((p, i) => ({ game: Game.from(p.game), focus: p.focus || 0, board: p.board || state.board || DEFAULT_BOARD, chal: p.chal || null, style: styleOf(p.style, i), ball: typeof p.ball === 'string' ? p.ball : state.ball }));
     MATCH.cur = Math.max(0, Math.min(saved.cur || 0, MATCH.players.length - 1));
     if (MATCH.players[MATCH.cur].game.over) { const j = nextUp(); if (j >= 0) MATCH.cur = j; }
     if (!oilUnpack(laneI, saved.oil)) oilLane(laneI, pattern);
   } else {
     const n = MATCH.mode === 'trial' ? 1 : Math.max(1, Math.min(4, state.players || 1));
-    MATCH.players = []; for (let i = 0; i < n; i++) MATCH.players.push({ game: new Game(), focus: 0, board: state.board || DEFAULT_BOARD, chal: null, style: styleOf(null, i) });
+    const keep = MATCH.keepBalls || []; MATCH.keepBalls = null;
+    MATCH.players = []; for (let i = 0; i < n; i++) MATCH.players.push({ game: new Game(), focus: 0, board: state.board || DEFAULT_BOARD, chal: null, style: styleOf(null, i), ball: (i > 0 && typeof keep[i] === 'string' && keep[i]) || state.ball });
     MATCH.cur = 0;
     oilLane(laneI, pattern);
   }
@@ -160,20 +221,21 @@ export function matchStart(laneI, resume) {
   MATCH.dezSaid = false; MATCH.rec = null; MATCH.frameDone = false; MATCH.recorded = false;
   MATCH.trial = MATCH.mode === 'trial' ? newTrial() : null;
   trialAtmos(MATCH.trial ? MATCH.trial.id : null);
-  MATCH.armed = false; MATCH.shots = {};
+  MATCH.armed = false; MATCH.preFocus = null; MATCH.first = null; MATCH.shots = {};
   INPUT.setBowl(true); P.lock = true; BUB.clear(); UI.hush();
-  UI.hud(true); UI.focusOn(true); UI.focus(MATCH.focus, MATCH.focus >= 1); UI.bLabel('focus'); UI.hint('');
+  UI.hud(true); UI.focusOn(true); UI.focus(MATCH.focus, MATCH.focus >= 1); UI.bLabel(heldTrick().b); UI.hint('');
   $('nLane').textContent = String(lane.num);
   playersShow();
   MATCH.sayQ = []; MATCH.sayNow = null;
   nextBall(true);
+  if (MATCH.mode !== 'trial' && state.cartoons !== false) cartoonWarm();      /* the first of each kind of ball's cartoons, ahead of their balls */
   /* what the alley says as you step up, one line after another (then what the first ball itself had to say: a tip) */
   const T = MATCH.trial, says = [];
   /* the first time on any lane, how to throw comes first (starting the approach holds the rest for the next ball) */
   if (INPUT.mode !== 'touch' && !state.seen.firstlane3) says.push(['← → to line up on the arrows. Hold ' + INPUT.names().a + ' while he runs up and let go when the bar says NOW.', 5.5, null, 'teach', 'firstlane3']);
   if (T) { says.push(['The Curator: "' + T.say + '"', 4.6]); if (T.leaves) says.push([T.leaves[0].tip, 3.6, ballKey()]); }
   else if (MATCH.mode === 'daily' && !saved) says.push(['Today\'s lane: ' + dailyLabel() + '. Same oil for everybody until midnight.' + (dailyDone() && solo() ? ' Your card is in; this one is practice.' : ''), 3.8]);
-  else if (!solo()) says.push(saved ? ['Bowler ' + (MATCH.cur + 1) + ' is up.', 3.4, ballKey()] : [MATCH.players.length + ' bowlers. Bowler 1 is up. Pass the phone after each frame.', 3.4]);
+  else if (!solo()) says.push(saved ? ['Bowler ' + (MATCH.cur + 1) + ' is up.', 3.4, ballKey()] : [MATCH.players.length + ' bowlers. Bowler 1 is up. ' + (INPUT.mode === 'pad' ? 'Pass the controller' : 'Pass the phone') + ' after each frame.', 3.4]);
   if (MATCH.chal && !T && solo() && !saved && !state.seen.chalTip) says.push(['★ This game\'s challenge: ' + MATCH.chal.text.charAt(0).toLowerCase() + MATCH.chal.text.slice(1) + '. Make it and Pearl puts a ticket on the counter.', 4.8, null, 'rack', 'chalTip']);
   if (!state.shoes && !MATCH.shoeSaid) says.push(['Pearl is looking at your sneakers. They slide on the approach: the green is half the size until you rent a pair at the counter.', 4.4, null, 'rack', '~shoes']);
   sayQueue(says.concat(MATCH.sayQ));
@@ -184,13 +246,13 @@ export function matchQuit(toHub) {
   storePlayer();
   MATCH.on = false; MATCH.phase = 'idle'; throwCancel();
   replayStop(); THEATER.done = null; theaterStop();          /* the reaction ends here, without its done call (which would start the sweep and the cartoon) */
-  stopBall(); setterStop(); returnStop(); cartoonStop(); MATCH.toon = null; MATCH.swept = false; MATCH.home = 0; TIME.hold = 1; FX.letterbox(false); FX.lines(0); AU.crowd(0.1, 1); facecam(false);   /* a crowd mid-cheer, or the speed lines of a ball paused in flight, do not follow you into the room */
+  glowTick(1e9); stopBall(); setterStop(); returnStop(); cartoonStop(); MATCH.toon = null; MATCH.swept = false; MATCH.home = 0; TIME.hold = 1; FX.letterbox(false); FX.lines(0); AU.crowd(0.1, 1); facecam(false);   /* a crowd mid-cheer, or the speed lines of a ball paused in flight, do not follow you into the room */
   sheet('pass', false); coach(false); MATCH.coachAgain = false; deckMap(false); MATCH.sayQ = []; MATCH.sayNow = null; UI.hush();     /* a tip said on the lane does not follow you into the room */
   for (const p of PHYS.pins) p.group.visible = false;
   const trial = MATCH.mode === 'trial';
   if (trial) { trialAtmos(null); deckRack(MATCH.lane.i); if (MATCH.trial && MATCH.trial.won) redrawPortal(); }                  /* lane five's deck goes back to ten */
   else deckRack(MATCH.lane.i, MATCH.game && !MATCH.game.over ? MATCH.game.standing : undefined);   /* the deck stays as the game left it */
-  INPUT.setBowl(false); P.lock = false; P.fade = 1; if (P.fadeU) P.fadeU.value = 1; UI.focusOn(false); drawScore(null); UI.bLabel('act'); UI.hint2(''); $('chal').classList.remove('on');
+  INPUT.setBowl(false); P.lock = false; P.fade = 1; if (P.fadeU) P.fadeU.value = 1; P.rig.root.visible = true; MATCH.jrIn = 1; MATCH.jrBall = false; UI.focusOn(false); drawScore(null); UI.bLabel('act'); UI.hint2(''); $('chal').classList.remove('on'); bagHide(); railsShow(false);
   $('swing').classList.remove('on'); $('chipPlayer').hidden = true; $('chipLane').hidden = false; $('chipScore').hidden = false; $('lFrame').textContent = 'Frame';
   rigNeutral(P.rig); rigFace(P.rig, 'calm');
   if (toHub !== false) { placePlayer(MATCH.lane.x, -3.6, Math.PI); }
@@ -207,7 +269,7 @@ function saveMatch() {
   const lane = MATCH.lane.i, up = !solo() && MATCH.frameDone ? nextUp() : MATCH.cur, U = MATCH.players[up];
   state.match = {
     lane, mode: MATCH.mode, day: MATCH.day, cur: up,
-    players: MATCH.players.map(p => ({ game: p.game.toJSON(), focus: p.focus, board: p.board, chal: p.chal, style: p.style })),
+    players: MATCH.players.map(p => ({ game: p.game.toJSON(), focus: p.focus, board: p.board, chal: p.chal, style: p.style, ball: p.ball })),
     game: U.game.toJSON(), focus: U.focus, board: U.board, chal: U.chal,       /* whoever is up, the way v0.1 kept a game */
     log: MATCH.log.slice(-6), t: Date.now(), oil: oilPack(lane),
   };
@@ -239,8 +301,10 @@ function nextBall(first) {
   MATCH.before = g.standing.slice();
   MATCH.phase = 'aim'; MATCH.t = 0; MATCH.hitDone = false; MATCH.slowUsed = false; MATCH.shots = {}; MATCH.maskKey = ''; MATCH.maskT = 0; MATCH.noHitT = 0; MATCH.slideT = 1;
   MATCH.bowlerZ = MATCH.startZ; MATCH.backArm = null; setPose('hold');
-  THROW.SWEET = state.shoes ? [0.62, 0.76] : [0.655, 0.725];                     /* sneakers slide on the approach: half the green */
+  MATCH.trick = null; railsShow(false);
+  THROW.SWEET = sweetFor(heldBall(), state.shoes);                     /* the ball's own green (balls.js); sneakers slide on the approach: half of it */
   throwBegin(MATCH.lane.x, false, g.ball === 0 ? THROW.strikeBoard : null);       /* a new frame starts from your strike line; a second ball from where the first went */
+  ballInHand();
   P.x = MATCH.lane.x + THROW.xs + HAND; placePlayer(P.x, MATCH.startZ, THROW.angle); P.lock = true; P.fade = 1;
   BCAM.aimX = THROW.x0; bcamSet('approach');
   hudUpdate(); chalShow();
@@ -253,16 +317,20 @@ function nextBall(first) {
   } else line = g.ball === 0 ? (g.frameIdx === 9 ? 'Tenth frame' : 'Frame ' + (g.frameIdx + 1)) : (g.standing.filter(x => x).length + ' standing');
   if (!solo()) line = 'Bowler ' + (MATCH.cur + 1) + ' · ' + line.charAt(0).toLowerCase() + line.slice(1);
   aimLine(line.charAt(0).toUpperCase() + line.slice(1));
-  if (MATCH.focus >= 1) UI.hint('Focus throw ready', names.b); else UI.hint('');
+  UI.hint(''); readyHint();
   if (MATCH.sayQ) MATCH.sayQ = MATCH.sayQ.filter(l => !l[2] || l[2] === ballKey());        /* what was for the ball that went goes with it */
   /* someone ten balls in who has never hooked one hears how, once (on a first ball: a spare wants it straight) */
   if (!T && g.ball === 0 && !state.seen.hooked && (state.seen.throws || 0) >= 10) tipOnce('hookTip', [INPUT.mode === 'touch' ? 'To hook it, flick up and off to one side instead of straight up. It bends the way your thumb goes.' : INPUT.mode === 'pad' ? 'To hook it, squeeze a trigger while he runs up. It bends that way.' : 'To hook it, hold A or D while he runs up. It bends that way.', 4.8, ballKey()]);
   /* once you have hooked a few, Mo says where a hook starts: the house ball's boards, so on the house ball (on house
      oil; test/feel/hook.mjs holds him to them) */
-  if (!T && g.ball === 0 && state.seen.hooked && (state.seen.throws || 0) >= 3 && ballNow().id === 'house') tipOnce('moHook', ['Mo, from the bench: on the House 15, hook it left. A full hook starts on board 7, half a hook on 12. Straight, 15.', 5, ballKey()]);
+  if (!T && g.ball === 0 && state.seen.hooked && (state.seen.throws || 0) >= 3 && heldBall().id === 'house') tipOnce('moHook', ['Mo, from the bench: on the House 15, hook it left. A full hook starts on board 7, half a hook on 12. Straight, 15.', 5, ballKey()]);
   if (!T && g.ball > 0 && !g.standing.every(Boolean) && INPUT.mode === 'touch') tipOnce('mapTip', ['The map up top shows the pins that are left, and lights the ones your line reaches. Slide until the one you want lights up.', 4.4, ballKey()]);
   if (!T && solo() && g.frameIdx === 0 && g.ball === 0 && state.bestTotals) tipOnce('ghostTip', ['The small numbers under the frames are your best game, frame by frame.', 4, ballKey()]);
-  if (MATCH.focus >= 1) tipOnce('focusTip', [INPUT.mode === 'touch' ? 'Focus is full. Tap B before you pull: time slows down and the green gets wider.' : 'Focus is full. Press ' + names.b + ' before the throw: time slows down and the green gets wider.', 4.6, ballKey()]);
+  if (!T && canSpend()) tipOnce('focusTip', [(INPUT.mode === 'touch' ? 'Focus is full. Tap B before you pull' : 'Focus is full. Press ' + names.b + ' before the throw') + ': time slows down, the green gets wider, and your ball does its trick. The ' + heldBall().name + '\'s is ' + heldBall().trick.name + ': ' + heldBall().trick.does + '.', 5.6, ballKey()]);
+  /* Side Pocket on a leave, once: where the shot is (v0.2.58: a thin hit, or a bank off the wall, never a full one) */
+  if (!T && MATCH.focus >= 1 && heldTrick().id === 'sidepocket' && g.standing.filter(Boolean).length >= 2 && !g.standing.every(Boolean)) tipOnce('pocketTip', ['Side Pocket: cut the near pin thin and it slides into the next one. Send a corner pin into the wall and it banks back across.', 5.2, ballKey()]);
+  /* the bag, once a few balls are in: where it is, and why you would reach for another ball */
+  if (!T && !state.seen.bagged && (state.seen.throws || 0) >= 4) tipOnce('bagTip', [(INPUT.mode === 'touch' ? 'Your ball is under the pin map. Tap it for the rack' : INPUT.names().y + ' changes ball') + ': every ball rolls its own line, and has its own trick for when focus is full.', 5, ballKey()]);
   coach(INPUT.mode === 'touch' && ((state.seen.throws || 0) < 2 || MATCH.coachAgain));
 }
 /* ---- what the alley says while you line up: one line after another, and only while you are lining up. Starting the
@@ -347,9 +415,10 @@ function aimSays() {
    hand, at a 0.8 pull (the hook keeps its line at any pull). null when it goes straight */
 function aimGhost(flick, board) {
   const speed = 5.4 + 4.6 * 0.8;
-  const o = applyBall({ x: stanceX(board), speed, angle: THROW.angle + THROW.nudge, spin: hookSpin(flick, speed), roll: 0.45, boost: 1.4 }, ballNow());
-  if (Math.abs(o.spin) < 0.05) return null;
-  return { g: predictBall(o, MATCH.lane.i), say: flick ? 'your hook: ' : 'it hooks: ' };
+  const o = applyBall({ x: stanceX(board), speed, angle: THROW.angle + THROW.nudge, spin: hookSpin(flick, speed), roll: 0.45, boost: 1.4, power: 0.8, focus: !!MATCH.armed }, heldBall(), heldTrick().id);
+  const bends = o.trick === 'opinions' || o.trick === 'bumpers';          /* a trick that moves it on the lane is rolled too */
+  if (Math.abs(o.spin) < 0.05 && !bends) return null;
+  return { g: predictBall(o, MATCH.lane.i), say: o.trick === 'opinions' ? 'opinions: ' : o.trick === 'bumpers' ? 'bumpers: ' : flick ? 'your hook: ' : 'it hooks: ' };
 }
 /* the board whose ghost passes closest to a pin, within a dozen boards of this one */
 function ghostBoard(flick, px, pz) {
@@ -404,14 +473,31 @@ export function matchPause() {
 function backToLine() {
   if (!MATCH.on || (MATCH.phase !== 'aim' && MATCH.phase !== 'draw')) return false;
   MATCH.phase = 'aim'; MATCH.backArm = P.rig.armR.rotation.x; setPose('hold'); PHYS.ballMesh.scale.set(1, 1, 1);
-  if (MATCH.focus >= 1 && !MATCH.armed) UI.hint('Focus throw ready', INPUT.names().b);
+  ballInHand();    /* the chip went when the approach started: back on the line, the rack is a tap away again */
+  readyHint();     /* as at the line (nextBall): the trick by name */
   if (INPUT.mode === 'touch' && ((state.seen.throws || 0) < 2 || MATCH.coachAgain)) coach(true);
   return true;
+}
+/* Dez on a dried line (oil.js dryLine): nothing about it to a ball the lane does not move (a cover that rides the oil,
+   the Boardwalk 13's); otherwise, when the Boardwalk is on the player's rack, he names it; else one of his three */
+export function matchDezLine(worn, flick) {
+  if (!dryLine(worn, flick)) return null;
+  const b = heldBall(); if (b.cover && b.cover.rides) return null;
+  return pick(unlocked(byId('boardwalk')) ? LINES.dryBoardwalk : LINES.dry);
 }
 export function matchPressB() {
   if (!MATCH.on) return false;
   if (matchSkip()) return true;
-  if (MATCH.phase === 'aim' && MATCH.focus >= 1 && !MATCH.armed) { MATCH.armed = true; THROW.focus = true; MATCH.focus = 0; UI.focus(0, false); UI.hint(''); UI.say(pick(LINES.focus)); AU.bell(); FX.flash('#57E6C9', 0.25, 400); rigFace(P.rig, 'grit', 6); return true; }
+  if (MATCH.phase === 'aim' && MATCH.focus >= 1 && !MATCH.armed) {
+    if (pocketWaits()) { UI.say('Side Pocket wants a leave. Keep it for the next ball.', 2.4); AU.pop(); return true; }
+    const b = heldBall(), tr = heldTrick();
+    MATCH.armed = true; THROW.focus = true; MATCH.focus = 0; UI.focus(0, false); UI.hint('');
+    UI.say(MATCH.trial && b.trick !== tr ? 'The Curator: "In the Museum, every ball throws the house special."' : tr.say, 2.8); AU.bell(); AU.trick(tr.id); FX.flash('#57E6C9', 0.25, 400); rigFace(P.rig, 'grit', 6);
+    const nm = tr.name.toUpperCase();   /* a long name ('HOUSE SPECIAL') is set smaller: at full size it ran off a 390 phone. Upright it sits under the rack chip, not over it */
+    MATCH.armWord = FX.word(nm, { cls: 'trick' + (nm.length > 9 ? ' long' : ''), sub: b.name + ' · focus', hold: 1.1, y: window.innerHeight > 500 ? 36 : null });
+    bagShow(b, false, MATCH.trial ? tr : null); railsShow(tr.id === 'bumpers'); aimLine();          /* the line-up rolls it with its trick */
+    return true;
+  }
   return true;
 }
 
@@ -447,6 +533,7 @@ function skipHintTick() {
 
 /* ---- the ball leaves the hand: on the line, where the swing has it, a little above the boards ---- */
 function onRelease(o) {
+  MATCH.preFocus = MATCH.armed ? 1 : MATCH.focus;                   /* the meter before this ball, kept until it is scored (storePlayer) */
   MATCH.phase = 'roll'; MATCH.t = 0; MATCH.armed = false; coach(false); MATCH.coachAgain = false; deckMap(false);
   state.seen.throws = (state.seen.throws || 0) + 1;
   if (Math.abs(o.flick || 0) > 0.1) state.seen.hooked = 1;          /* a tenth of a flick (the spin it gives depends on the pull) */
@@ -468,8 +555,16 @@ function onRelease(o) {
   o.dropY = Math.max(0, Math.min(0.6, bm.position.y - PHYS.ballR));
   MATCH.relArm = P.rig.armR.rotation.x; MATCH.slideFrom = P.z; MATCH.slideT = 0;
   setPose('release');
-  throwBall(applyBall(Object.assign({}, o)));
-  AU.whoosh(0.9 + o.power * 0.5); AU.slide(state.shoes); FX.buzz(10 + o.power * 10);
+  /* the ball in his hands, and its trick if focus was spent: what was thrown rides on the release (o.ball, o.trick) */
+  const thrown = applyBall(Object.assign({}, o), heldBall(), heldTrick().id);
+  MATCH.trick = thrown.trick && thrown.trick !== 'house' ? thrown.trick : null; MATCH.trickSaid = false;
+  o.ball = thrown.ball; o.trick = thrown.trick;
+  throwBall(thrown);
+  if (MATCH.trick === 'express') { AU.chime(); UI.say('Stand clear of the closing doors.', 1.6); }
+  if (MATCH.trick === 'bumpers') railsShow(true);
+  AU.whoosh(0.9 + o.power * 0.5); AU.slide(state.shoes); FX.cue('release', o.power, 10 + o.power * 10);
+  /* the armed trick's name goes when the ball does: a quick throw had it, PERFECT and the trick's own word in a pile */
+  const aw = MATCH.armWord; MATCH.armWord = null; if (aw && aw.isConnected) { aw.classList.add('out'); setTimeout(() => aw.remove(), 420); }
   if (o.perfect) { FX.word('PERFECT', { cls: 'mint', hold: 0.8, y: window.innerHeight > 500 ? 30 : 47 });          /* a phone on its side has the pins at about 30%: there the word goes between them and the ball, not over them */ AU.bell(); MATCH.focus = Math.min(1, MATCH.focus + 0.12); UI.focus(MATCH.focus, MATCH.focus >= 1); }
   else if (o.late) UI.say('Late. The slide ran out.', 1.8);
   else if (o.err > 0 && (state.seen.timingTip || 0) < 3) {          /* the first few misses say which way the timing sends it */
@@ -481,17 +576,51 @@ function onRelease(o) {
   if (o.focus) { FX.sparkle(PHYS.ball.position.x, 0.2, 0.2, 10, 0x57E6C9, 0.6); }
 }
 
+/* ---- a trick's moment on the lane: its word once a ball, its sound every time, and a spark where it happened ---- */
+function trickWord(text, deck) {
+  if (MATCH.trickSaid) return; MATCH.trickSaid = true;
+  /* upright, the deck is at about 45%: the word goes over it. On its side the deck is at 30-55%: a trick at the pins
+     (deck) has its word on the lane in front of them, one halfway down the lane above the ball */
+  let y = window.innerHeight > 500 ? 26 : deck ? 63 : 32;
+  const t = $('toast');   /* the line said when it was armed can still be up (the purple one steers early): the word goes under it, not over it */
+  if (t && t.classList.contains('on')) { const r = t.getBoundingClientRect(); if (r.height) y = Math.max(y, (r.bottom + 34) / window.innerHeight * 100); }
+  FX.fadeWords();         /* a bank off the rails comes while PERFECT is still up: the trick's word has the screen */
+  FX.word(text, { cls: 'trick pop', hold: 0.75, y });
+}
+/* the two tricks that happen halfway down the lane show on the ball itself, a pink glow that fades: sparks left on the
+   lane there were flown through by the chase camera half a second later, pink smears over the foot of the screen */
+function ballGlow(hex, sec) {
+  const m = PHYS.ballMesh && PHYS.ballMesh.material; if (!m || !m.emissive) return;
+  if (!MATCH.glow) MATCH.glow = { hex0: m.emissive.getHex(), i0: m.emissiveIntensity };
+  MATCH.glow.t = MATCH.glow.sec = sec; m.emissive.setHex(hex); m.emissiveIntensity = 0.9;
+}
+function glowTick(raw) {
+  const g = MATCH.glow; if (!g) return; const m = PHYS.ballMesh.material;
+  g.t -= raw;
+  if (g.t <= 0) { m.emissive.setHex(g.hex0); m.emissiveIntensity = g.i0; MATCH.glow = null; return; }
+  m.emissiveIntensity = Math.max(g.i0, 0.9 * g.t / g.sec);
+}
+function trickEvent(ev) {
+  const b = PHYS.ball.position;
+  if (ev.k === 'steer') { AU.steer(); ballGlow(0xFF4FA3, 0.9); trickWord('OPINIONS'); }
+  else if (ev.k === 'bank') { AU.boing(); railsFlash(); ballGlow(0xFF4FA3, 0.45); FX.buzz(12); trickWord('BOING'); }
+  else if (ev.k === 'swat') { AU.swat(); FX.sparkle(ev.x, 0.3, ev.z, 12, 0xD9822B, 0.6); FX.buzz(10); trickWord('SWAT!', true); }
+  else if (ev.k === 'carom') { AU.clack(); FX.sparkle(ev.x, 0.2, ev.z, 8, 0x57E6C9, 0.5); trickWord('SIDE POCKET', true); }
+  else if (ev.k === 'firsthit' && MATCH.trick === 'express') { AU.horn(); trickWord('EXPRESS', true); }
+  else if (ev.k === 'firsthit' && MATCH.trick === 'astral') { AU.shimmer(); FX.flash('#57E6C9', 0.3, 420); FX.sparkle(b.x, 0.3, b.z, 18, 0x57E6C9, 0.7); trickWord('ASTRAL', true); }
+}
+
 /* ---- per frame ---- */
 export function matchTick(dt, raw, t) {
   if (!MATCH.on) return;
   MATCH.t += raw; MATCH.poseT += raw;
-  sayTick(raw);
+  sayTick(raw); glowTick(raw);
   BCAM.aimX += (THROW.x0 - BCAM.aimX) * Math.min(1, raw * 11);
   const g = MATCH.game;
   if (MATCH.phase === 'aim' || MATCH.phase === 'draw') {
     throwTick(dt, raw);
     /* the approach starts: the screen clears for the bar (what the alley still has to say waits for the next ball) */
-    if (THROW.phase === 'draw' && MATCH.phase === 'aim') { MATCH.phase = 'draw'; UI.hint(''); UI.hint2(''); sayPause(); setPose('approach'); coach(false); }
+    if (THROW.phase === 'draw' && MATCH.phase === 'aim') { MATCH.phase = 'draw'; UI.hint(''); UI.hint2(''); sayPause(); setPose('approach'); coach(false); bagHide(); }
   }
   if (MATCH.phase === 'roll') {
     physTick(dt); eyesTick(dt);
@@ -511,21 +640,27 @@ export function matchTick(dt, raw, t) {
         if (MATCH.lane.portal) portalFlare(0.5);
       }
       if (ev.k === 'gutter') { FX.buzz(8); rigFace(P.rig, 'sad', 3); if (!MATCH.hitDone) MATCH.wantShot = 'impact'; }
+      trickEvent(ev);
       if (ev.k === 'land') { FX.buzz(6 + ev.drop * 20); FX.shake(0.04 + ev.drop * 0.2); FX.puff(b.x, 0, b.z, 3 + Math.round(ev.drop * 8), 0.3 + ev.drop, 0xC9B08A); }
     }
     /* the shake that follows the impact: how many pins are flying */
-    if (MATCH.shakeAt && PHYS.t >= MATCH.shakeAt) { MATCH.shakeAt = 0; let n = 0; for (const p of PHYS.pins) if (p.group.visible && p.body.velocity.length() > 1.2) n++; FX.shake(0.035 * n); FX.buzz(6 + n * 3); }
-    FX.lines(PHYS.firstHit ? 0 : Math.max(0, Math.min(0.5, (Math.hypot(PHYS.ball.velocity.x, PHYS.ball.velocity.z) - 7) * 0.2)));
+    if (MATCH.shakeAt && PHYS.t >= MATCH.shakeAt) { MATCH.shakeAt = 0; let n = 0; for (const p of PHYS.pins) if (p.group.visible && p.body.velocity.length() > 1.2) n++; FX.shake(0.035 * n); FX.cue('hit', n, 6 + n * 3); }
+    FX.lines(PHYS.firstHit ? 0 : MATCH.trick === 'express' ? 0.8 : Math.max(0, Math.min(0.5, (Math.hypot(PHYS.ball.velocity.x, PHYS.ball.velocity.z) - 7) * 0.2)));
     /* called when what stands has stopped changing and nothing near it moves, not when the last pin in the pit stops
        (the astral realm's pins take their time coming down) */
-    const since = PHYS.firstHit ? PHYS.t - PHYS.firstHit : 0, ast = PHYS.astral;
+    const since = PHYS.firstHit ? PHYS.t - PHYS.firstHit : 0, ast = PHYS.astral || PHYS.float;
     let done = PHYS.t > (ast ? 8 : 6.5) || since > (ast ? 4.6 : 3.0);
     if (!done && PHYS.firstHit && since > (ast ? 1.6 : 0.9)) {
       const d = deckState(), key = d.mask.join('');
       if (key !== MATCH.maskKey) { MATCH.maskKey = key; MATCH.maskT = 0; } else MATCH.maskT += dt;
       done = MATCH.maskT > 0.45 && d.calm && (d.quiet || since > (ast ? 3.2 : 1.9));
     }
-    if (!done && !PHYS.firstHit && b.z > LANE.deckEnd + 0.1) { MATCH.noHitT += dt; done = MATCH.noHitT > 0.35; }
+    if (!done && !PHYS.firstHit && b.z > LANE.deckEnd + 0.1) {
+      MATCH.noHitT += dt;
+      /* the ball touched nothing, but a pin the cat swatted (physics.js swatTick) is on its way down: the deck is read
+         once it has landed, or it was counted standing while it fell and the camera cut to his face over it */
+      done = PHYS.pins.some(p => p.swatted) ? MATCH.noHitT > 0.6 && (deckState().calm || MATCH.noHitT > 2.4) : MATCH.noHitT > 0.35;
+    }
     if (done) settle();
   }
   if (MATCH.phase === 'react') { if (!replayTick(raw)) physTick(dt); theaterTick(dt, raw); skipHintTick(); }
@@ -564,13 +699,25 @@ export function matchTick(dt, raw, t) {
        ball's first metres he stood between it and the ball, his afro the whole foot of the screen and the ball behind
        it. He dithers out over the chase's first quarter second, and is back for the reaction's shots */
     if (BCAM.mode === 'chase') f = Math.min(f, Math.max(0, 1 - BCAM.t / CHASE_FADE));
-    P.fadeU.value = f;
+    /* upright (the line-up's own test, width over height under 0.8), he is not in the line-up shot until the pull: lining
+       up he and the ball in his hands are not drawn, and from the pull he dithers in over JR_IN. Read every frame, so a
+       phone turned on the line-up follows it; a wider screen never had him in the way and is as it was (v0.2.60) */
+    const upright = window.innerWidth / window.innerHeight < 0.8, lining = MATCH.phase === 'aim' && (THROW.phase === 'aim' || THROW.phase === 'line');
+    if (upright && lining) MATCH.jrIn = 0;
+    else if (upright && (MATCH.phase === 'aim' || MATCH.phase === 'draw') && THROW.phase === 'draw') MATCH.jrIn = Math.min(1, MATCH.jrIn + raw / JR_IN);
+    else MATCH.jrIn = 1;
+    P.fadeU.value = f * MATCH.jrIn;
+    P.rig.root.visible = MATCH.jrIn > 0;
+    P.shadow.material.opacity *= MATCH.jrIn;
+    if (MATCH.phase === 'aim' || MATCH.phase === 'draw') { PHYS.ballMesh.visible = MATCH.jrIn > 0; MATCH.jrBall = true; }
+    else if (MATCH.jrBall) { MATCH.jrBall = false; if (MATCH.phase === 'roll') PHYS.ballMesh.visible = true; }
   }
   AU.crowd(MATCH.phase === 'react' && MATCH.outcome && (MATCH.outcome.type === 'strike') ? 1 : 0.1, dt);
 }
 
 /* read the deck, score it, start the reaction */
 function settle() {
+  MATCH.preFocus = null;                                            /* the ball is scored: its meter stands */
   MATCH.phase = 'settle'; FX.lines(0); FX.letterbox(false); TIME.slow = 0;
   const g = MATCH.game, after = readPins(), T = MATCH.trial;
   for (let i = 0; i < 10; i++) PHYS.pins[i].standing = !!after[i];
@@ -579,10 +726,19 @@ function settle() {
   const o = classify(MATCH.before, after, g.ball, PHYS.gutter, PHYS.crossedHead ? PHYS.headX : 0, g, deckStory(), { trial: !!T });
   if (o.type === 'strike' && !T && !g.rolls().some((r) => r === 10)) o.tags.push('firststrike');
   if (THROW.lastRelease && THROW.lastRelease.focus) o.tags.push('focus');
+  if (MATCH.trick) o.tags.push('trick', 'trick:' + MATCH.trick);         /* a ball's trick was spent on it (balls.js) */
+  /* a strike in the pocket with a hook: whoever threw it has found where one starts, and Mo's tip from the bench (a full
+     hook from 7, half from 12) goes unsaid; queued behind other lines, it used to come after four of them in a row. A
+     Brooklyn still gets it */
+  if (o.type === 'strike' && !o.tags.includes('brooklyn') && !T && !state.seen.moHook && Math.abs((THROW.lastRelease && THROW.lastRelease.flick) || 0) > 0.1) { state.seen.moHook = 1; if (MATCH.sayQ) MATCH.sayQ = MATCH.sayQ.filter(l => l[4] !== 'moHook'); }
   MATCH.outcome = o;
   const frameNo = g.frameIdx + 1, ballNo = g.ball + 1, fi = g.frameIdx;
   g.roll(o.down, after);
   MATCH.frameDone = g.over || g.frameIdx !== fi;
+  /* the frame's cartoon is about the frame (cartoons/player.js dealCartoon): a ball that leaves pins for this bowler's
+     next ball deals nothing, and is kept (in memory only) for the ball that ends the frame */
+  const deal = { leave: !g.over && !g.freshRack(), first: MATCH.first || null };
+  MATCH.first = deal.leave && MATCH.before.every(Boolean) ? o : null;
   /* the meter, and the totals (bowler 1's: the phone's owner) */
   const mine = owner();
   if (o.type === 'strike') { MATCH.focus = Math.min(1, MATCH.focus + 0.34); if (mine) { state.strikes++; if (o.tags.includes('brooklyn')) state.brooklyns++; } }
@@ -602,7 +758,7 @@ function settle() {
      on his chest instead of over his face (index.html, #stage.facecam .word): decided here, once a reaction, so a cut
      mid-word (a strike's deck shot to its hero shot) does not move the word */
   facecam(o.type === 'strike' || o.type === 'spare' || o.type === 'gutter' || o.type === 'miss');
-  if (o.type === 'strike') { bcamSet(PHYS.astral ? 'float' : 'deck', { side: BCAM.side }); setTimeout(() => { if (MATCH.phase === 'react') bcamSet('hero'); }, PHYS.astral ? 1100 : 650); }
+  if (o.type === 'strike') { const fl = PHYS.astral || PHYS.float; bcamSet(fl ? 'float' : 'deck', { side: BCAM.side }); later(() => { if (MATCH.phase === 'react') bcamSet('hero'); }, fl ? 1100 : 650); }
   else if (o.type === 'spare') bcamSet('hero');
   else if (o.type === 'gutter' || o.type === 'miss') bcamSet('face');
   else bcamSet('pins');
@@ -611,10 +767,11 @@ function settle() {
   /* Dez, once a game, when the strike line you keep hooking has dried enough to move the ball (oil.js dryLine); not to
      a straight ball, whose line the oil does not move */
   const worn = trackWear(MATCH.lane.i, THROW.strikeBoard + 2), flick = THROW.lastRelease ? THROW.lastRelease.flick : 0;
-  if (!MATCH.dezSaid && !T && ballNo === 1 && g.frameIdx >= 4 && dryLine(worn, flick)) { MATCH.dezSaid = true; setTimeout(() => UI.say(pick(LINES.dry), 3.4), 2700); }
-  setTimeout(() => UI.say(o.line, 2.6), 500);
+  const dez = !MATCH.dezSaid && !T && ballNo === 1 && g.frameIdx >= 4 ? matchDezLine(worn, flick) : null;
+  if (dez) { MATCH.dezSaid = true; later(() => UI.say(dez, 3.4), 2700); }
+  later(() => UI.say(o.line, 2.6), 500);
   MATCH.skipHint = !state.seen.skipped && (state.seen.skipHint || 0) < 3 ? 'want' : false;
-  MATCH.toon = T ? null : dealCartoon(o, g);                     /* a lane cartoon after the reaction (none in a trial) */
+  MATCH.toon = T ? null : dealCartoon(o, g, deal);                     /* a lane cartoon after the reaction (none in a trial) */
   if (isTrip(MATCH.toon)) returnHold(true);                      /* the ball's trip home: the set is going to follow it under the lanes, so it stays down there */
   theaterPlay(o, { pose: setPose, portal: MATCH.lane.portal, replay: startReplay, signFlash: (k) => { MATCH.sign = k; }, variant: (MATCH.log.length + g.frameIdx) & 1 }, () => {
     replayStop(); facecam(false); MATCH.phase = 'sweep'; MATCH.t = 0; MATCH.swept = false; if (MATCH.skipHint === 'shown') UI.hint2(''); MATCH.skipHint = false; stopBall();
@@ -685,7 +842,7 @@ function passTurn() {
   MATCH.frameDone = false; usePlayer(nx); saveMatch(); hudUpdate();
   MATCH.phase = 'pass';
   const g = MATCH.game;
-  $('passKick').textContent = (g.frameIdx === 9 ? 'Tenth frame' : 'Frame ' + (g.frameIdx + 1)) + ' · pass the phone';
+  $('passKick').textContent = (g.frameIdx === 9 ? 'Tenth frame' : 'Frame ' + (g.frameIdx + 1)) + ' · ' + INPUT.passWord();
   $('passTitle').textContent = 'Bowler ' + (nx + 1) + ', you\'re up';
   $('passStand').innerHTML = standings(nx);
   sheet('pass', true); AU.bell();
@@ -710,8 +867,12 @@ function recordGame() {
   state.games++; MATCH.best = sc > state.best; if (MATCH.best) { state.best = sc; state.bestTotals = mine.totals(); }
   state.match = null;
   MATCH.rec = MATCH.mode === 'daily' && !multi ? dailyRecord(mine, MATCH.day) : null;
+  if (MATCH.mode === 'daily') state.dailyPlayed = 1;              /* a game finished on today's lane, alone or with friends: the Bodega Cat's (balls.js) */
   saveNow();
 }
+/* a test hook: the game ends where it stands, with its end card (main.js __BK.endNow) */
+export function matchEndNow() { if (!MATCH.on) return false; gameOver(); return true; }
+export function matchPassNow() { if (!MATCH.on || MATCH.players.length < 2) return false; passTurn(); return true; }      /* a test hook: the pass card now */
 function gameOver() {
   storePlayer(); recordGame();
   /* a finished game is worth keeping: ask once for storage the browser will not clear on its own */
@@ -771,7 +932,7 @@ function endSheet(o) {
   const strip = $('endStrip'); strip.hidden = !o.strip; $('endCopy').hidden = !o.strip;
   if (o.strip) { strip.value = o.strip; strip.rows = o.strip.split('\n').length; $('endCopy').textContent = 'Copy the card'; }
 }
-export function matchAgain() { sheet('ending', false); if (MATCH.on) matchStart(MATCH.lane.i, false); }
+export function matchAgain() { sheet('ending', false); if (MATCH.on) { MATCH.keepBalls = MATCH.players.map(p => p.ball); matchStart(MATCH.lane.i, false); } }     /* each bowler keeps their ball */
 export function matchLeave() { sheet('ending', false); matchQuit(true); }
 
 /* ---- lane five: a realm's trial ----
@@ -808,7 +969,7 @@ function trialEnd() {
     bcamSet('museum');
     laneMonitor(4, ['LANE 5 · THE MUSEUM', state.realms >= 4 ? 'WHOLE' : state.realms + ' OF 4'], true);
   } else { AU.shrug(); rigFace(P.rig, 'sad', 2); }
-  setTimeout(() => { if (MATCH.on && MATCH.phase === 'over' && MATCH.trial === T) trialSheet(T); }, T.won ? 2100 : 350);
+  later(() => { if (MATCH.on && MATCH.phase === 'over' && MATCH.trial === T) trialSheet(T); }, T.won ? 2100 : 350);
 }
 function trialSheet(T) {
   const R = REALMS[T.realm], L = TRIALS[T.id], whole = state.realms >= 4;
@@ -858,7 +1019,7 @@ function chalCheck(o, firstBall, g, end) {
   if (!hit) { chalShow(); return; }
   c.done = true; state.chalDone = (state.chalDone || 0) + 1; state.tickets = (state.tickets || 0) + 1; save();
   const t = state.tickets, line = t === 3 ? 'Challenge done. Three tickets: the boardwalk ball is on the rack by the counter.' : 'Challenge done: ' + c.text.toLowerCase() + '. Pearl puts a ticket on the counter (' + Math.min(3, t) + ' of 3).';
-  setTimeout(() => { if (!MATCH.on || MATCH.chal !== c) { UI.say(line, 3.4); return; } FX.word('CHALLENGE!', { cls: 'mint', y: window.innerHeight > 500 ? 24 : null, hold: 1.4, sub: c.text }); AU.coin(); chalShow(true); UI.say(line, 3.4); }, end ? 200 : 1900);
+  later(() => { if (!MATCH.on || MATCH.chal !== c) { UI.say(line, 3.4); return; } FX.word('CHALLENGE!', { cls: 'mint', y: window.innerHeight > 500 ? 24 : null, hold: 1.4, sub: c.text }); AU.coin(); chalShow(true); UI.say(line, 3.4); }, end ? 200 : 1900);
 }
 
 /* ---- the bowler's body on the approach ----
@@ -891,7 +1052,7 @@ function bowlerTick(dt, raw, t) {
     const k = THROW.k, run = Math.min(1, k / 0.64);
     P.z = MATCH.startZ + run * (SLIDE_Z - MATCH.startZ);                    /* from the top of the approach to a step behind the line */
     const sp = run < 1 ? 2.2 + THROW.power * 1.5 : 0;
-    if (run < 1) { const s = rigWalk(r, raw * 1.6, sp, 4.6), side = s > 0 ? 1 : -1; if (side !== MATCH.stepSide && run > 0.04) { MATCH.stepSide = side; AU.step(3.2, 'wood'); } }
+    if (run < 1) { const s = rigWalk(r, raw * 1.6, sp, 4.6), side = s > 0 ? 1 : -1; if (side !== MATCH.stepSide && run > 0.04) { MATCH.stepSide = side; AU.step(3.2, 'wood'); FX.padCue('step'); } }
     else rigNeutral(r);
     /* the last steps sink into the slide: a lunge on the left leg, the right one trailing off the floor (a leg's x is
        forward when negative; these had the two the other way round, which the box hid and JR's knees do not) */

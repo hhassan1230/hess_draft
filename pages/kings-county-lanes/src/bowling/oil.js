@@ -7,6 +7,8 @@
    left brings it back), half a hook and a straight ball hardly at all. Fresh oil for every new game.
    The ball model in physics.js asks muAt(); nothing here is random, so the same throw on the same oil does the same
    thing. */
+import { fpStart, fpAdd } from './exact.js';
+
 export const MU_OIL = 0.045, MU_DRY = 0.21;
 const COLS = 39, ROWS = 32, CELL = 0.6, LANE_W = 1.0668, BW = LANE_W / COLS;
 
@@ -43,16 +45,23 @@ export function oilLane(lane, pattern) {
 }
 export function laneOil(lane) { return OIL.lanes[lane] || oilLane(lane, 'house'); }
 
-/* friction under the ball: x across the lane from its centre (+ is the bowler's left), z down the lane */
-export function muAt(lane, x, z) {
+/* the oil under the ball, 0 (dry) to 1: x across the lane from its centre (+ is the bowler's left), z down the lane */
+export function oilAt(lane, x, z) {
   const L = laneOil(lane), g = L.grid;
   const fc = (x + LANE_W / 2) / BW - 0.5, fr = z / CELL - 0.5;            /* column 0 is board 1, at -x */
   const c0 = Math.max(0, Math.min(COLS - 1, Math.floor(fc))), c1 = Math.min(COLS - 1, c0 + 1), tc = Math.max(0, Math.min(1, fc - c0));
   const r0 = Math.max(0, Math.min(ROWS - 1, Math.floor(fr))), r1 = Math.min(ROWS - 1, r0 + 1), tr = Math.max(0, Math.min(1, fr - r0));
   const a = g[r0 * COLS + c0] * (1 - tc) + g[r0 * COLS + c1] * tc, b = g[r1 * COLS + c0] * (1 - tc) + g[r1 * COLS + c1] * tc;
-  const oil = Math.max(0, Math.min(1, a * (1 - tr) + b * tr));
-  return MU_DRY + (MU_OIL - MU_DRY) * oil;
+  return Math.max(0, Math.min(1, a * (1 - tr) + b * tr));
 }
+/* friction under the ball (the House 15's, and every ball's before v0.2.57) */
+export function muAt(lane, x, z) { return MU_DRY + (MU_OIL - MU_DRY) * oilAt(lane, x, z); }
+/* friction under a ball with a cover of its own (balls.js): its grip on the oil and on the dry boards, as multiples of the
+   house's. More grip on the oil reads early and arcs; less on the oil and more on the dry skids long and snaps late.
+   rides (v0.2.60, the Boardwalk 13): a board holding at least that share of its oil counts as fully oiled to this
+   ball, so a worn track, and the thin oil outside, are still oil to it, and it lets go where the pattern ends, later
+   and all at once. A cover without rides is the arithmetic before it, bit for bit */
+export function coverMu(cover, oil) { const d = MU_DRY * cover.dry, o = cover.rides ? Math.min(1, oil / cover.rides) : oil; return d + (MU_OIL * cover.oil - d) * o; }
 
 /* the ball's track, sampled as it rolls (physics.js pushes [x, z]) */
 export function trackStart() { OIL.path.length = 0; }
@@ -93,6 +102,8 @@ export function trackWear(lane, board) {
   for (let r = 4; r < 18; r++) for (let dc = -1; dc <= 1; dc++) { const cc = c + dc; if (cc < 0 || cc >= COLS) continue; a += L.grid[r * COLS + cc]; b += fresh[r * COLS + cc]; }
   return b > 0 ? Math.max(0, 1 - a / b) : 0;
 }
+/* the lane's oil to the last bit, cell by cell (the probe's print; friends by link checks a game's oil with it) */
+export function oilPrint(lane) { const g = laneOil(lane).grid; let h = fpStart(); for (let i = 0; i < g.length; i++) h = fpAdd(h, g[i]); return h >>> 0; }
 /* the save: one byte a cell */
 export function oilPack(lane) {
   const L = OIL.lanes[lane]; if (!L) return null;

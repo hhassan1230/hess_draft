@@ -17,7 +17,8 @@
    within a thumb's width. Keys and pads move a focus between the buttons by where they are on the screen.
    The flights are splines (centripetal Catmull-Rom through a few waypoints, the look on its own spline), eased in and
    out on the game's own clock: no tween library, and a tap mid-flight hurries it. Reduce motion cuts instead.
-   Everything stays in the world: the PSX snap, the toon ramp, the ink and the night are the game's own. */
+   Everything stays in the world: the PSX snap, the toon ramp, the ink and the night are the game's own. Only the
+   words on the faces get more of the screen's pixels than the picture has, while the menu is up (render.js CRISP). */
 import * as THREE from 'three';
 import { cam, canvas, scene } from '../core/render.js';
 import { state, save, BUILD, startOver } from '../core/state.js';
@@ -30,7 +31,7 @@ import { P, placePlayer, playerShadow } from '../world/player.js';
 import { rigIdle, rigWalk, rigFace, rigHold } from '../world/rig.js';
 import { jrSync } from '../world/jr.js';
 import { REALMS, TRIALS, pick } from '../world/lore.js';
-import { BALLS, unlocked, current as curBall, choose as chooseBall, dressBall } from '../bowling/balls.js';
+import { BALLS, unlocked, current as curBall, choose as chooseBall, dressBall, earnLine, earnStamp } from '../bowling/balls.js';
 import { dailyDone, dailyNum, dailyLabel } from '../bowling/daily.js';
 import { Game } from '../bowling/scoring.js';
 import { stanceX, DEFAULT_BOARD } from '../bowling/throw.js';
@@ -112,7 +113,7 @@ const POSE = {
   },
 
   /* the cubbies and the sign over them upright; on its side the cubbies alone, so the tags are as big as they can be */
-  shop() { const x = SHOP_AT.x - 0.2; return fit([V(x, 1.7, SHOP_AT.z), V(x, 1.55, SHOP_AT.z)], 1.32, [2.12, 1.6], V(-1, -0.03, 0.05), { fov: [56, 46], fill: [0.9, 0.96] }); },
+  shop() { const x = SHOP_AT.x - 0.2; return fit([V(x, 1.92, SHOP_AT.z), V(x, 1.73, SHOP_AT.z)], 1.32, [2.44, 1.87], V(-1, -0.03, 0.05), { fov: [56, 46], fill: [0.9, 0.96] }); },      /* four rows of cubbies since v0.2.57: upright the sign over them too; on its side the four rows fill the height, the sign out of the frame whole (not sliced along its foot) */
   options() { const f = faceOf(PROPS.clip.mesh); return fit(f.c, 0.42, 0.6, f.n.clone().add(V(0, 0, 0.06)), { fov: [52, 44], fill: [0.86, 0.88], shift: [[0, 0.03], [0, 0]] }); },
 };
 /* the line-up shot on a lane, the one the match will use (cameras.js) */
@@ -248,10 +249,10 @@ function act(id) {
   if (at === 'shop') {
     if (id === 'back') { go('street'); return; }
     const b = BALLS.find(x => 'ball:' + x.id === id); if (!b) return;
-    if (!unlocked(b)) { AU.blip(220, 0.12, 'square', 0.05, 0.8); FX.buzz(12); UI.say(b.earn === 'tickets' ? 'Three challenge tickets for this one. You have ' + Math.min(3, state.tickets || 0) + '. Each game has a challenge; Pearl pays in tickets.' : 'Put the four realms on lane five back in their frames and the Curator leaves it on the rack.', 3.8); shake(id); return; }
+    if (!unlocked(b)) { AU.blip(220, 0.12, 'square', 0.05, 0.8); FX.buzz(12); UI.say(b.name + ': ' + earnLine(b), 3.8); shake(id); return; }
     if (curBall().id === b.id) { UI.say(b.name + '. Already in your hands.', 2); AU.pop(); return; }
     chooseBall(b.id); if (PROPS.ball) dressBall(PROPS.ball, b); MENU.hooks.ball && MENU.hooks.ball(b);
-    AU.coin(); FX.buzz(10); UI.say(b.name + '. ' + b.body, 3.6); hop(id); refresh(); return;
+    AU.coin(); FX.buzz(10); UI.say(b.name + '. ' + b.feel + ' Focus throw: ' + b.trick.name + ', ' + b.trick.does + '.', 4.2); hop(id); refresh(); return;
   }
   if (at === 'options') {
     if (id === 'back') { go('street'); return; }
@@ -294,16 +295,15 @@ function museumData() {
     act: whole ? 'mural' : 'trial', label: whole ? '▶ A GAME UNDER THE MURAL' : '▶ BOWL THE TRIAL',
   };
 }
-const SHORT = { house: 'HOUSE 15', purple: 'PURPLE ONE', teal: 'TEAL 11', boardwalk: 'BOARDWALK 13', multiverse: 'MULTIVERSE' };
 function tagStatus(b) {
-  if (!unlocked(b)) return b.earn === 'tickets' ? { text: '3 TICKETS · YOU HAVE ' + Math.min(3, state.tickets || 0), kind: 'lock' } : { text: '4 REALMS BACK · ' + Math.min(4, state.realms || 0) + ' OF 4', kind: 'lock' };
+  if (!unlocked(b)) return { text: earnStamp(b), kind: 'lock' };
   if (curBall().id === b.id) return { text: 'IN YOUR HANDS', kind: 'own' };
   return { text: (b.earn ? 'EARNED' : 'FREE') + ' · TAKE IT', kind: 'take' };
 }
 const TABS = [{ id: 'audio', label: 'SOUND' }, { id: 'controls', label: 'CONTROLS' }, { id: 'picture', label: 'VIDEO' }, { id: 'you', label: 'STATS' }];
 const TAB_TITLE = { audio: 'SOUND', controls: 'CONTROLS', picture: 'VIDEO', you: 'YOUR TOTALS' };
 /* the clipboard is small: Pearl writes the long ones short */
-const CLIP_LABEL = { 'Camera in the alley': 'Camera', 'Bowlers (pass the phone)': 'Bowlers', 'Left-handed layout': 'Left-handed', 'Performance readout': 'FPS readout', 'Strikes \u00b7 Brooklyns \u00b7 Gutters': 'X \u00b7 Bklyn \u00b7 Gutter', 'Realms restored on lane five': 'Realms back', 'Daily lane \u00b7 last card': 'Daily card', 'Time in the alley': 'Time here' };
+const CLIP_LABEL = { 'Camera in the alley': 'Camera', 'Bowlers (pass the phone)': 'Bowlers', 'Bowlers (pass the controller)': 'Bowlers', 'Controller test': 'Pad test', 'Left-handed layout': 'Left-handed', 'Performance readout': 'FPS readout', 'Strikes \u00b7 Brooklyns \u00b7 Gutters': 'X \u00b7 Bklyn \u00b7 Gutter', 'Realms restored on lane five': 'Realms back', 'Daily lane \u00b7 last card': 'Daily card', 'Time in the alley': 'Time here' };
 function clipRows() { return settingsRows(MENU.hooks.opts()).filter(r => !r.head && r.tab === MENU.tab); }
 
 /* draw what changed (one station's surfaces, or all of them), and the list a screen reader reads */
@@ -338,12 +338,13 @@ function refresh(only) {
     for (const c of PROPS.shop.cells) {
       const T = c.tag; T.st.focus = at === 'shop' && foc === T.st.id; T.st.press = press === T.st.id;
       if (c.ball) {
-        const b = c.ball, s = tagStatus(b); T.st.name = SHORT[b.id] || b.name.toUpperCase(); T.st.stats = b.stats; T.st.status = s; T.st.seed = b.id.length * 7;
+        const b = c.ball, s = tagStatus(b); T.st.name = b.short || b.name.toUpperCase(); T.st.stats = b.stats; T.st.status = s; T.st.seed = b.id.length * 7;
         c.mesh.material.color.setHex(unlocked(b) ? 0xffffff : 0x3a3a3a);
         L[T.st.id] = b.name + ': ' + s.text.toLowerCase();
       } else T.st.note = 'YOUR TICKETS: ' + (state.tickets || 0);
       T.redraw();
     }
+    if (all && PROPS.shop.sign) PROPS.shop.sign.redraw();          /* its sign is lettered once, as the tags are not: again when the faces arrive */
     shopLamp(curBall().id);
     if (MENU.stubs !== (state.tickets || 0)) { MENU.stubs = state.tickets || 0; shopStubs(MENU.stubs); }
   }
@@ -546,11 +547,11 @@ function doorTick(raw) {
 function shopTick(raw) {
   for (const c of PROPS.shop.cells) {
     if (!c.mesh) continue;
-    const a = ANIM['ball:' + c.ball.id], base = c.fl + 0.2 + 0.118;
+    const a = ANIM['ball:' + c.ball.id], base = c.mesh.userData.restY;
     c.mesh.rotation.y += raw * (c.ball.id === curBall().id ? 0.9 : 0.15);
     if (!a) { c.mesh.position.y = base; c.mesh.position.x = c.x; continue; }
     a.t += raw;
-    if (a.k === 'hop') { const k = Math.min(1, a.t / 0.55); c.mesh.position.y = base + Math.sin(k * Math.PI) * 0.12; if (k >= 1) delete ANIM['ball:' + c.ball.id]; }
+    if (a.k === 'hop') { const k = Math.min(1, a.t / 0.55); c.mesh.position.y = base + Math.sin(k * Math.PI) * 0.07; if (k >= 1) delete ANIM['ball:' + c.ball.id]; }      /* a smaller hop since v0.2.57: the shelf over it is closer */
     else { const k = Math.min(1, a.t / 0.4); c.mesh.position.x = c.x + Math.sin(k * 40) * 0.012 * (1 - k); if (k >= 1) delete ANIM['ball:' + c.ball.id]; }
   }
 }

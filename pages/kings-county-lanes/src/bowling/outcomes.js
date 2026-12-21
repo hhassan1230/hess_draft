@@ -30,7 +30,7 @@ const LEFT_SIDE = [0, 1, 3, 4, 6, 7], RIGHT_SIDE = [0, 2, 4, 5, 8, 9];
 /* ball: 0 first, 1 second (or the tenth frame's extra balls); game for the streak; headX where the ball crossed the
    headpin; story (optional) what the deck saw: the last pin to go over, when, and what hit it; more (optional)
    { trial: a ball of lane five's trials } */
-export function classify(before, after, ballIdx, gutter, headX, game, story, more) {
+function read(before, after, ballIdx, gutter, headX, game, story, more) {
   const bCount = before.filter(x => x).length, aCount = after.filter(x => x).length, down = bCount - aCount;
   const fresh = bCount === 10, o = { down, type: 'open', tags: [], word: '', sub: '', cls: '', line: '' };
   const left = aCount;
@@ -82,3 +82,11 @@ export function classify(before, after, ballIdx, gutter, headX, game, story, mor
   o.left = after.map((v, i) => v ? i + 1 : 0).filter(Boolean); o.fell = after.map((v, i) => v ? 0 : i + 1).filter(Boolean);
   return o;
 }
+/* the word's small line, and the line the alley says under it half a second later: when the line already says what
+   the small line says (RINGING 10. "it wobbled. it stayed." over "It wobbled. It thought about it. It stayed."; NINE.,
+   a Brooklyn, a turkey), it was said twice at once, so the small line stands down. Three in four of its words in the
+   line, the little ones aside */
+const LITTLE = new Set(['the', 'a', 'an', 'of', 'it', 'is', 'in', 'for', 'and', 'to', 'on', 'at', 'by']);
+const words = (s) => String(s || '').toLowerCase().split(/[^a-z0-9]+/).filter((w) => w && !LITTLE.has(w));
+export function echoes(sub, line) { const a = words(sub), b = new Set(words(line)); return a.length > 0 && a.filter((w) => b.has(w)).length >= 0.75 * a.length; }
+export function classify(...args) { const o = read(...args); if (echoes(o.sub, o.line)) o.sub = ''; return o; }
