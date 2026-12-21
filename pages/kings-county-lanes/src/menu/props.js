@@ -14,7 +14,7 @@
    own mesh; the rest goes into the merged static draw. */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { box, cyl, mat, toonMat, PAL, UNIT, inkChild, decal } from '../core/render.js';
+import { box, cyl, mat, toonMat, PAL, UNIT, inkChild, decal, crispFace } from '../core/render.js';
 import { SILL } from '../world/floorplan.js';
 import { solid } from '../world/collide.js';
 import { surface, drawDoor, drawSide, drawSideBack, drawReader, drawCRT, drawStrip, drawTag, drawShopSign, drawClip } from './faces.js';
@@ -33,6 +33,7 @@ function face(parent, S, w, h, opts) {
     : toonMat({ map: S.tex, color: 0xffffff, emissive: 0xffffff, emissiveMap: S.tex, emissiveIntensity: opts.e != null ? opts.e : 0.5 }));
   if (opts.side) m.material.side = opts.side;
   decal(m.material);                 /* a face is a sheet on something (a board, a door, a console): millimetres off it, and the snap had the two trading places */
+  crispFace(m);                      /* its words at the screen's pixels while the menu is up (render.js CRISP) */
   m.userData.surf = S; S.meshes.push(m); parent.add(m);
   return m;
 }
@@ -140,29 +141,33 @@ export function buildConsole(I, S) {
 
 /* ---- the pro shop (from hub.js): cubbies against the left wall, facing into the room ---- */
 export const SHOP_AT = { x: 12.27, z: -3.5 };
-const CELLS = [[0, 0, 'house'], [0, 1, 'purple'], [1, 0, 'teal'], [1, 1, 'boardwalk'], [2, 0, 'multiverse'], [2, 1, 'back']];
+/* four rows of two since v0.2.57 (seven balls and the way back), 0.47 m apart: row 0 is the top. The tag hangs in
+   front of the cubby's foot and the ball stands over it, its top 4 mm under the shelf above: at 0.42 apart the tags
+   hid a third of every ball */
+const CELLS = [[0, 0, 'house'], [0, 1, 'purple'], [1, 0, 'teal'], [1, 1, 'cat'], [2, 0, 'boardwalk'], [2, 1, 'subway'], [3, 0, 'multiverse'], [3, 1, 'back']];
+const ROWS = 4, PITCH = 0.47, BASE = 0.78, STAND = 0.17;
 export function buildShop(I, S) {
   const C = PAL, G = new THREE.Group(); G.position.set(SHOP_AT.x, 0, SHOP_AT.z); G.rotation.y = -Math.PI / 2; I.add(G);
   /* the carcass (static: built under S at the same place, so it merges) */
   const H = new THREE.Group(); H.position.copy(G.position); H.rotation.copy(G.rotation); S.add(H);
   box(H, 0, 0, 0, 1.26, 0.78, 0.46, C.counter); box(H, 0, 0.76, 0.01, 1.3, 0.04, 0.5, C.ink2, { ink: false });
-  box(H, 0, 0.78, -0.21, 1.24, 1.6, 0.04, C.pine, { ink: false });
-  for (const x of [-0.6, 0, 0.6]) box(H, x, 0.78, 0, 0.04, 1.6, 0.44, C.pine, { ink: false });
-  for (const y of [1.3, 1.82, 2.34]) box(H, 0, y, 0, 1.24, 0.04, 0.44, C.pine, { ink: false });
+  box(H, 0, BASE, -0.21, 1.24, ROWS * PITCH, 0.04, C.pine, { ink: false });
+  for (const x of [-0.6, 0, 0.6]) box(H, x, BASE, 0, 0.04, ROWS * PITCH, 0.44, C.pine, { ink: false });
+  for (let k = 1; k <= ROWS; k++) box(H, 0, BASE + k * PITCH - 0.02, 0, 1.24, 0.04, 0.44, C.pine, { ink: false });
   const signS = surface(256, 64, drawShopSign, {});
-  const sg = face(G, signS, 1.3, 0.32, { e: 0.6 }); sg.position.set(0, 2.58, 0.12); signS.redraw();
+  const sg = face(G, signS, 1.3, 0.32, { e: 0.6 }); sg.position.set(0, BASE + ROWS * PITCH + 0.24, 0.12); signS.redraw();
   const cells = [];
   for (const [r, c, id] of CELLS) {
-    const x = c ? 0.3 : -0.3, fl = 1.82 - 0.52 * r + 0.02;
+    const x = c ? 0.3 : -0.3, fl = BASE + 0.02 + PITCH * (ROWS - 1 - r);
     const tag = surface(220, 88, drawTag, { id: id === 'back' ? 'back' : 'ball:' + id, back: id === 'back' });
-    const tm = face(G, tag, 0.52, 0.208, { e: 0.35 }); tm.position.set(x, fl + 0.1, 0.17); tm.rotation.x = -0.22;
-    box(H, x, fl + 0.47, 0.19, 0.44, 0.025, 0.03, C.cap, { ink: false });          /* the lamp strip over the cubby (the lit one is PROPS.shop.lamp) */
+    const tm = face(G, tag, 0.48, 0.192, { e: 0.35 }); tm.position.set(x, fl + 0.08, 0.17); tm.rotation.x = -0.22;
+    box(H, x, fl + PITCH - 0.06, 0.19, 0.44, 0.025, 0.03, C.cap, { ink: false });          /* the lamp strip over the cubby, under the shelf above (the lit one is PROPS.shop.lamp) */
     const cell = { id, tag, tagMesh: tm, x, fl, ball: null, mesh: null };
     if (id !== 'back') {
       const b = BALLS.find(bb => bb.id === id); cell.ball = b;
-      cyl(H, x, fl, -0.06, 0.06, 0.2, C.ink2, { ink: false });
+      cyl(H, x, fl, -0.06, 0.06, STAND, C.ink2, { ink: false });
       const bm = new THREE.Mesh(new THREE.SphereGeometry(0.118, 12, 9), toonMat({ map: ballTex(b), color: 0xffffff, emissive: 0x000000 }));
-      bm.position.set(x, fl + 0.2 + 0.118, -0.06); bm.rotation.y = 0.9; G.add(bm); inkChild(bm, 1.07);
+      bm.position.set(x, fl + STAND + 0.118, -0.06); bm.rotation.y = 0.9; bm.userData.restY = fl + STAND + 0.118; G.add(bm); inkChild(bm, 1.07);
       bm.userData.hit = 'ball:' + id; cell.mesh = bm;
     } else {
       /* the ticket jar: a glass jar, as many stubs in it as you have tickets */
@@ -172,14 +177,14 @@ export function buildShop(I, S) {
     }
     tag.redraw(); cells.push(cell);
   }
-  solid(SHOP_AT.x, 0, SHOP_AT.z, 0.46, 2.4, 1.3, 'wood');
+  solid(SHOP_AT.x, 0, SHOP_AT.z, 0.46, BASE + ROWS * PITCH + 0.45, 1.3, 'wood');
   const lamp = new THREE.Mesh(UNIT.box, toonMat({ color: C.honey, emissive: C.honey, emissiveIntensity: 1.3 })); lamp.scale.set(0.445, 0.03, 0.035); lamp.visible = false; G.add(lamp);
   PROPS.shop = { group: G, cells, sign: signS, lamp };
 }
 /* the lamp over the ball in your hands */
 export function shopLamp(id) {
   const S = PROPS.shop; if (!S) return; const c = S.cells.find(cc => cc.ball && cc.ball.id === id);
-  S.lamp.visible = !!c; if (c) S.lamp.position.set(c.x, c.fl + 0.47, 0.19);
+  S.lamp.visible = !!c; if (c) S.lamp.position.set(c.x, c.fl + PITCH - 0.06, 0.19);
 }
 /* the jar shows the tickets you have (up to a jarful), as one mesh */
 export function shopStubs(n) {

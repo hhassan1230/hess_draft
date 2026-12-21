@@ -14,6 +14,7 @@ import { TIME, FX } from '../core/fx.js';
 import { AU } from '../core/audio.js';
 import { $ } from '../core/ui.js';
 import { LANE } from '../world/hub.js';
+import { bagIsOpen } from './bag.js';
 
 /* the lane in boards: 39 of them, counted from the right edge (a right hand's way); the arrows are fifteen feet out */
 export const BOARDS = 39, BW = LANE.w / BOARDS, ARROW_Z = 4.57;
@@ -142,7 +143,7 @@ export function throwInit() {
   /* an arrow key moves the line on the press itself (a tap can be shorter than a frame); held, throwTick runs it. Only
      the arrows: A and D are the hook, and one held ready before Space used to walk the line away (as the game teaches) */
   INPUT.onKey = (k) => {
-    if (THROW.phase !== 'aim') return;
+    if (THROW.phase !== 'aim' || bagIsOpen()) return;
     const d = k === 'arrowright' ? 1 : k === 'arrowleft' ? -1 : 0; if (!d) return;
     THROW.rep.dir = d; THROW.rep.t = 0; setBoard(THROW.board - d);
   };
@@ -291,6 +292,7 @@ export function throwTick(dt, raw) {
     /* keys and pads move the line a board a press, faster when held */
     let ax = 0; if (IN.keys['arrowleft']) ax -= 1; if (IN.keys['arrowright']) ax += 1;
     if (!ax && Math.abs(PADS.mx) > 0.45) ax = Math.sign(PADS.mx);
+    if (bagIsOpen()) ax = 0;                                  /* the rack is open over the lane: the line stays where it is */
     const r = THROW.rep;
     if (ax !== r.dir) { r.dir = ax; r.t = 0; if (ax) setBoard(THROW.board - ax); }
     else if (ax) { r.t += raw; if (r.t > 0.32) { r.t -= 0.085; setBoard(THROW.board - ax); } }
@@ -303,12 +305,12 @@ export function throwTick(dt, raw) {
        frames gave a slow phone (or a busy one) 0.4 to 0.6 power for a hold that the bar called full */
     const now = performance.now(), real = Math.max(0, Math.min(0.25, (now - (THROW.tTick || now)) / 1000)); THROW.tTick = now;
     THROW.keyT = (now - THROW.t0) / 1000; THROW.power = Math.min(1, THROW.keyT / 1.05);
-    let sp = 0; if (IN.keys['d']) sp += 1; if (IN.keys['a']) sp -= 1; if (!sp && PADS.triggers) sp = (PADS.triggers[1] || 0) - (PADS.triggers[0] || 0); THROW.spin += (sp - THROW.spin) * (1 - Math.exp(-6 * real));
+    let sp = 0; if (IN.keys['d']) sp += 1; if (IN.keys['a']) sp -= 1; if (!sp && PADS.triggers) { sp = (PADS.triggers[1] || 0) - (PADS.triggers[0] || 0); if (Math.abs(sp) > 0.2 && FX.haptics && INPUT.mode === 'pad') PADS.trigger(sp); } THROW.spin += (sp - THROW.spin) * (1 - Math.exp(-6 * real));
   }
   AU.windSet(THROW.power, THROW.k);
   /* the call: HOLD until the green, NOW! in it (a click and a buzz as it opens), LATE after */
   const [g0, g1] = THROW.sweet, lead = LEAD / THROW.T_RUN * (THROW.focus ? 0.55 : 1), call = THROW.k < g0 - lead ? 'hold' : THROW.k <= g1 ? 'now' : 'late';
-  if (call !== THROW.call) { swingCall(call); if (call === 'now') { AU.blip(1250, 0.07, 'triangle', 0.07, 1.1); FX.buzz(14); } }
+  if (call !== THROW.call) { swingCall(call); if (call === 'now') { AU.blip(1250, 0.07, 'triangle', 0.07, 1.1); FX.cue('green', 0, 14); } }
   if (THROW.k >= 1.06) release(true);                 /* the slide ran out: a late, soft one */
   $('swingPow').style.width = Math.round(THROW.power * 100) + '%';
   $('swingTick').style.left = Math.min(100, THROW.k * 100) + '%';

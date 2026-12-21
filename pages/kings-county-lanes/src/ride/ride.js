@@ -28,6 +28,7 @@ import { figure, heroLook, figuresTick, walkTo, figurePose, look, PROPS, FIGS, f
 import { castReady, castLoad, castDrop, ALLEY_BODIES, RIDE_BODIES, CASTS } from '../world/cast.js';
 import { jrWear } from '../world/jr.js';
 import { subwayShot } from '../street/cams.js';
+import { LINK } from './link.js';
 
 const $ = (id) => document.getElementById(id);
 const FONT = '"Barlow Condensed","Arial Narrow",Arial,sans-serif';
@@ -178,6 +179,35 @@ const LIGHTS = {
   dawnUp: { hemi: [0xFFC8A0, 0x5A4A5A, 0.7], sun: [0xFFD0A0, 1.15, 0.25, 0.16, 0.95], amb: [0x5A4A50, 0.33], fog: [0xE8B090, 40, 190], sky: [0x4A7FC9, 0xE0B0A0, 0xFFE0A0, 0.25, 0.16, 0.95, 4, 0xFFD080, 0] },
   morning: { hemi: [0xCFE8FF, 0x8A7A6A, 0.85], sun: [0xFFF0D0, 1.3, 0.5, 0.6, 0.3], amb: [0x6A6A70, 0.36], fog: [0xD8E8F0, 40, 190], sky: [0x5AA0D8, 0xBFE0F0, 0xFFE0B0, 0.5, 0.5, 0.3, 2.5, 0xFFF0C0, 0] },
 };
+/* the round trip's weather: Place of Sands' sky, copied once from its page (index.html of Place of Sands 1.0: SKY, and
+   updateDay's sun, hemisphere and haze), as a rig at any point of its day. Its three keys are lerped as it lerps them
+   (by its day's halves, in its own 0-255 colours); its sun's height is its own, on the ride's bearing; the intensities
+   are put on the ride's scale by eye (its sun x 1.35, its hemisphere x 2), so a set lit by it reads as Rockaway does */
+const POS_SKY = [
+  { top: 0x4C86B4, mid: 0x9CC2D2, hor: 0xD2E2E6, sun: 0xFFF6E2, int: 0.95, fog: 0xB8D2DC },
+  { top: 0x446E9E, mid: 0xDEA56C, hor: 0xF2D2A2, sun: 0xFFD9A0, int: 0.9, fog: 0xE6C49C },
+  { top: 0x232E4E, mid: 0xBC5A48, hor: 0xEC9866, sun: 0xFF9E62, int: 0.62, fog: 0xC07664 },
+];
+const lerpHex = (a, b, t) => { let o = 0; for (const s of [16, 8, 0]) { const x = (a >> s) & 255, y = (b >> s) & 255; o |= Math.round(x + (y - x) * t) << s; } return o; };
+export function posRig(d) {
+  d = Math.max(0, Math.min(1, d));
+  const seg = d < 0.5 ? 0 : 1, f = d < 0.5 ? d / 0.5 : (d - 0.5) / 0.5, A = POS_SKY[seg], B = POS_SKY[seg + 1];
+  const mid = lerpHex(A.mid, B.mid, f), sunC = lerpHex(A.sun, B.sun, f), int = A.int + (B.int - A.int) * f;
+  const el = (1 - d) * 1.15 + 0.07, hx = -0.83, hz = -0.55, sx = hx * Math.cos(el), sy = Math.sin(el), sz = hz * Math.cos(el);
+  return {
+    hemi: [mid, lerpHex(0x8A7A6A, 0x3A2A3A, d), (0.42 - 0.16 * d) * 2],
+    sun: [sunC, int * 1.35, sx, sy, sz],
+    amb: [lerpHex(0x6A6A70, 0x4A3A4A, d), 0.34],
+    fog: [lerpHex(A.fog, B.fog, f), 34 - 10 * d, 190 - 70 * d],
+    sky: [lerpHex(A.top, B.top, f), mid, lerpHex(A.hor, B.hor, f), sx, sy, sz, 2.5 + 1.5 * d, sunC, 0],
+  };
+}
+/* the ride's outdoor rigs by the hour they stand for (gold is the turnstile card's 4:31 pm), for a ride in that left
+   Rockaway later in its day: a stop whose light is earlier than the day it left takes that day's light */
+const RIG_HOUR = { gold: 16.5, shadows: 17.3, sunset: 18.5, sunsetLow: 19.0, dusk: 19.6, nightEl: 21 };
+const MOTT_IN = ['turnstile', 'platform', 'doors', 'pullout', 'empty', 'board'];
+/* the ride home goes on to Place of Sands (on its own, not hosted, its page in) */
+const onward = () => R.mode === 'home' && !!R.outro && LINK.pos === 'ready';
 const cA = new THREE.Color(), cB = new THREE.Color();
 function applyLight(a, b, k, boost) {
   b = b || a; k = b === a ? 0 : sm(k);
@@ -484,11 +514,17 @@ const carEdit = (id, k) => edit(EDIT[R.vant][id] || EDIT.pole[id], k);
    (about 8 m/s at the cut, slowing: 6 m and 11 m/s still strobed the Junction's train's door edges) and the first of
    the start (16 m/s at most) */
 const PULL_IN = 4.5, PULL = 18;
+/* Place of Sands' clock: its day runs from four in the afternoon to a quarter past eight (its shop camera's, 16 + 4.25 x
+   day hours), read to the minute */
+export function posClock(d) {
+  const h = 16 + 4.25 * Math.max(0, Math.min(1, d)), H = Math.floor(h), M = Math.floor((h - H) * 60 + 1e-6);
+  return (H > 12 ? H - 12 : H) + ':' + String(M).padStart(2, '0') + (H >= 12 ? ' pm' : ' am');
+}
 function shotsFor(mode) {
   const S = R.sets, list = [], push = (s) => list.push(s);
   /* ---- the way in: the turnstile, the platform, the doors ---- */
   if (mode === 'in' || mode === 'watch') {
-    push({ id: 'turnstile', dur: 1.5, light: 'gold', card: ['Far Rockaway–Mott Av', 'the end of the A · 4:31 pm'],
+    push({ id: 'turnstile', dur: 1.5, light: 'gold', card: ['Far Rockaway–Mott Av', 'the end of the A · ' + (R.day != null ? posClock(R.day) : '4:31 pm')],
       start() { heroAt('mott', -7.65, 0, 0.05, 0, 'stand'); if (!R.hero.card) { PROPS.card(R.hero); R.hero.card = true; } if (AU.steelSteps) AU.steelSteps(3, 0); walkTo(R.hero, [SLOT.mott[0] - 7.65, 0, SLOT.mott[2] + 2.7], 1.35, null, 2.0); this.sw = this.cl = 0; },
       tick(k) { lookAt('mott', [-3.0, 1.7, 4.2], [-10, 1.05, 1.0], 44); if (k < 0.55) R.hero.rig.armR.rotation.x = -1.25 + Math.sin(k * 9) * 0.25; if (k > 0.2 && !this.sw) { this.sw = 1; if (AU.swipe) AU.swipe(); } if (k > 0.5 && !this.cl) { this.cl = 1; if (AU.turnstile) AU.turnstile(); FX.buzz(8); } } });     /* up off the stair and through the turnstiles, the street behind him, Mr. Teddy's booth up the platform */
     push({ id: 'platform', dur: 3.8, light: 'gold', cut: true,
@@ -622,10 +658,12 @@ function shotsFor(mode) {
       start() { stripShow('trestle'); riders(R.vant); R.railP = 0.46; if (AU.gulls) AU.gulls(); S.jet.group.position.set(60, 3, 70); },
       tick(k, dt) { S.jet.group.position.x -= dt * 9; S.jet.group.position.y += dt * 0.6; S.jet.blink.material.opacity = Math.floor(R.t * 2) % 2 ? 1 : 0.1; carEdit('trestleH', k); } });
     push({ id: 'peninsulaH', car: true, dur: 2.8, light: 'morning', not: 'late', card: ['Beach 60 St', 'the peninsula · morning'], cut: true,
+      pick() { if (onward()) { this.light = 'dawnUp'; this.to = 'pos0'; } else { this.light = 'morning'; this.to = null; } },   /* going on: into Rockaway's day */
       start() { stripShow('peninsula'); riders(R.vant); R.railP = 0.62; },
       tick(k) { carEdit('peninsulaH', k); } });
     push({ id: 'mapH3', map: [7, 0], dur: 1.0 });
     push({ id: 'arriveH', dur: 3.8, light: 'morning', card: ['Far Rockaway–Mott Av', 'the end of the A · 6:50 am'], cut: true,
+      pick() { const on = onward(); this.light = on ? 'pos0' : 'morning'; this.card = ['Far Rockaway–Mott Av', on ? 'the end of the A · the next day' : 'the end of the A · 6:50 am']; },
       start() { railOn(0); if (AU.brakes) AU.brakes(); if (AU.chime) AU.chime(1.1); doorsSet(S.mott.train, 1); S.mott.train.group.position.x = -PULL_IN; heroAt('mott', S.mott.at.door, 0.45, 5.15, Math.PI, 'stand'); R.hero.rig.root.visible = false; this.off = false; if (AU.gulls) AU.gulls(); },
       tick(k, dt) {
         const tr = S.mott.train.group, D = S.mott.at.door; if (k < 0.3) { const e = 1 - (1 - k / 0.3) * (1 - k / 0.3); tr.position.x = -PULL_IN * (1 - e); } else tr.position.x = 0;     /* (in from the west, to the bumper) */
@@ -634,6 +672,15 @@ function shotsFor(mode) {
         const e = sm(k); lookHero('mott', [lerp(D - 7.25, D - 7.5, e), 1.5, 4.35], [D, 1.3, 4.1], 48, dt);
       },
       end() { R.hero.rig.root.visible = false; } });
+  }
+  /* off Place of Sands' A: the Mott Av shots in its light at the day it left, and after them, never back up the day */
+  if (mode === 'in' && R.day != null) {
+    const h = 16 + 4.25 * R.day;
+    for (const s of list) {
+      if (MOTT_IN.includes(s.id)) { s.light = 'posIn'; s.to = null; continue; }
+      if (s.light && RIG_HOUR[s.light] != null && RIG_HOUR[s.light] < h) s.light = 'posIn';
+      if (s.to && RIG_HOUR[s.to] != null && RIG_HOUR[s.to] < h) s.to = s.light === 'posIn' ? null : 'posIn';
+    }
   }
   return list;
 }
@@ -649,12 +696,16 @@ function showSet(s) {
 }
 
 /* ---------- start, tick, end ---------- */
-/* opts: { mode: 'in' | 'open' | 'watch' | 'home', onEnd(result), wait: () => boolean (the other side is ready) } */
+/* opts: { mode: 'in' | 'open' | 'watch' | 'home', onEnd(result), wait: () => boolean (the other side is ready),
+   outro: { t, fn } (fn called t seconds before the last shot ends: the round trip's sky over the picture) } */
 /* The ride waits for its bodies under its black, 3 s at most (it says true at once): past that it plays with boxes,
    and the next ride is built again once they are in */
 export function rideStart(opts) {
   opts = opts || {}; if (R.on) rideStop();
   R.on = true; R.mode = opts.mode || 'open'; R.onEnd = opts.onEnd || null; R.waitFn = opts.wait || null; R.ready = !R.waitFn;
+  R.outro = opts.outro ? { t: opts.outro.t || 0.4, fn: opts.outro.fn, done: false } : null;   /* the round trip: the last shot's last moments */
+  R.day = typeof opts.day === 'number' && isFinite(opts.day) ? Math.max(0, Math.min(1, opts.day)) : null;   /* the round trip: Place of Sands' day, off its A */
+  R.onBegin = opts.begin || null;
   R.t = 0; R.i = -1; R.st = 0; R.result = null; R.wantEnd = false; R.beat = null; R.rail = 0; R.railT = 0; R.homeward = false; R.cutWait = 0; R.mapLit = 1; R.hintOn = false;
   R.vant = R.mode === 'home' ? (state.rideWins ? 'window' : 'pole') : 'window';
   R.el.hidden = false; R.el.classList.add('on'); R.fade.classList.add('snap'); R.fade.classList.add('on');
@@ -673,12 +724,14 @@ function rideBegin() {
   const t0 = performance.now(), fresh = !R.built;
   build(); stripBuildCopies(); resetSets(); R.G.visible = true;
   if (fresh) R.buildMs = Math.min(1500, performance.now() - t0);      /* the black is 3 s at most, the build in it */
+  LIGHTS.pos0 = posRig(0); if (R.day != null) LIGHTS.posIn = posRig(R.day);   /* the round trip: Place of Sands' light */
   if (STREET.sky) STREET.sky.visible = false; R.sets.sky.visible = true;
   void R.fade.offsetWidth;                                          /* commit the black before the fade from it starts */
   requestAnimationFrame(() => { R.fade.classList.remove('snap'); R.fade.classList.remove('on'); });
   R.shots = shotsFor(R.mode);
   BEAT.ride = true;
   next();
+  const b = R.onBegin; R.onBegin = null; if (b) try { b(); } catch (e) { console.error(e); }
 }
 /* 'tap to skip', once the ride is a second in (not on the doors, not on the live street, and not on the hosted ride
    in or the ride home, which are the loading screens) */
@@ -695,6 +748,7 @@ function next() {
   const s = cur(); R.st = 0; R.cutWait = 0; R.cutI = null; R.followOn = false; R.frameName = null;
   if (!s) { finish(); return; }
   s.over = false;
+  if (s.pick) try { s.pick(); } catch (e) { console.error(e); }      /* a shot that chooses its light and card as it starts */
   if (s.live) { R.sets.sky.visible = false; if (STREET.sky) STREET.sky.visible = true; restoreBase(); }
   else { R.sets.sky.visible = true; if (STREET.sky) STREET.sky.visible = false; saveBase(); if (s.light) applyLight(LIGHTS[s.light], LIGHTS[s.to || s.light], 0, s.car); }
   if (s.map) { mapShow(true); R.mapN = Math.abs(s.map[1] - s.map[0]) + 1; R.mapBase = R.mode === 'home' ? STOPS.length - 1 - s.map[0] : s.map[0]; R.mapNext = 0; R.mapLit = R.mapBase; mapDraw(); }
@@ -714,6 +768,7 @@ export function rideTick(raw, beatPh) {
   if (!R.hintOn && R.t > 1.2) hintShow(s);
   R.sets.sky.material.uniforms.uT.value = R.t;
   const k = clamp(R.st / s.dur, 0, 1);
+  if (R.outro && !R.outro.done && R.i === R.shots.length - 1 && s.dur - R.st <= R.outro.t) { R.outro.done = true; try { R.outro.fn(); } catch (e) { console.error(e); } }
   if (s.light && s.to) applyLight(LIGHTS[s.light], LIGHTS[s.to], k, s.car);
   if (s.beat) beatTick(dt);
   stripTick(dt); figuresTick(dt, R.t);
@@ -764,7 +819,7 @@ function finish() {
 }
 export function rideStop() {
   if (!R.on) return;
-  R.on = false; R.waiting = 0; R.beat = null; railOn(0); BEAT.ride = false; if (AU.rideStop) AU.rideStop();
+  R.on = false; R.waiting = 0; R.beat = null; R.outro = null; railOn(0); BEAT.ride = false; if (AU.rideStop) AU.rideStop();
   restoreBase();
   if (R.sets) { R.sets.sky.visible = false; if (R.hero) R.hero.rig.root.visible = false; stripShow(null, 0); R.G.visible = false; }   /* the parked sets are not drawn from the alley */
   if (STREET.sky) STREET.sky.visible = true;

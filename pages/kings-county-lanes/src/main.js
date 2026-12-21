@@ -4,15 +4,20 @@
    that runs on real physics. Made in Brooklyn Games.
    Boot: save → renderer → room → people → lane → input → the front door (menu/menu.js) → loop.
    ============================================================ */
+import './bowling/exact.js';                 /* first: Math's sin, cos, atan2, hypot and pow made exact before anything is built (friends by link) */
 import * as THREE from 'three';
-import { state, COMFORT, BUILD, loadSave, save, saveNow, startOver, once } from './core/state.js';
-import { initThree, scene, cam, renderer, canvas, makeGrain, setOutlines, setWobble, gpuWatch, RES, PAL } from './core/render.js';
+import { state, COMFORT, BUILD, EVENING, loadSave, save, saveNow, startOver, once, freshEvening, later } from './core/state.js';
+import { initThree, scene, cam, renderer, canvas, makeGrain, setOutlines, setWobble, gpuWatch, RES, PAL, draw, CRISP } from './core/render.js';
 import { bindInput, INPUT, IN, PADS, dropInput } from './core/input.js';
+import { navSheet, sheetNavTick, sheetNavPress, sheetNavKey, sheetNavBack, sheetTopSince, NAVB } from './core/sheetnav.js';
+import { bagIsOpen, bagClose } from './bowling/bag.js';
+import { TV } from './core/tv.js';
+import { PADCHECK } from './core/padcheck.js';
 import { AU, BEAT, MUSIC } from './core/audio.js';
 import { FX, TIME } from './core/fx.js';
-import { $, sheet, anySheetOpen, closeAll, UI, DLG, BUB, PANELS, buildMenu, drawScore } from './core/ui.js';
+import { $, sheet, anySheetOpen, probeUp, closeAll, UI, DLG, BUB, PANELS, buildMenu, drawScore } from './core/ui.js';
 import { GOV, govApply, govBoot, govTick, govSave, WAKE, statsTick } from './core/gov.js';
-import { buildHub, hubTick, INTER, LANES, LIVE, ROOM, LANE } from './world/hub.js';
+import { buildHub, hubTick, INTER, LANES, LIVE, ROOM, LANE, laneMonitor } from './world/hub.js';
 import { buildStreet, streetTick, streetCarBy, streetShown, streetLow } from './world/street.js';
 import { SUBWAY, subwayIn } from './street/subway.js';
 import { buildPlayer, playerTick, P, placePlayer, playerFace, playerShoes } from './world/player.js';
@@ -23,17 +28,18 @@ import { buildNPCs, npcTick, npcTalk, projectHead, TOWN } from './world/npcs.js'
 import { ALLEY, TROPHIES, REALMS, TRIALS, pick, fill } from './world/lore.js';
 import { initPhysics, PHYS, rack, settlePins, throwBall, physTick, atRest, readPins, stopBall, setLane } from './bowling/physics.js';
 import { oilLane, wear } from './bowling/oil.js';
-import { BALLS, byId, current as curBall, unlocked, nextBall as nextRackBall, choose as chooseBall, statBars, dressBall } from './bowling/balls.js';
+import { BALLS, byId, current as curBall, unlocked, nextBall as nextRackBall, choose as chooseBall, statBars, dressBall, earnShort } from './bowling/balls.js';
 import { classify } from './bowling/outcomes.js';
-import { throwInit, throwKeyA, THROW, setBoard } from './bowling/throw.js';
-import { MATCH, matchInit, matchStart, matchQuit, matchTick, matchPressB, matchBDown, matchAgain, matchLeave, matchPause, matchCoach, matchFresh, matchCartoons, deckStory, laneLabel, laneMode, passGo } from './bowling/match.js';
+import { throwInit, throwKeyA, THROW, setBoard, throwAbort } from './bowling/throw.js';
+import { MATCH, matchInit, matchStart, matchQuit, matchTick, matchPressB, matchBDown, matchAgain, matchLeave, matchPause, matchCoach, matchFresh, matchCartoons, deckStory, laneLabel, laneMode, passGo, idleMonitors, matchEndNow, matchPassNow } from './bowling/match.js';
 import { dailyDone, dailyNum, dailyLabel } from './bowling/daily.js';
 import { frameMarks } from './bowling/scoring.js';
 import { BCAM, bcamSet } from './bowling/cameras.js';
 import { returnInit, returnTick } from './bowling/ballreturn.js';
-import { cartoonInit, cartoonTick, cartoonPlay, cartoonStill, cartoonStop, cartoonSkip, CARTOON, watchPlay, watchLabel } from './cartoons/player.js';
+import { cartoonInit, cartoonTick, cartoonPlay, cartoonStill, cartoonStop, cartoonSkip, CARTOON, watchPlay, watchLabel, toonsEager, toonLoadAll, cartoonFresh } from './cartoons/player.js';
 import { MENU, MENU_TEST, menuInit, menuOpen, menuClose, menuTick, menuSelect, menuBack, menuKey, menuInside, menuOutside, menuMuffle, menuRefresh } from './menu/menu.js';
 import { RIDE, rideInit, rideStart, rideTick, ridePress, rideStop, rideSeek, rideShots, rideShot } from './ride/ride.js';
+import { LINK, linkRead, posPrefetch, posVeil, posGo } from './ride/link.js';
 
 const stage = $('stage');
 /* hosted: inside Place of Sands (?from=pos), the title never shows, the whole ride in plays, and the stair is the way
@@ -45,13 +51,16 @@ const stage = $('stage');
 const FRAMED = (() => { try { return window.parent != null && window.parent !== window; } catch (e) { return true; } })();
 const HOST = { on: /[?&]from=pos\b/.test(location.search) && FRAMED, auto: /[?&]enter\b/.test(location.search), resumeReady: false, post(kcl, data) { try { if (window.parent && window.parent !== window) window.parent.postMessage(Object.assign({ kcl }, data || {}), '*'); } catch (e) {} } };
 let clock = null, tAcc = 0, beatPh = 0, lastBeatSt = -1, bulbPulse = 0, posT = 0, nearest = null, lastHint = '', ambT = 6;
-let trophyIdx = 0;
+let trophyIdx = 0, handoverDone = false;
 let laneArm = null;        /* a lane pressed once while a game is saved on another lane: the prompt asks, the next press starts it */
 const LANE_ARM_MS = 4000;
 const laneArmed = (i) => !!laneArm && laneArm.i === i && Date.now() - laneArm.t < LANE_ARM_MS;
+const CONFIRM_GAP = 400;          /* a confirm's second press no sooner than this after the first: a bounce or a double tap can't confirm */
 
 function boot() {
-  loadSave(); COMFORT.load(); COMFORT.apply();
+  window.__cpxBeforeGame = !!window.CPX;                            /* the prompt module started before any of this (index.html) */
+  if (!HOST.on && !FRAMED) linkRead();                               /* off Place of Sands' A: ?ride=in&day=, read once and taken off */
+  loadSave(); COMFORT.load(); COMFORT.apply(); TV.init();
   $('sigBuild').textContent = BUILD;
   initThree($('gl')); makeGrain();
   gpuWatch(() => saveNow());
@@ -67,23 +76,31 @@ function boot() {
   /* a mouse and a keyboard: start on the keys, so a desktop does not open on a thumb-stick it cannot use (the first touch
      switches to touch, the first keypress back) */
   try { if (matchMedia('(hover: hover) and (pointer: fine)').matches && !navigator.maxTouchPoints) INPUT.setMode('keys'); } catch (e) {}
+  INPUT.home = INPUT.mode;                                   /* what a pad that goes hands back to (a console keeps waiting for its pad) */
+  INPUT.onPadPress = () => { AU.start(); TV.fs(false); };      /* and while Big screen is on, full screen (a pad press may not count: tv.js) */                  /* each press asks for the sound (a browser may count only some presses) */
+  INPUT.onLost = () => { matchPause(); UI.say('The controller went quiet.', 2.8); };      /* a throw being made is called off, not thrown */
+  cpxOn('back', () => { if (anySheetOpen()) pressB('pad'); });      /* Back caught by the guard (a remote's Back, a Switch's B): a pad's B on the top sheet */
   govBoot(); GOV.liveFn = () => (state.started || MENU.on) && !anySheetOpen() && !document.hidden && !CARTOON.on;      /* the front door is the game too: the picture is sized to the phone there */   /* the cartoon's frames are not the scene's */ GOV.onStage = (s) => { LIVE.pendOk = s < GOV.max; for (const sp of LIVE.pendants) sp.visible = LIVE.pendOk && !LIVE.dim; };
   $('stats').classList.toggle('on', !!state.stats);
   hubCamReset();
   if (location.hash === '#stats') { state.stats = true; $('stats').classList.add('on'); }
   /* the front door: the menu is written on the alley's entrance and the things inside (menu/menu.js) */
   menuInit({ lane: menuLane, walk: menuWalk, opts: settingsOpts, players: () => { bowlersShow(); lastHint = ''; }, ball: () => {} });
+  PADCHECK.init(); INPUT.checkOpen = () => PADCHECK.isOpen();
+  if (/^#check$/i.test(location.hash || '')) setTimeout(() => PADCHECK.open(), 0);      /* #check on the address: the controller test straight away */
+  padHintSync(); cpxOn('change', padHintSync); cpxCall('titleReady');     /* the prompt: its line on the title, its flash on an Xbox counted from here */
   requestAnimationFrame(loop);
   /* the title card was up before the game was (index.html's inline script): it goes, and the evening starts on the
      sidewalk. A tap on Bowl now while it loaded still goes straight to a lane, as it always did */
   const B = window.__BKBOOT;
-  if (B && B.done) { B.done(); const p = B.pending; B.pending = null; if (HOST.on) { titleAway(true); hostBoot(); } else if (p === 'bowlNow') { titleAway(true); bowlNow(); } else { titleAway(); menuOpen({ intro: true }); } }
-  else { document.documentElement.classList.remove('booting'); if (HOST.on) { titleAway(true); hostBoot(); } else { titleAway(); menuOpen({ intro: true }); } }
+  if (B && B.done) { B.done(); const p = B.pending; B.pending = null; if (HOST.on) { titleAway(true); hostBoot(); } else if (LINK.rideIn) { titleAway(true); rideInBoot(); } else if (p === 'bowlNow') { titleAway(true); bowlNow(); } else { titleAway(); menuOpen({ intro: true }); } }
+  else { document.documentElement.classList.remove('booting'); if (HOST.on) { titleAway(true); hostBoot(); } else if (LINK.rideIn) { titleAway(true); rideInBoot(); } else { titleAway(); menuOpen({ intro: true }); } }
   /* a test hook; it does nothing unless a test calls it */
-  window.__BK = { BCAM, state, P, MATCH, PHYS, THROW, JR, start: startGame, bowlNow, lane: (i) => matchStart(i, false), bowl: testBowl, lanes: lanesOpen, pickLane: startLane, quit: () => matchQuit(true), again: matchAgain, leave: matchLeave, pass: passGo, board: (b) => setBoard(b, true), sim: testSim, snapshot, go: (x, z) => placePlayer(x, z, P.yaw), press: pressB, TIME, GOV, cam, scene, cast: CAST_TEST, info: () => renderer.info.render,
+  window.__BK = { BCAM, state, P, MATCH, PADS, INPUT, endNow: matchEndNow, startOver: eveningAgain, passNow: matchPassNow, topSince: sheetTopSince, TV, check: PADCHECK, fx: FX, ui: UI, evening: EVENING, PHYS, THROW, JR, start: startGame, bowlNow, lane: (i) => matchStart(i, false), bowl: testBowl, lanes: lanesOpen, pickLane: startLane, quit: () => matchQuit(true), again: matchAgain, leave: matchLeave, pass: passGo, board: (b) => setBoard(b, true), sim: testSim, snapshot, go: (x, z) => placePlayer(x, z, P.yaw), press: pressB, TIME, GOV, cam, scene, cast: CAST_TEST, info: () => renderer.info.render,
     toon: { play: (id) => cartoonPlay(id || 'bottomless', { hold: true }), still: cartoonStill, stop: cartoonStop, T: CARTOON },
     menu: Object.assign({ M: MENU, open: menuOpen, close: menuClose, select: menuSelect, back: menuBack }, MENU_TEST),
-    ride: { start: (mode, opts) => startRide(mode, opts), press: ridePress, stop: rideStop, seek: rideSeek, shots: rideShots, shot: rideShot, home: rideHome, R: RIDE, HOST } };
+    ride: { link: LINK, start: (mode, opts) => startRide(mode, opts), press: ridePress, stop: rideStop, seek: rideSeek, shots: rideShots, shot: rideShot, home: rideHome, R: RIDE, HOST } };
+  if (location.hash === '#probe') import('./bowling/probe.js').then((m) => m.probeSheet());      /* the probe (friends by link): loaded only here */
 }
 
 
@@ -94,6 +111,15 @@ function hostBoot() { $('curtain').classList.add('on'); if (HOST.auto) rideIn();
 function rideIn() {
   $('curtain').classList.remove('on'); hostPark(false);
   startRide('in', { onEnd: (res) => { afterRide(res); HOST.post('arrived', { res: res.res, vant: res.vant }); } });
+}
+/* off Place of Sands' A: the ride in at once, in Rockaway's light at its day (ride.js), the station's sign on its sky
+   until the ride's first shot is up; the first arrival still gets the alley's lines (begin, not startGame's quick start) */
+function rideInBoot() {
+  begin();
+  startRide('in', { day: LINK.day, begin: () => {
+    const c = $('rideIn'); if (!c) return;
+    c.classList.add('gone'); setTimeout(() => document.documentElement.classList.remove('ride-in'), 700);
+  } });
 }
 /* behind the curtain (before enter, and after exit) the game is parked: no input, no sound, the record paused */
 function hostPark(on) {
@@ -112,27 +138,63 @@ function startRide(mode, opts) {
 function afterRide(res) {
   UI.hud(true); hubCamReset(); lastHint = ''; state.pos = { x: +P.x.toFixed(2), z: +P.z.toFixed(2), yaw: +P.yaw.toFixed(3) }; save();
   if (res && res.mode === 'home') return;
+  if (LINK.rideIn && !handoverDone) { handoverDone = true; handoverSay(); }      /* off Place of Sands' A on an Xbox: hold Menu, said on the street */
   if (once('opening')) {
     state.seen.hubHow = 1;
-    ['Broadway Junction. The alley is up the block, under the sign.', ALLEY.intro[0], howLine(true), ALLEY.intro[1]].forEach((line, i) => setTimeout(() => { if (!MATCH.on && state.started && !RIDE.on) UI.say(line, 3.6); }, 500 + i * 3900));
+    ['Broadway Junction. The alley is up the block, under the sign.', ALLEY.intro[0], howLine(true), ALLEY.intro[1]].forEach((line, i) => later(() => { if (!MATCH.on && state.started && !RIDE.on) UI.say(line, 3.6); }, 500 + i * 3900));
   }
   else UI.say(pick(['Evening. The alley is up the block.', 'The carpet remembers you.', 'Lane five is still open.']), 2.6);
 }
+/* the prompt module (vendor/controller-prompt.js, started by core/cpx.js): every call checked, it may not have started */
+function cpxCall(fn, ...a) { try { return window.CPX && typeof window.CPX[fn] === 'function' ? window.CPX[fn](...a) : undefined; } catch (e) { return undefined; } }
+function cpxOn(ev, fn) { cpxCall('on', ev, () => { try { fn(); } catch (e) {} }); }
+const isXbox = () => { try { return /Xbox/i.test(navigator.userAgent); } catch (e) { return false; } };
+/* the title's line: the hand-over on an Xbox until the pad reaches the page (then A presses Bowl now, and the line goes) */
+function padHintSync() {
+  const h = $('padHint'); if (!h) return;
+  const l = cpxCall('view') && cpxCall('view').pad !== 'in' ? String(cpxCall('plaqueLine') || '') : '';
+  if (h.textContent !== l) h.textContent = l; h.hidden = !l;
+}
+/* the ride in never shows the title, so on an Xbox the hand-over is said on the street: from 2.6 s, up to three times
+   12 s apart, while no pad has reached the page and nothing is open over the alley (Place of Sands' kit, off its A) */
+function handoverSay() {
+  if (!isXbox() || !window.CPX) return;
+  let n = 0; const g = EVENING.gen;
+  const say = () => {
+    if (g !== EVENING.gen || n >= 3 || (cpxCall('view') || {}).pad === 'in') return;
+    if (!anySheetOpen() && !DLG.open && !RIDE.on && !CARTOON.on && !MENU.on) { const w = cpxCall('words'); const l = w && w.plaque && w.plaque.wait; if (l) { UI.say(l, 4); n++; } }
+    setTimeout(say, 12000);
+  };
+  setTimeout(say, 2600);
+}
 /* the stair on the street: the ride home. Hosted, it ends with the other page taking the player back; on its own it
-   ends the evening, back at the front door */
+   goes on to Place of Sands when its page is beside this one (the tunnel waits for it, a minute at most, as for a host:
+   ride/link.js), under its sky; anything else ends the evening, back at the front door */
 function rideHome() {
   if (RIDE.on) return;
   if (MATCH.on) matchQuit(false);
-  closeAll(); DLG.hide(); UI.hud(false); UI.hush();
+  closeAll(); DLG.hide(); UI.hush();
+  UI.hud(false);
   if (HOST.on) HOST.post('leaving');                              /* the other page can get ready (and say so) while the ride plays */
-  rideStart({ mode: 'home', wait: HOST.on ? () => HOST.resumeReady : null, onEnd: (res) => {
+  const onward = !HOST.on;
+  if (onward) posPrefetch();
+  rideStart({ mode: 'home', wait: HOST.on ? () => HOST.resumeReady : () => LINK.pos !== 'loading',
+    outro: onward ? { t: 0.4, fn: () => { if (LINK.pos === 'ready') posVeil(0.4); } } : null, onEnd: (res) => {
     state.pos = null; save();
+    if (onward && LINK.pos === 'ready') { state.started = false; saveNow(); posGo(); return; }   /* Rockaway, the next day */
     if (HOST.on) { $('curtain').classList.add('on'); HOST.resumeReady = false; hostPark(true); HOST.post('exit', { res: res.res, vant: res.vant, score: state.best || 0, games: state.games || 0, realms: state.realms || 0, playT: Math.round(state.playT || 0) }); return; }
     /* a new evening: the front door */
     state.started = false; UI.hud(false); menuOpen({ cut: true });
   } });
 }
 function bindHost() {
+  /* back from Place of Sands to this page as the browser kept it: the front door, a new evening (not the ride's end) */
+  window.addEventListener('pageshow', (e) => {
+    if (!e.persisted || !LINK.left) return;
+    LINK.left = false; posVeil(-1);
+    if (RIDE.on) rideStop();
+    state.started = false; UI.hud(false); if (!MENU.on) menuOpen({ cut: true });
+  });
   window.addEventListener('message', (e) => {
     const d = e && e.data; if (!d || typeof d !== 'object' || !d.pos) return;
     if (d.pos === 'resume-ready') HOST.resumeReady = true;
@@ -151,7 +213,7 @@ function titleAway(now) {
 function bowlersShow() {
   const n = Math.max(1, Math.min(4, state.players || 1));
   document.querySelectorAll('#bowlers button').forEach(b => b.classList.toggle('on', +b.dataset.n === n));
-  $('bowlersNote').textContent = n > 1 ? 'pass the phone after each frame' : '';
+  $('bowlersNote').textContent = n > 1 ? INPUT.passWord() + ' after each frame' : '';
 }
 /* the evening begins: the sound, the HUD, the clock (from the front door, Bowl now, or a test) */
 function begin() {
@@ -170,7 +232,7 @@ function startGame(quick) {
 function hello(door) {
   if (once('opening')) {
     state.seen.hubHow = 1;
-    [ALLEY.intro[0], howLine(door), ALLEY.intro[1]].forEach((line, i) => setTimeout(() => { if (!MATCH.on && state.started && !MENU.on) UI.say(line, 3.6); }, 500 + i * 3900));
+    [ALLEY.intro[0], howLine(door), ALLEY.intro[1]].forEach((line, i) => later(() => { if (!MATCH.on && state.started && !MENU.on) UI.say(line, 3.6); }, 500 + i * 3900));
   }
   else UI.say(pick(['Evening.', 'The carpet remembers you.', 'Lane five is still open.']), 2.4);
 }
@@ -246,12 +308,19 @@ function resumeFromRecap(lens) {
 
 /* ---------- B does what the prompt says ---------- */
 function pressB(how) {
+  /* the probe's sheet: Enter presses its focused button (the browser does, for a button that has the focus), every other
+     B (E, J, a pad's B, Back) is Close; nothing reaches the front door behind it */
+  if (probeUp()) { if (how === 'enter') { const f = document.activeElement; if (!(f && f.tagName === 'BUTTON' && $('probe').contains(f))) sheetNavPress(); } else sheetNavBack(); return; }
   if (RIDE.on) { ridePress(); return; }                                 /* on the train, a press is the doors or a skip */
   if (MENU.on) { if (how === 'pad') menuBack(); else menuSelect(); return; }       /* the front door: a pad's B goes back, E / Enter press */
+  if (bagIsOpen() || (how === 'pad' && navSheet() && navSheet().id !== 'pass')) { sheetNavBack(); return; }     /* a pad's B on the sheet on top: as the table (core/sheetnav.js); the rack first, and B's keys (E, J) put the rack away too */
   if (CARTOON.on) { if (!anySheetOpen()) cartoonSkip(); return; }      /* nothing behind the set answers while it is on */
   if (PANELS.on) { PANELS.key(); return; }
   if (DLG.open) { DLG.advance(); return; }
   if (passGo()) return;
+  /* an information card is opened with a press, and a press puts it away (Esc and the cross still do); Enter on one of
+     its own buttons is that button's */
+  if (!$('card').hidden) { const f = document.activeElement; if (!(how === 'enter' && f && f.tagName === 'BUTTON' && $('card').contains(f))) { sheet('card', false); $('cardArt').style.background = ''; } return; }
   if (anySheetOpen() || !state.started) return;
   if (MATCH.on) { matchPressB(); return; }
   if (!nearest) { playerFace('happy', 0.8); AU.pop(); return; }
@@ -259,6 +328,7 @@ function pressB(how) {
   if (it.kind === 'lane') {
     const resume = state.match && state.match.lane === it.data;
     /* a game saved on another lane: the first press asks (the prompt says so for a few seconds), the second starts here */
+    if (state.match && !resume && laneMode(it.data) !== 'trial' && laneArmed(it.data) && Date.now() - laneArm.t < CONFIRM_GAP) return;      /* too soon to be a second press */
     if (state.match && !resume && laneMode(it.data) !== 'trial' && !laneArmed(it.data)) { laneArm = { i: it.data, t: Date.now() }; lastHint = ''; AU.pop(); FX.buzz(6); return; }
     laneArm = null;
     matchStart(it.data, !!resume);
@@ -299,6 +369,7 @@ function updateNear() {
 /* ---------- the menu and the sheets ---------- */
 function openMenu() {
   if (!state.started || PANELS.on || RIDE.on || !$('pass').hidden || !$('ending').hidden) return;
+  bagClose();                     /* the rack goes away as the menu opens (a pad's Start; Esc already put it away first), so nothing changes ball behind the sheet */
   if (!$('menu').hidden) { sheet('menu', false); return; }
   matchPause();                   /* a menu opened mid-approach: the approach is called off (the clock would run on behind the sheet and the ball let go late) */
   DLG.hide(); buildMenu(settingsOpts()); sheet('menu', true);
@@ -306,6 +377,7 @@ function openMenu() {
 /* what the settings rows need to do their work: the menu sheet's, and Pearl's clipboard's at the front door */
 function settingsOpts() {
   return { setOutlines, setWobble, setHaptics: (v) => { FX.haptics = v; if (v) FX.buzz(18); }, setCalm: (v) => FX.setCalm(v), calm: () => FX.calm, bowling: () => MATCH.on, fresh: matchFresh, setPlayers: () => { bowlersShow(); lastHint = ''; if (matchFresh()) matchStart(MATCH.lane.i, false); }, watchCartoon: watchPlay, watchLabel, setCartoons: matchCartoons, frontDoor: true, rideA: MATCH.on ? null : () => startRide('watch'),
+    padCheck: () => PADCHECK.open(),
     trip: () => (state.cartoons !== false && !(MATCH.on && MATCH.mode === 'trial') ? CARTOON.trip : null) };      /* the ball's trip home: the row that puts one on the next ball (none with Lane cartoons off, or on lane five) */
 }
 function bindUI() {
@@ -326,7 +398,7 @@ function bindUI() {
   pr.addEventListener('pointercancel', () => { tapP = null; });
   $('bowlers').addEventListener('click', (e) => { const b = e.target.closest('button[data-n]'); if (!b) return; state.players = +b.dataset.n; save(); bowlersShow(); AU.start(); AU.select(); });
   $('endCopy').addEventListener('click', copyStrip);
-  $('menuReset').addEventListener('click', twice($('menuReset'), startOver));
+  $('menuReset').addEventListener('click', twice($('menuReset'), () => startOver(eveningAgain)));
   $('menuClose').addEventListener('click', () => sheet('menu', false));
   $('menuCoach').addEventListener('click', () => { sheet('menu', false); matchCoach(); });
   $('menuQuit').addEventListener('click', () => { sheet('menu', false); if (MATCH.on) { const trial = MATCH.mode === 'trial'; matchQuit(true); UI.say(trial ? 'The Curator will wait. The realm is not going anywhere.' : 'Your game is saved on the lane. Come back to it.', 2.8); hubCamReset(); } });
@@ -339,30 +411,42 @@ function bindUI() {
   $('dlg').addEventListener('pointerdown', (e) => { e.stopPropagation(); DLG.advance(); });
   document.querySelectorAll('.sheet').forEach(s => s.addEventListener('click', (e) => { if (e.target === s && s.id !== 'title' && s.id !== 'ending' && s.id !== 'pass') { if (s.id === 'lanes') lanesClose(); else sheet(s.id, false); } }));
   INPUT.onB = pressB; INPUT.onBDown = matchBDown;
+  NAVB.menu = () => INPUT.onMenu(); NAVB.lanes = lanesClose; NAVB.card = () => { sheet('card', false); $('cardArt').style.background = ''; };
+  NAVB.ending = () => $('endClose').click(); NAVB.pass = () => passGo();
   const oldA = INPUT.onA; INPUT.onA = (down) => { if (RIDE.on) { if (down) { IN.aBuf = 0; ridePress(); } return; } if (oldA) oldA(down); };     /* on the train, A (Space, the pad's A) is the doors or a skip, and not a jump saved up for the street */
   INPUT.onMenu = () => { if (RIDE.on) return; if (MENU.on) { menuBack(); return; } if (!$('lanes').hidden) { lanesClose(); return; } if (!$('title').hidden) return; if (!$('menu').hidden || !$('card').hidden) closeAll(); else if (!anySheetOpen()) openMenu(); };
   MATCH.onQuit = () => {
     hubCamReset(); UI.hud(true);
     /* someone who came in through Bowl now has never walked the room: the first time they step off a lane, how to */
-    if (!state.seen.hubHow) setTimeout(() => { if (!MATCH.on && !MENU.on && state.started && !anySheetOpen() && !DLG.open && once('hubHow')) UI.say(howLine(false), 3.8); }, 3000);
+    if (!state.seen.hubHow) later(() => { if (!MATCH.on && !MENU.on && state.started && !anySheetOpen() && !DLG.open && once('hubHow')) UI.say(howLine(false), 3.8); }, 3000);
   };
-  const oldSet = INPUT.setMode.bind(INPUT); INPUT.setMode = (m) => { oldSet(m); UI.btnLabels(); };
+  const oldSet = INPUT.setMode.bind(INPUT); INPUT.setMode = (m) => { oldSet(m); UI.btnLabels(); bowlersShow(); };
   /* the front door takes A, the arrows and Tab while it is up (B and Esc come through pressB and onMenu) */
-  const onA = INPUT.onA; INPUT.onA = (down) => { if (MENU.on) { IN.aBuf = 0; if (down) menuSelect(); return; } onA && onA(down); };      /* not a jump saved up for the first frame in the alley */
-  const onKey = INPUT.onKey; INPUT.onKey = (k, sh) => { if (MENU.on && menuKey(k)) return; onKey && onKey(k, sh); };
+  const onA = INPUT.onA; INPUT.onA = (down) => { if (MENU.on) { IN.aBuf = 0; if (down) menuSelect(); return; } if (INPUT.mode === 'pad' && navSheet()) { IN.aBuf = 0; if (down) sheetNavPress(); return; } if (INPUT.mode === 'pad' && PANELS.on) { IN.aBuf = 0; if (down) PANELS.key(); return; } onA && onA(down); };      /* not a jump saved up for the first frame in the alley */
+  const onKey = INPUT.onKey; INPUT.onKey = (k, sh) => { if (MENU.on && menuKey(k)) return; if (sheetNavKey(k)) return; onKey && onKey(k, sh); };      /* a sheet's arrows walk its controls */
+  /* the probe's sheet (#probe) takes every key and press while it is up, ahead of the front door: A or Space presses the
+     focused button, the arrows or the d-pad walk them, Esc or Start is Close, Q changes nothing (the review's finding 1) */
+  NAVB.probe = () => { const c = $('probeClose'); if (c) c.click(); };
+  const pA = INPUT.onA; INPUT.onA = (down) => { if (probeUp()) { IN.aBuf = 0; if (down) sheetNavPress(); return; } pA && pA(down); };
+  const pKey = INPUT.onKey; INPUT.onKey = (k, sh) => { if (probeUp()) { sheetNavKey(k); return; } pKey && pKey(k, sh); };
+  const pMenu = INPUT.onMenu; INPUT.onMenu = () => { if (probeUp()) { sheetNavBack(); return; } pMenu && pMenu(); };
+  const pBall = INPUT.onBall; INPUT.onBall = (dir) => { if (probeUp()) return; pBall && pBall(dir); };
 }
 /* the ball rack: the one you have, the next one along, stats, and what is still to earn */
 function ballCard(id) {
   const b = byId(id), mine = curBall().id === b.id, locked = BALLS.filter(x => !unlocked(x));
-  const more = locked.length ? '<p class="sub" style="font-size:13px">Still to earn: ' + locked.map(x => x.earn === 'tickets' ? x.name + ' (three challenge tickets · ' + Math.min(3, state.tickets || 0) + ' of 3)' : x.name + ' (put the four realms back)').join(' · ') + '</p>' : '';
+  const more = locked.length ? '<p class="sub" style="font-size:13px">Still to earn: ' + locked.map(x => x.name + ' (' + earnShort(x) + ')').join(' · ') + '</p>' : '';
+  const trick = '<p class="sub" style="font-size:13px"><b>Focus throw · ' + b.trick.name + ':</b> ' + b.trick.does + '.</p>';
   const btns = '<div class="btnrow"><button class="btn sm' + (mine ? ' ghost' : '') + '" data-act="take" data-id="' + b.id + '"' + (mine ? ' disabled' : '') + '>' + (mine ? 'In your hands' : 'Take this one') + '</button><button class="btn sm ghost" data-act="next" data-id="' + b.id + '">Next ball ▸</button></div>';
-  UI.card(b.kicker, b.name, '<p>' + b.body + '</p>' + statBars(b) + more + btns, '🎳');
+  UI.card(b.kicker, b.name, '<p>' + b.body + '</p>' + statBars(b) + trick + more + btns, '🎳');
   $('cardArt').style.background = '#' + ('000000' + b.colors[0].toString(16)).slice(-6);
 }
 function bindBallCard() {
   $('cardBody').addEventListener('click', (e) => {
     const t = e.target.closest('[data-act]'); if (!t) return;
-    if (t.dataset.act === 'next') { AU.select(); ballCard(nextRackBall(t.dataset.id).id); }
+    /* pressed from the keyboard (Enter): the new card's Next ball has the focus, so Enter goes on round the rack (with the
+       focus lost to the page, Enter is a press, and a press puts the card away) */
+    if (t.dataset.act === 'next') { AU.select(); ballCard(nextRackBall(t.dataset.id).id); if (!e.detail) { const n = $('cardBody').querySelector('[data-act="next"]'); if (n) n.focus(); } }
     else if (t.dataset.act === 'take') { chooseBall(t.dataset.id); dressBall(PHYS.ballMesh); menuRefresh('shop'); AU.coin(); FX.buzz(10); sheet('card', false); $('cardArt').style.background = ''; UI.say(pick(['Pearl slides it across. "Bring it back."', 'It fits. Mostly.', 'A good ball. Do not tell the others.']), 2.4); }
   });
   $('cardClose').addEventListener('click', () => { $('cardArt').style.background = ''; });
@@ -371,9 +455,37 @@ function bindBallCard() {
    comes up, or there would be nothing on the screen to tap */
 function lanesClose() { sheet('lanes', false); if (!state.started && !MENU.on) menuOpen(); }
 /* a cut to black and back, for the door */
-function curtain(fn) { const c = $('curtain'); c.classList.add('on'); P.lock = true; setTimeout(() => { try { fn(); } finally { c.classList.remove('on'); P.lock = false; } }, 340); }
+function curtain(fn) { const c = $('curtain'); c.classList.add('on'); P.lock = true; later(() => { try { fn(); } finally { c.classList.remove('on'); P.lock = false; } }, 340); }
 /* Start over asks twice */
-function twice(el, fn) { let armed = 0; const label = el.textContent; return () => { if (armed && Date.now() - armed < 4000) { fn(); return; } armed = Date.now(); el.textContent = 'Sure? Tap again'; AU.pop(); setTimeout(() => { el.textContent = label; armed = 0; }, 4000); }; }
+function twice(el, fn) { let armed = 0; const label = el.textContent; return () => { if (armed && Date.now() - armed < CONFIRM_GAP) return; if (armed && Date.now() - armed < 4000) { fn(); return; } armed = Date.now(); el.textContent = INPUT.mode === 'touch' ? 'Sure? Tap again' : 'Sure? Press again'; AU.pop(); setTimeout(() => { el.textContent = label; armed = 0; }, 4000); }; }
+
+/* Start over in the same page (spec 1.7): the old evening stopped where it stands (a ball, a cartoon, the train, a
+   sheet, a toast queued), state a fresh visit's with the switches kept (state.js freshEvening, which also makes every
+   timer of the old evening do nothing), and the evening back at the front door. No page load, so an Xbox pad stays */
+const SPAWN = { x: P.x, z: P.z, yaw: P.yaw };
+/* the HUD's words as the page first had them (Lane –, Frame 1, Score 0): put back, element by element */
+const HUD0 = Array.from(document.querySelectorAll('#hud [id]')).map((e) => [e.id, e.textContent, e.hidden]);
+function hudFresh() { for (const [id, t, h] of HUD0) { const e = document.getElementById(id); if (e) { if (!e.children.length) e.textContent = t; e.hidden = h; } } }                       /* where a fresh visit puts him (player.js), before a save moves him */
+function eveningAgain() {
+  throwAbort();
+  if (RIDE.on) rideStop();
+  if (MATCH.on) matchQuit(false);
+  cartoonStop(); bagClose();
+  ['menu', 'card', 'lanes', 'ending', 'pass'].forEach((id) => sheet(id, false)); PADCHECK.close();
+  DLG.hide(); PANELS.reset(); BUB.clear(); UI.hush(); UI.hint(''); UI.hint2(''); $('prompt').innerHTML = ''; $('hint2').textContent = ''; $('toast').textContent = ''; FX.fadeWords(); FX.letterbox(false); FX.lines(0);
+  $('curtain').classList.remove('on'); P.lock = false;
+  freshEvening();
+  nearest = null; lastHint = ''; laneArm = null; trophyIdx = 0; posT = 0; ambT = 6; tAcc = 0;
+  for (const n of TOWN) { n.idx = 0; n.dlg = false; }
+  cartoonFresh(); playerShoes(false); dressBall(PHYS.ballMesh); placePlayer(SPAWN.x, SPAWN.z, SPAWN.yaw);
+  for (let i = 0; i < LANES.length; i++) if (i !== 0 && i !== 4) laneMonitor(i, ['LANE ' + (i + 1), 'OPEN']);
+  idleMonitors();
+  try { if (CARTOON.trip) CARTOON.trip.state(); } catch (e) {}        /* the trip home's deal, drawn as a fresh visit draws it at the front door */
+  hudFresh();
+  UI.hud(false); UI.btnLabels(); bowlersShow(); $('stats').classList.toggle('on', !!state.stats);
+  saveNow();
+  hubCamReset(); menuOpen({ intro: true }); menuRefresh();
+}
 
 /* the daily strip, to the clipboard (from the click itself, which the browser needs); if the clipboard is shut, the
    strip is selected for a long-press copy */
@@ -436,8 +548,11 @@ function readBeat(dt) {
 function loop() {
   requestAnimationFrame(loop);
   PADS.tick();
+  try { PADCHECK.tick(Math.min(0.25, clock ? performance.now() / 1000 - clock : 0)); } catch (e) {}      /* real time: the 0.7 s hold is the same at 10 frames a second */
   const now = performance.now() / 1000; if (!clock) clock = now;
   const real = now - clock, raw = Math.min(0.05, real); clock = now;
+  sheetNavTick(raw);                                         /* a pad on the sheets: the focus kept in the one on top, the d-pad walks it */
+  if (probeUp()) return;                                     /* the probe's sheet: nothing behind it moves or draws (its run has the page to itself) */
   TIME.update(raw);
   const dt = raw * TIME.scale; tAcc += dt;
   govTick(real);
@@ -474,7 +589,8 @@ function loop() {
   BEAT.setLevel(CARTOON.on ? 0.12 : THEATER_SLOW() ? 0.3 : 0.55);
   jrTick(live || MENU.on ? raw : 0);                           /* JR takes the poses set this frame (and holds still under a sheet) */
   castTick(live || MENU.on ? raw : 0);                         /* and so does the cast, the box people's bodies */
-  if (!CARTOON.covering) renderer.render(scene, cam);        /* nothing to draw under a cartoon that covers the screen */
+  CRISP.want = MENU.on;                                      /* the front door's words at the screen's pixels while it is the menu (render.js CRISP) */
+  if (!CARTOON.covering) draw();                             /* nothing to draw under a cartoon that covers the screen */
   if (MATCH.wantShot) { const tag = MATCH.wantShot; MATCH.wantShot = null; const s = snapshot(192); if (s) MATCH.shots[tag] = s; }
   statsTick(real, () => 'tri ' + renderer.info.render.triangles + ' · calls ' + renderer.info.render.calls + ' · ' + (MATCH.on ? MATCH.phase : CAMH.zone));
 }
@@ -515,7 +631,7 @@ function testSim(o, opts) {
   while (t < 9) {
     physTick(1 / 120); t += 1 / 120;
     const b = PHYS.ball.position, since = PHYS.firstHit ? PHYS.t - PHYS.firstHit : 0;
-    if ((PHYS.t > 1.0 && atRest()) || PHYS.t > 6.5 || since > 3.4 || (PHYS.gutter && b.z > LANE.deckEnd && PHYS.t > 2.6) || (b.z > LANE.deckEnd + 0.3 && !PHYS.firstHit && PHYS.t > 2.2)) break;
+    if ((PHYS.t > 1.0 && atRest()) || PHYS.t > 6.5 || since > 3.4 || (PHYS.gutter && b.z > LANE.deckEnd && PHYS.t > 2.6) || (b.z > LANE.deckEnd + 0.3 && !PHYS.firstHit && PHYS.t > 2.2 && !PHYS.pins.some(p => p.swatted))) break;   /* a swatted pin is let land */
   }
   const after = readPins(); PHYS.events.length = 0;
   if (opts.wear) wear(lane);
@@ -533,4 +649,6 @@ function testBowl(power, angle, spin) {
   return true;
 }
 
-boot();
+/* under a test driver the lane cartoons all load before the game starts, as they did when the page imported them all
+   (cartoons/player.js); a player's page loads each as it is dealt */
+if (toonsEager()) toonLoadAll().then(boot, boot); else boot();

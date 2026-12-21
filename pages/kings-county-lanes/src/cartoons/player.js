@@ -12,121 +12,176 @@ import { state, save } from '../core/state.js';
 import { W, H, INK, COL, FONT, seg, lerp, E, rnd, text, Pen, oval, pin, MOTION, PLAY } from './kit.js';
 import { makeSfx } from './sfx.js';
 import { clipLoad } from './clip.js';
-import { BOTTOMLESS } from './bottomless.js';
-import { ITEXPLORED } from './itexplored.js';
-import { MERCY } from './mercy.js';
-import { TWOISLANDS } from './twoislands.js';
-import { TAUNT } from './taunt.js';
-import { ROLLCALL } from './rollcall.js';
-import { NIBBLE } from './nibble.js';
-import { GHOST } from './ghost.js';
-import { NOTHUMBS } from './nothumbs.js';
-import { EXPRESS } from './express.js';
-import { HOMEVIDEO } from './homevideo.js';
-import { OPERATORS } from './operators.js';
-import { EMPLOYEE } from './employee.js';
-import { HOTLINE } from './hotline.js';
-import { PARDON } from './pardon.js';
-import { SIDEDOOR } from './sidedoor.js';
-import { CLIPPINGS } from './clippings.js';
-import { FORECAST } from './forecast.js';
-import { EULOGY } from './eulogy.js';
-import { ROADTEST } from './roadtest.js';
-import { OPENING } from './opening.js';
-import { DOUBLEFEATURE } from './doublefeature.js';
-import { SIGNEDFOR } from './signedfor.js';
-import { HAMBONE } from './hambone.js';
-import { DOORS } from './doors.js';
-import { LIBRARY } from './library.js';
-import { FIVEALARM } from './fivealarm.js';
-import { PRESSCONF } from './pressconf.js';
-import { TECHDIFF } from './techdiff.js';
-import { CHANNELSURF } from './channelsurf.js';
-import { CHAIN } from './chain.js';
-import { MUSEUM } from './museum.js';
-import { GLASS } from './glass.js';
-import { LONGWAY } from './longway.js';
-import { TENCOUNT } from './tencount.js';
-import { DINNER } from './dinner.js';
-import { REVISION } from './revision.js';
-import { SPAREKEY } from './sparekey.js';
-import { BUMPERS } from './bumpers.js';
-import { STANDOFF } from './standoff.js';
-import { WARSTORIES } from './warstories.js';
-import { HALFTIME } from './halftime.js';
-import { WITNESS } from './witness.js';
-import { SKETCH } from './sketch.js';
 import { isTrip, tripInit, tripCount, tripPick, tripPlayed } from './tripdeal.js';
-import { TAKEANUMBER } from './takeanumber.js';
-import { SERVICECHANGE } from './servicechange.js';
-import { DEEPSTORAGE } from './deepstorage.js';
-import { BREAKROOM } from './breakroom.js';
 
-export const TOONS = { bottomless: BOTTOMLESS, itexplored: ITEXPLORED, mercy: MERCY, twoislands: TWOISLANDS, taunt: TAUNT, rollcall: ROLLCALL, nibble: NIBBLE, ghost: GHOST, nothumbs: NOTHUMBS, express: EXPRESS, homevideo: HOMEVIDEO, operators: OPERATORS, employee: EMPLOYEE, hotline: HOTLINE,
-  pardon: PARDON, sidedoor: SIDEDOOR, clippings: CLIPPINGS, forecast: FORECAST, eulogy: EULOGY, roadtest: ROADTEST,
-  opening: OPENING, doublefeature: DOUBLEFEATURE, signedfor: SIGNEDFOR, hambone: HAMBONE, doors: DOORS, library: LIBRARY,
-  fivealarm: FIVEALARM, pressconf: PRESSCONF, techdiff: TECHDIFF, channelsurf: CHANNELSURF, chain: CHAIN, museum: MUSEUM, glass: GLASS, longway: LONGWAY, tencount: TENCOUNT, dinner: DINNER, revision: REVISION, sparekey: SPAREKEY, bumpers: BUMPERS, standoff: STANDOFF, warstories: WARSTORIES, halftime: HALFTIME, witness: WITNESS, sketch: SKETCH,
-  takeanumber: TAKEANUMBER, servicechange: SERVICECHANGE, deepstorage: DEEPSTORAGE, breakroom: BREAKROOM };
+/* the 48 cartoons load as they are dealt (v0.2.51), not with the page: a session sees a handful, and the 0.8 MB of
+   them was a quarter of what the first visit fetched before the door came up. Here is what the game needs before one
+   is in: each one's id (its file), the name it exports, its number and its title (the menu's watch row) */
+const CAT = [
+  ['bottomless', 'BOTTOMLESS', 37, 'Bottomless'],
+  ['itexplored', 'ITEXPLORED', 88, 'It Explored'],
+  ['mercy', 'MERCY', 63, 'Mercy'],
+  ['twoislands', 'TWOISLANDS', 78, 'Two Islands'],
+  ['taunt', 'TAUNT', 115, 'Taunt'],
+  ['rollcall', 'ROLLCALL', 123, 'Roll Call'],
+  ['nibble', 'NIBBLE', 109, 'A Nibble'],
+  ['ghost', 'GHOST', 105, 'Ghost'],
+  ['nothumbs', 'NOTHUMBS', 134, 'No Thumbs'],
+  ['express', 'EXPRESS', 34, 'Express'],
+  ['homevideo', 'HOMEVIDEO', 137, 'Home Video'],
+  ['operators', 'OPERATORS', 142, 'Operators Are Standing By'],
+  ['employee', 'EMPLOYEE', 141, 'Employee of the Month'],
+  ['hotline', 'HOTLINE', 140, 'The Hotline'],
+  ['pardon', 'PARDON', 14, 'The Pardon'],
+  ['sidedoor', 'SIDEDOOR', 2, 'The Side Door'],
+  ['clippings', 'CLIPPINGS', 114, 'The Clippings'],
+  ['forecast', 'FORECAST', 144, 'Five-Day Forecast'],
+  ['eulogy', 'EULOGY', 145, 'The Eulogy'],
+  ['roadtest', 'ROADTEST', 146, 'The Road Test'],
+  ['opening', 'OPENING', 32, 'Opening Night'],
+  ['doublefeature', 'DOUBLEFEATURE', 10, 'Double Feature'],
+  ['signedfor', 'SIGNEDFOR', 6, 'Signed For'],
+  ['hambone', 'HAMBONE', 17, 'Hambone'],
+  ['doors', 'DOORS', 27, 'Doors Closing'],
+  ['library', 'LIBRARY', 31, 'The Library'],
+  ['fivealarm', 'FIVEALARM', 19, 'Five Alarm'],
+  ['pressconf', 'PRESSCONF', 20, 'Press Conference'],
+  ['techdiff', 'TECHDIFF', 21, 'Technical Difficulties'],
+  ['channelsurf', 'CHANNELSURF', 22, 'Channel Surf'],
+  ['chain', 'CHAIN', 23, 'Chain of Events'],
+  ['museum', 'MUSEUM', 24, 'The Whole Museum'],
+  ['glass', 'GLASS', 51, 'The Glass'],
+  ['longway', 'LONGWAY', 36, 'The Long Way Down'],
+  ['tencount', 'TENCOUNT', 49, 'Ten Count'],
+  ['dinner', 'DINNER', 46, 'Dinner Party'],
+  ['revision', 'REVISION', 74, 'Revision'],
+  ['sparekey', 'SPAREKEY', 70, 'The Spare Key'],
+  ['bumpers', 'BUMPERS', 98, 'Bumpers'],
+  ['standoff', 'STANDOFF', 86, 'Standoff'],
+  ['warstories', 'WARSTORIES', 119, 'War Stories'],
+  ['halftime', 'HALFTIME', 125, 'Halftime'],
+  ['witness', 'WITNESS', 111, 'Witness Protection'],
+  ['sketch', 'SKETCH', 107, 'The Sketch'],
+  ['takeanumber', 'TAKEANUMBER', 147, 'Take a Number'],
+  ['servicechange', 'SERVICECHANGE', 148, 'Service Change'],
+  ['deepstorage', 'DEEPSTORAGE', 149, 'Deep Storage'],
+  ['breakroom', 'BREAKROOM', 150, 'The Break Room'],
+];
+export const META = Object.fromEntries(CAT.map(([id, name, no, title]) => [id, { id, name, no, title }]));
+/* the specs, as they arrive. The dealer loads the one it deals (and the next in that kind's bag); a lane warms the
+   first of every kind, since the first of each kind in a game always plays; one not in by the end of its reaction is
+   skipped, as a cartoon that fails to load always was. Under a test driver they all load before the game starts, as
+   they did when the page imported them (window.__BK_LAZY keeps them lazy for the checks that want that) */
+export const TOONS = {};
+const LOADING = {}, TRIES = {};
+export function toonLoad(id) {
+  if (TOONS[id]) return Promise.resolve(TOONS[id]);
+  const c = META[id]; if (!c) return Promise.resolve(null);
+  /* a browser keeps a module that failed to arrive as failed: a later try asks for it under a fresh address */
+  const n = TRIES[id] = (TRIES[id] || 0) + (LOADING[id] ? 0 : 1);
+  return LOADING[id] || (LOADING[id] = import('./' + id + '.js' + (n > 1 ? '?try=' + n : '')).then((m) => (TOONS[id] = m[c.name] || null), (e) => { delete LOADING[id]; console.warn('cartoon ' + id + ' did not load', e); return null; }));
+}
+export const toonsEager = () => { try { return navigator.webdriver === true && !window.__BK_LAZY; } catch (e) { return false; } };
+export function toonLoadAll() { return Promise.all(CAT.map(([id]) => toonLoad(id))); }
 const ORDER = ['bottomless', 'itexplored', 'mercy', 'twoislands', 'taunt', 'rollcall', 'nibble', 'ghost', 'nothumbs', 'express', 'homevideo', 'operators', 'employee', 'hotline', 'pardon', 'sidedoor', 'clippings', 'forecast', 'eulogy', 'roadtest', 'opening', 'doublefeature', 'signedfor', 'hambone', 'doors', 'library', 'fivealarm', 'pressconf', 'techdiff', 'channelsurf', 'chain', 'museum', 'glass', 'longway', 'tencount', 'dinner', 'revision', 'sparekey', 'bumpers', 'standoff', 'warstories', 'halftime', 'witness', 'sketch', 'takeanumber', 'servicechange', 'deepstorage', 'breakroom'];
-/* what deals on what: the first play of each kind in a bowler's game always gets its cartoon, any later one one time
-   in three (the design doc's "How they play"; the rest of the pools come as the cartoons do) */
-const POOLS = { strike: ['bottomless', 'nothumbs', 'express', 'glass', 'longway', 'tencount', 'dinner'], gutter: ['itexplored', 'hotline', 'bumpers'], spare: ['mercy', 'homevideo', 'revision', 'sparekey'], split: ['twoislands', 'forecast', 'standoff'], nine: ['taunt', 'employee', 'warstories'], open: ['rollcall', 'operators', 'halftime'], few: ['nibble', 'eulogy', 'witness'], miss: ['ghost', 'roadtest', 'sketch'] };
-/* special plays ("How they play": they outrank everything and deal every time): the outcome's tags, rarest first, what
-   each deals, and the kind of ball it must be when the tag alone does not say (any ball thrown with focus is tagged
-   focus; The Library is a focus throw that struck). A special pool deals each of its cartoons once a session (once it
-   has played: one dealt and dropped, a lane left mid-reaction, is still to come); once it runs dry the play falls back
-   to its ordinary pool and its odds. A pool deals in its own order: the streak's five escalate, one more each strike
-   past the fourth (a fire, a press conference, the station off the air, every channel, a chain across Brooklyn) */
-const SPECIAL = [['perfect', ['museum']], ['streak', ['fivealarm', 'pressconf', 'techdiff', 'channelsurf', 'chain']],
-  ['fourbagger', ['hambone']], ['turkey', ['pardon']], ['messenger', ['signedfor']], ['focus', ['library'], 'strike'], ['splitmade', ['doors']],
-  ['double', ['doublefeature']], ['brooklyn', ['sidedoor']], ['firststrike', ['opening']]];
-/* the doc's "Fit": a cartoon about one kind of a ball, held back from its pool until that ball comes (then it goes
-   first, once a session): The Clippings is a ringing 10 or 7, so it waits for a nine that rang */
-const FITS = { nine: [['ringing', 'clippings']] };
+/* what deals on what (v0.2.60, the second look: one cartoon a frame, at its end). A ball that leaves pins for the same
+   bowler's next ball deals nothing: the wait between a first ball and its spare try is the reaction and the sweep, no
+   more. At a frame's end a strike or a spare deals its own kind; an open frame deals its first ball's kind when that
+   was a split, a nine or a few (the cartoons about a first ball, which happen on no other ball), and otherwise its last
+   ball's (open, gutter, miss). The first of a kind in a bowler's game plays, a later one one time in three, and never
+   more than CAP ordinary cartoons in one bowler's game (the design doc's "How they play") */
+export const CAP = 3;
+export const POOLS = { strike: ['bottomless', 'nothumbs', 'express', 'glass', 'longway', 'tencount', 'dinner'], gutter: ['itexplored', 'hotline', 'bumpers'], spare: ['mercy', 'homevideo', 'revision', 'sparekey'], split: ['twoislands', 'forecast', 'standoff'], nine: ['taunt', 'employee', 'warstories'], open: ['rollcall', 'operators', 'halftime'], few: ['nibble', 'eulogy', 'witness'], miss: ['ghost', 'roadtest', 'sketch'] };
+const FIRST_KINDS = ['split', 'nine', 'few'];
+/* special plays ("How they play": they outrank everything, the cap too, and deal every time; each ends a frame): the
+   outcome's tags, rarest first, what each deals, and the kind of ball it must be when the tag alone does not say (any
+   ball thrown with focus is tagged focus; The Library is a focus throw that struck). A streak's are its milestones:
+   the turkey, the fifth in a row (only the fifth) and the 300. A special pool deals each of its cartoons once a session
+   (once it has played: one dealt and dropped, a lane left mid-reaction, is still to come); once it runs dry the play
+   falls back to its ordinary kind and its odds */
+const SPECIAL = [['perfect', ['museum']], ['streak', ['fivealarm'], 'strike', 5],
+  ['turkey', ['pardon']], ['messenger', ['signedfor']], ['focus', ['library'], 'strike'], ['splitmade', ['doors']],
+  ['brooklyn', ['sidedoor']], ['firststrike', ['opening']]];
+/* the doc's "Fit": a cartoon about one kind of a ball goes first when an ordinary cartoon of its kind is due on that
+   ball (each once a session, then the kind's own bag), so it turns up at ordinary odds and never by force: Double
+   Feature on a double, Hambone on a fourth strike in a row, and past the fifth the streak's next escalation not yet seen
+   (a press conference, the station off the air, every channel, a chain across Brooklyn); The Clippings on a nine that
+   rang (the first ball's ringing tag, at the frame's end) */
+const FITS = { strike: [['double', ['doublefeature']], ['fourbagger', ['hambone']], ['streak', ['pressconf', 'techdiff', 'channelsurf', 'chain'], 6]], nine: [['ringing', ['clippings']]] };
 const SPENT = new Set();
 let DEALT = null;                         /* the last cartoon dealt and the ball it was dealt for, so it can know its ball */
-const SEEN = new WeakMap();
 /* the ball's trip home (tripdeal.js): one ball in every thirty the set follows the ball under the lanes. The count is in
    the save, so it carries from one evening to the next. A trip takes the place of its ball's ordinary cartoon (and does
-   not use up that kind's first of the game); a special play keeps its own, and the trip is owed to the next ball. It is
-   owed until it has played: one dealt and dropped (the lane left mid-reaction) is still to come */
+   not use up that kind's first of the game, nor count to the cap); a special play keeps its own, and the trip is owed
+   to the next ball that ends a frame (every ball is still counted). It is owed until it has played: one dealt and
+   dropped (the lane left mid-reaction) is still to come */
 const trip = () => (state.seen.trip = tripInit(state.seen.trip, Math.random));
-export function dealCartoon(o, g) {
+/* ctx (match.js settle): leave, this ball leaves pins for the same bowler's next ball; first, the outcome of the ball
+   that made the leave this one was thrown at (kept in memory only: a game resumed between the two deals the last
+   ball's kind). Without ctx it deals as a frame's last ball with no first ball kept */
+export function dealCartoon(o, g, ctx) {
   if (!o || state.cartoons === false) return null;
-  const owed = tripCount(trip(), Math.random); save();
-  const tags = o.tags || [];
-  let seen = g ? SEEN.get(g) : null; if (g && !seen) { seen = new Set(); SEEN.set(g, seen); }
-  for (const [tag, ids, type] of SPECIAL) {
-    if (!tags.includes(tag) || (type && o.type !== type)) continue;
+  const owed = tripCount(trip(), Math.random); save();             /* every ball counts toward the trip */
+  if (ctx && ctx.leave) return null;                              /* pins left for the next ball: nothing now (an owed trip stays owed) */
+  const tags = o.tags || [], first = ctx && ctx.first ? ctx.first : null;
+  const seen = g ? (g.toons = g.toons || { n: 0, kinds: [] }) : null;    /* kept on the game, and so with the save (scoring.js) */
+  const see = (k) => { if (seen && !seen.kinds.includes(k)) seen.kinds.push(k); };
+  for (const [tag, ids, type, streak] of SPECIAL) {
+    if (!tags.includes(tag) || (type && o.type !== type) || (streak && o.streak !== streak)) continue;
     const id = ids.find((x) => !SPENT.has(x));
-    if (id) { if (seen) seen.add(o.type); return dealt(id, o); }
+    if (id) { see(o.type); return dealt(id, o); }
   }
   if (owed) return dealt(tripPick(trip(), Math.random), o);
-  const pool = POOLS[o.type]; if (!pool || !pool.length) return null;
-  const first = seen ? !seen.has(o.type) : true; if (seen) seen.add(o.type);
-  if (!first && Math.random() > 1 / 3) return null;
-  const fit = (FITS[o.type] || []).find(([tag, id]) => tags.includes(tag) && !SPENT.has(id));
-  if (fit) return dealt(fit[1], o);
-  return dealt(fromBag(o.type, pool), o);
+  const kind = o.type === 'strike' || o.type === 'spare' ? o.type : first && FIRST_KINDS.includes(first.type) ? first.type : o.type;
+  const about = kind === o.type ? o : first;                      /* the ball the cartoon is about */
+  const pool = POOLS[kind]; if (!pool || !pool.length) return null;
+  if (seen && seen.n >= CAP) return null;                         /* three ordinary cartoons in this bowler's game already */
+  const isFirst = seen ? !seen.kinds.includes(kind) : true; see(kind);
+  if (!isFirst && Math.random() > 1 / 3) return null;
+  if (seen) seen.n++;
+  const aboutTags = (about && about.tags) || [];
+  for (const [tag, ids, min] of FITS[kind] || []) {
+    if (!aboutTags.includes(tag) || (min && !(about.streak >= min))) continue;
+    const id = ids.find((x) => !SPENT.has(x));
+    if (id) return dealt(id, about);
+  }
+  return dealt(fromBag(kind, pool), about);
 }
-const dealt = (id, o) => { DEALT = { id, o }; return id; };
+const dealt = (id, o) => { DEALT = { id, o }; toonLoad(id); return id; };
 /* a pool deals every one of its cartoons once, in a shuffled order, before any comes round again, and never the same
    one twice running across the reshuffle (the design doc's rule) */
 const BAGS = {}, LAST = {};
+function shuffleBag(type, pool) {
+  const bag = BAGS[type] = pool.slice();
+  for (let i = bag.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const x = bag[i]; bag[i] = bag[j]; bag[j] = x; }
+  if (bag.length > 1 && bag[bag.length - 1] === LAST[type]) { const x = bag[0]; bag[0] = bag[bag.length - 1]; bag[bag.length - 1] = x; }
+  return bag;
+}
 function fromBag(type, pool) {
   let bag = BAGS[type];
-  if (!bag || !bag.length) {
-    bag = BAGS[type] = pool.slice();
-    for (let i = bag.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const x = bag[i]; bag[i] = bag[j]; bag[j] = x; }
-    if (bag.length > 1 && bag[bag.length - 1] === LAST[type]) { const x = bag[0]; bag[0] = bag[bag.length - 1]; bag[bag.length - 1] = x; }
-  }
-  const id = bag.pop(); LAST[type] = id; return id;
+  if (!bag || !bag.length) bag = shuffleBag(type, pool);
+  const id = bag.pop(); LAST[type] = id;
+  if (bag.length) toonLoad(bag[bag.length - 1]);                /* the next one this kind deals, ahead of its ball */
+  return id;
+}
+/* a lane: each kind's bag is shuffled now, and the first of each loads (the first of a kind in a game always plays),
+   with the first strike's own */
+/* a fresh evening (Start over in the same page): the deals start again as a fresh visit's */
+export function cartoonFresh() { DEALT = null; for (const k of Object.keys(BAGS)) delete BAGS[k]; for (const k of Object.keys(LAST)) delete LAST[k]; watchI = ORDER.indexOf('takeanumber'); }
+export function cartoonWarm() {
+  for (const [type, pool] of Object.entries(POOLS)) { if (!BAGS[type] || !BAGS[type].length) shuffleBag(type, pool); toonLoad(BAGS[type][BAGS[type].length - 1]); }
+  toonLoad('opening');
 }
 /* the menu's "watch": the next cartoon in the catalogue each time, starting at the newest (the four trips, which
    otherwise come one ball in thirty), then round through the rest */
 let watchI = ORDER.indexOf('takeanumber');
-export function watchLabel() { const S = TOONS[ORDER[watchI % ORDER.length]]; return 'No. ' + S.no + ' \u00b7 ' + S.title; }
-export function watchPlay() { const id = ORDER[watchI++ % ORDER.length]; return cartoonPlay(id, { hold: true }); }
+export function watchLabel() { const S = META[ORDER[watchI % ORDER.length]]; return 'No. ' + S.no + ' \u00b7 ' + S.title; }
+export function watchPlay() {
+  const id = ORDER[watchI++ % ORDER.length];
+  if (TOONS[id]) return cartoonPlay(id, { hold: true });
+  toonLoad(id).then((S) => { if (S && !T.on) cartoonPlay(id, { hold: true }); });              /* a beat later, once it is in */
+  return true;
+}
 
 const ON_T = 0.26, TITLE_T = 1.05, OFF_T = 0.3, GUARD = 0.35;
 export const CARTOON = {

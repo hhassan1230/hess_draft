@@ -6,19 +6,33 @@
 <!-- soft launch: unlisted, kept out of search until the throw is right -->
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#0F1A2C">
-<meta name="description" content="Kings County Lanes: a PSX-style bowling night in Brooklyn, from Made in Brooklyn Games.">
+<meta name="description" content="A PSX-style bowling night in Brooklyn, from Made in Brooklyn Games.">
 <link rel="canonical" href="https://hessvacio.com/pages/kings-county-lanes/">
-<!-- share tags, as Place of Sands has them; no picture yet (a 1200 x 630 share.jpg beside this page would add one) -->
+<!-- share tags: a link preview reads these from the page as sent (no script runs for it). The picture is share.jpg
+     beside this page, 1200 x 630, a JPEG under 300 KB (WhatsApp's limit is the tightest); a new picture wants a new
+     file name, or the apps keep showing the old one. icon.png is the icon for the apps that do not read SVG -->
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Made in Brooklyn Games">
+<meta property="og:locale" content="en_US">
 <meta property="og:title" content="Kings County Lanes">
-<meta property="og:description" content="Kings County Lanes: a PSX-style bowling night in Brooklyn, from Made in Brooklyn Games.">
+<meta property="og:description" content="A PSX-style bowling night in Brooklyn, from Made in Brooklyn Games.">
 <meta property="og:url" content="https://hessvacio.com/pages/kings-county-lanes/">
-<meta name="twitter:card" content="summary">
+<meta property="og:image" content="https://hessvacio.com/pages/kings-county-lanes/share.jpg">
+<meta property="og:image:secure_url" content="https://hessvacio.com/pages/kings-county-lanes/share.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="JR outside Kings County Lanes at night, under the lit BOWL marquee, with the el and the brownstones down the block">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Kings County Lanes">
-<meta name="twitter:description" content="Kings County Lanes: a PSX-style bowling night in Brooklyn, from Made in Brooklyn Games.">
+<meta name="twitter:description" content="A PSX-style bowling night in Brooklyn, from Made in Brooklyn Games.">
+<meta name="twitter:image" content="https://hessvacio.com/pages/kings-county-lanes/share.jpg">
+<meta name="twitter:image:alt" content="JR outside Kings County Lanes at night, under the lit BOWL marquee, with the el and the brownstones down the block">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="icon" href="icon.png" type="image/png" sizes="180x180">
+<link rel="apple-touch-icon" href="icon.png">
 <title>Kings County Lanes</title>
+<meta name="claude:search" content="A 3D bowling game for the phone, set in a Brooklyn bowling alley drawn in a chunky late-90s console style. You pick a ball from the rack, line up a board, time the throw and hook it into the pocket, with focus-throw tricks for each ball, a daily lane, challenges and a museum of trial realms. Plays like a PlayStation-era arcade bowler with cartoon interludes between frames.">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!-- the import map first: a module preload resolves its imports as it arrives, so the map has to be in place -->
 <script type="importmap">
@@ -29,7 +43,7 @@
 } }
 </script>
 <!-- the game's modules, asked for all at once: found one import at a time, they took three or four round trips -->
-<link rel="modulepreload" href="vendor/three/three.min.js"><link rel="modulepreload" href="vendor/cannon-es.min.js"><link rel="modulepreload" href="vendor/three/addons/utils/BufferGeometryUtils.js"><link rel="modulepreload" href="src/bowling/ballreturn.js"><link rel="modulepreload" href="src/bowling/balls.js"><link rel="modulepreload" href="src/bowling/cameras.js"><link rel="modulepreload" href="src/bowling/daily.js"><link rel="modulepreload" href="src/bowling/match.js"><link rel="modulepreload" href="src/bowling/oil.js"><link rel="modulepreload" href="src/bowling/outcomes.js"><link rel="modulepreload" href="src/bowling/physics.js"><link rel="modulepreload" href="src/bowling/scoring.js"><link rel="modulepreload" href="src/bowling/setter.js"><link rel="modulepreload" href="src/bowling/theater.js"><link rel="modulepreload" href="src/bowling/throw.js"><link rel="modulepreload" href="src/bowling/trials.js"><link rel="modulepreload" href="src/cartoons/bottomless.js"><link rel="modulepreload" href="src/cartoons/ghost.js"><link rel="modulepreload" href="src/cartoons/itexplored.js"><link rel="modulepreload" href="src/cartoons/kit.js"><link rel="modulepreload" href="src/cartoons/mercy.js"><link rel="modulepreload" href="src/cartoons/nibble.js"><link rel="modulepreload" href="src/cartoons/player.js"><link rel="modulepreload" href="src/cartoons/rollcall.js"><link rel="modulepreload" href="src/cartoons/sets.js"><link rel="modulepreload" href="src/cartoons/sfx.js"><link rel="modulepreload" href="src/cartoons/taunt.js"><link rel="modulepreload" href="src/cartoons/twoislands.js"><link rel="modulepreload" href="src/cartoons/factory.js"><link rel="modulepreload" href="src/cartoons/nothumbs.js"><link rel="modulepreload" href="src/cartoons/clip.js"><link rel="modulepreload" href="src/cartoons/express.js"><link rel="modulepreload" href="src/cartoons/homevideo.js"><link rel="modulepreload" href="src/cartoons/operators.js"><link rel="modulepreload" href="src/cartoons/employee.js"><link rel="modulepreload" href="src/cartoons/hotline.js"><link rel="modulepreload" href="src/cartoons/pardon.js"><link rel="modulepreload" href="src/cartoons/sidedoor.js"><link rel="modulepreload" href="src/cartoons/clippings.js"><link rel="modulepreload" href="src/cartoons/forecast.js"><link rel="modulepreload" href="src/cartoons/eulogy.js"><link rel="modulepreload" href="src/cartoons/roadtest.js"><link rel="modulepreload" href="src/cartoons/opening.js"><link rel="modulepreload" href="src/cartoons/doublefeature.js"><link rel="modulepreload" href="src/cartoons/signedfor.js"><link rel="modulepreload" href="src/cartoons/hambone.js"><link rel="modulepreload" href="src/cartoons/doors.js"><link rel="modulepreload" href="src/cartoons/library.js"><link rel="modulepreload" href="src/cartoons/fivealarm.js"><link rel="modulepreload" href="src/cartoons/pressconf.js"><link rel="modulepreload" href="src/cartoons/techdiff.js"><link rel="modulepreload" href="src/cartoons/channelsurf.js"><link rel="modulepreload" href="src/cartoons/chain.js"><link rel="modulepreload" href="src/cartoons/museum.js"><link rel="modulepreload" href="src/cartoons/glass.js"><link rel="modulepreload" href="src/cartoons/longway.js"><link rel="modulepreload" href="src/cartoons/tencount.js"><link rel="modulepreload" href="src/cartoons/dinner.js"><link rel="modulepreload" href="src/cartoons/revision.js"><link rel="modulepreload" href="src/cartoons/sparekey.js"><link rel="modulepreload" href="src/cartoons/bumpers.js"><link rel="modulepreload" href="src/cartoons/standoff.js"><link rel="modulepreload" href="src/cartoons/warstories.js"><link rel="modulepreload" href="src/cartoons/halftime.js"><link rel="modulepreload" href="src/cartoons/witness.js"><link rel="modulepreload" href="src/cartoons/sketch.js"><link rel="modulepreload" href="src/cartoons/tripdeal.js"><link rel="modulepreload" href="src/cartoons/trip.js"><link rel="modulepreload" href="src/cartoons/takeanumber.js"><link rel="modulepreload" href="src/cartoons/servicechange.js"><link rel="modulepreload" href="src/cartoons/deepstorage.js"><link rel="modulepreload" href="src/cartoons/breakroom.js"><link rel="modulepreload" href="src/core/audio.js"><link rel="modulepreload" href="src/core/fx.js"><link rel="modulepreload" href="src/core/gov.js"><link rel="modulepreload" href="src/core/input.js"><link rel="modulepreload" href="src/core/render.js"><link rel="modulepreload" href="src/core/state.js"><link rel="modulepreload" href="src/core/ui.js"><link rel="modulepreload" href="src/main.js"><link rel="modulepreload" href="src/menu/faces.js"><link rel="modulepreload" href="src/menu/menu.js"><link rel="modulepreload" href="src/menu/props.js"><link rel="modulepreload" href="src/world/camera.js"><link rel="modulepreload" href="src/world/collide.js"><link rel="modulepreload" href="src/world/floorplan.js"><link rel="modulepreload" href="src/world/hub.js"><link rel="modulepreload" href="src/world/lore.js"><link rel="modulepreload" href="src/world/npcs.js"><link rel="modulepreload" href="src/world/player.js"><link rel="modulepreload" href="src/world/rig.js"><link rel="modulepreload" href="src/world/jr.js"><link rel="modulepreload" href="src/world/castbody.js"><link rel="modulepreload" href="src/world/castfit.js"><link rel="modulepreload" href="src/world/cast.js"><link rel="modulepreload" href="src/world/street.js"><link rel="modulepreload" href="src/street/subway.js"><link rel="modulepreload" href="src/street/cams.js"><link rel="modulepreload" href="src/street/kit.js"><link rel="modulepreload" href="src/street/houses.js"><link rel="modulepreload" href="src/ride/people.js"><link rel="modulepreload" href="src/ride/sets.js"><link rel="modulepreload" href="src/ride/ride.js">
+<link rel="modulepreload" href="vendor/three/three.min.js"><link rel="modulepreload" href="vendor/cannon-es.min.js"><link rel="modulepreload" href="vendor/three/addons/utils/BufferGeometryUtils.js"><link rel="modulepreload" href="src/bowling/exact.js"><link rel="modulepreload" href="src/bowling/ballreturn.js"><link rel="modulepreload" href="src/bowling/balls.js"><link rel="modulepreload" href="src/bowling/bag.js"><link rel="modulepreload" href="src/bowling/cameras.js"><link rel="modulepreload" href="src/bowling/daily.js"><link rel="modulepreload" href="src/bowling/match.js"><link rel="modulepreload" href="src/bowling/oil.js"><link rel="modulepreload" href="src/bowling/outcomes.js"><link rel="modulepreload" href="src/bowling/physics.js"><link rel="modulepreload" href="src/bowling/scoring.js"><link rel="modulepreload" href="src/bowling/setter.js"><link rel="modulepreload" href="src/bowling/theater.js"><link rel="modulepreload" href="src/bowling/throw.js"><link rel="modulepreload" href="src/bowling/trials.js"><link rel="modulepreload" href="src/cartoons/kit.js"><link rel="modulepreload" href="src/cartoons/player.js"><link rel="modulepreload" href="src/cartoons/sfx.js"><link rel="modulepreload" href="src/cartoons/clip.js"><link rel="modulepreload" href="src/cartoons/tripdeal.js"><link rel="modulepreload" href="src/core/audio.js"><link rel="modulepreload" href="src/core/fx.js"><link rel="modulepreload" href="src/core/gov.js"><link rel="modulepreload" href="src/core/input.js"><link rel="modulepreload" href="src/core/render.js"><link rel="modulepreload" href="src/core/state.js"><link rel="modulepreload" href="src/core/ui.js"><link rel="modulepreload" href="src/main.js"><link rel="modulepreload" href="src/menu/faces.js"><link rel="modulepreload" href="src/menu/menu.js"><link rel="modulepreload" href="src/menu/props.js"><link rel="modulepreload" href="src/world/camera.js"><link rel="modulepreload" href="src/world/collide.js"><link rel="modulepreload" href="src/world/floorplan.js"><link rel="modulepreload" href="src/world/hub.js"><link rel="modulepreload" href="src/world/lore.js"><link rel="modulepreload" href="src/world/npcs.js"><link rel="modulepreload" href="src/world/player.js"><link rel="modulepreload" href="src/world/rig.js"><link rel="modulepreload" href="src/world/jr.js"><link rel="modulepreload" href="src/world/castbody.js"><link rel="modulepreload" href="src/world/castfit.js"><link rel="modulepreload" href="src/world/cast.js"><link rel="modulepreload" href="src/world/street.js"><link rel="modulepreload" href="src/street/subway.js"><link rel="modulepreload" href="src/street/cams.js"><link rel="modulepreload" href="src/street/kit.js"><link rel="modulepreload" href="src/street/houses.js"><link rel="modulepreload" href="src/ride/people.js"><link rel="modulepreload" href="src/ride/sets.js"><link rel="modulepreload" href="src/ride/ride.js"><link rel="modulepreload" href="src/ride/link.js">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT,WONK@9..144,400..900,0..100,0..1&family=Space+Grotesk:wght@400;500;600;700&family=Caveat:wght@500;700&family=Barlow+Condensed:wght@500;600;700;800&display=swap">
 <style>
 /* ---- deep-autumn palette: the studio's plum ink and honey, pulled toward October ---- */
@@ -93,10 +107,12 @@ button{font:inherit;color:inherit;touch-action:manipulation;}
 #btnMenu{pointer-events:auto;background:var(--chip);border:1px solid var(--edge);border-radius:6px;width:40px;height:34px;display:grid;place-items:center;cursor:pointer;}
 #btnMenu i{display:block;width:16px;height:2px;background:var(--paper);box-shadow:0 -5px 0 var(--paper),0 5px 0 var(--paper);}
 /* focus meter (Rockstar Table Tennis: good shots fill it, a focus throw spends it) */
-#focus{position:absolute;left:50%;transform:translateX(-50%);top:calc(var(--top) + 100px);width:min(46vw,220px);z-index:6;pointer-events:none;opacity:0;transition:opacity .3s;}
+#focus{position:absolute;left:50%;transform:translateX(-50%);top:calc(var(--top) + 100px);width:min(46vw,220px);z-index:6;pointer-events:none;opacity:0;transition:opacity .3s;
+  background:var(--chip);border:1px solid var(--edge);border-radius:6px;padding:4px 8px 5px;box-sizing:border-box;display:flex;align-items:center;gap:8px;}      /* the meter and the goal are pills like the chips: upright they sit on the neon over the lanes, the brightest band in the room */
 #focus.on{opacity:1;}
-#chal{position:absolute;left:50%;transform:translateX(-50%);top:calc(var(--top) + 128px);z-index:6;pointer-events:none;font:600 12px/1 var(--cond);letter-spacing:.08em;text-transform:uppercase;color:var(--paper2);text-shadow:0 1px 0 #000,0 0 4px rgba(0,0,0,.95),0 0 10px rgba(0,0,0,.7);opacity:0;transition:opacity .3s;white-space:nowrap;max-width:calc(100vw - 24px);overflow:hidden;text-overflow:ellipsis;}
-#chal.on{opacity:.85;}
+#chal{position:absolute;left:50%;transform:translateX(-50%);top:calc(var(--top) + 128px);z-index:6;pointer-events:none;font:600 12px/1 var(--cond);letter-spacing:.08em;text-transform:uppercase;color:var(--paper2);background:var(--chip);border:1px solid var(--edge);border-radius:6px;padding:4px 8px;opacity:0;transition:opacity .3s;white-space:nowrap;max-width:calc(100vw - 24px);overflow:hidden;text-overflow:ellipsis;}
+#chal.on{opacity:1;}
+#stage:has(#ending:not([hidden])) #focus,#stage:has(#ending:not([hidden])) #chal{opacity:0;}      /* the game is over: no meter or goal behind its card */
 #chal b{color:var(--honey);}
 #chal.done{color:var(--mint);}
 #chal i{font-style:normal;color:var(--mint);}
@@ -116,8 +132,8 @@ button{font:inherit;color:inherit;touch-action:manipulation;}
 .bars i{width:22px;height:8px;border-radius:2px;background:rgba(43,27,51,.15);}
 .bars i.on{background:var(--ox);}
 .btn[disabled]{opacity:.55;cursor:default;}
-#focus .lab{font:700 11px/1 var(--cond);letter-spacing:.14em;text-transform:uppercase;color:var(--paper2);text-align:center;margin-bottom:4px;text-shadow:0 1px 0 #000,0 0 4px rgba(0,0,0,.95),0 0 10px rgba(0,0,0,.7);}
-#focus .bar{height:7px;background:rgba(0,0,0,.5);border:1px solid var(--edge);border-radius:4px;overflow:hidden;}
+#focus .lab{font:700 11px/1 var(--cond);letter-spacing:.14em;text-transform:uppercase;color:var(--paper2);text-align:center;}
+#focus .bar{flex:1;height:7px;background:rgba(0,0,0,.5);border:1px solid var(--edge);border-radius:4px;overflow:hidden;}
 #focus .fill{height:100%;width:0;background:linear-gradient(90deg,var(--honey),var(--ember));transition:width .25s;}
 #focus.ready .fill{background:linear-gradient(90deg,var(--mint),#fff);animation:pulse .6s ease-in-out infinite alternate;}
 @keyframes pulse{from{filter:brightness(.9)}to{filter:brightness(1.4)}}
@@ -143,12 +159,12 @@ button{font:inherit;color:inherit;touch-action:manipulation;}
 /* prompt + toasts + dialogue */
 #prompt{position:absolute;left:50%;bottom:calc(var(--bot) + 150px);transform:translateX(-50%);z-index:6;pointer-events:none;font:600 14px/1.2 var(--ui);color:var(--paper);background:var(--chip);border:1px solid var(--edge);border-radius:6px;padding:7px 12px;opacity:0;transition:opacity .2s;white-space:nowrap;}
 #prompt.on{opacity:1;}
-#stage:not(.bowling) #prompt{white-space:normal;max-width:calc(100vw - 32px);box-sizing:border-box;text-align:center;}      /* in the alley the label can be long (two bowlers, a game saved elsewhere, the confirm): it wraps rather than run off a small phone */
+#stage:not(.bowling) #prompt{white-space:normal;width:max-content;max-width:calc(100vw - 32px);box-sizing:border-box;text-align:center;}      /* in the alley the label can be long (two bowlers, a game saved elsewhere, the confirm): it wraps rather than run off a small phone */
 #prompt kbd{font:700 12px/1 var(--cond);background:var(--honey);color:var(--ink);border-radius:3px;padding:2px 5px;margin-right:6px;}
 /* width: max-content, or the box would shrink to the half of the screen right of its left edge (and wrap a line in five) */
 #toast{position:absolute;left:50%;top:calc(var(--top) + 140px);transform:translateX(-50%);z-index:7;pointer-events:none;font:500 15px/1.3 var(--ui);color:var(--paper);background:var(--chip);border:1px solid var(--edge);border-radius:6px;padding:8px 14px;opacity:0;transition:opacity .25s;width:max-content;max-width:min(86vw,560px);box-sizing:border-box;text-align:center;}
 #toast.on{opacity:1;}
-#stage.bowling #toast{top:calc(var(--top) + 150px);}      /* on the lane, clear of the goal line under the focus meter */
+#stage.bowling #toast{top:calc(var(--top) + 158px);}      /* on the lane, clear of the goal line under the focus meter */
 /* a short phone held upright: on the lane the toast sits over the focus meter, not over the pins */
 @media (max-height:700px) and (orientation:portrait){#stage.bowling #toast{top:calc(var(--top) + 96px);}
   #stage.bowling:has(#toast.on) #focus,#stage.bowling:has(#toast.on) #chal{opacity:0;}}
@@ -167,7 +183,7 @@ button{font:inherit;color:inherit;touch-action:manipulation;}
 
 /* big words that pop off the action (STRIKE!, GUTTER…) */
 #words{position:absolute;inset:0;z-index:7;pointer-events:none;overflow:hidden;}
-.word{position:absolute;left:50%;top:31%;transform:translate(-50%,-50%) rotate(-6deg) scale(.4);font:700 clamp(44px,min(13vw,20vh),110px)/1 var(--hand);color:var(--honey);-webkit-text-stroke:3px var(--ink);text-shadow:6px 6px 0 var(--ink);opacity:0;transition:transform .18s cubic-bezier(.2,1.6,.4,1),opacity .18s;white-space:nowrap;}
+.word{position:absolute;left:50%;top:31%;transform:translate(-50%,-50%) rotate(-6deg) scale(.4);font:700 clamp(44px,min(13vw,20vh),110px)/1 var(--hand);color:var(--honey);-webkit-text-stroke:6px var(--ink);paint-order:stroke fill;text-shadow:6px 6px 0 var(--ink);opacity:0;transition:transform .18s cubic-bezier(.2,1.6,.4,1),opacity .18s;white-space:nowrap;}
 .word.on{opacity:1;transform:translate(-50%,-50%) rotate(-6deg) scale(1);}
 .word.out{opacity:0;transform:translate(-50%,-60%) rotate(-4deg) scale(1.15);transition:transform .35s ease-in,opacity .35s;}
 .word.sad{color:var(--paper2);transform:translate(-50%,-50%) rotate(3deg) scale(1);font-size:clamp(36px,min(10vw,16vh),80px);}
@@ -187,15 +203,16 @@ button{font:inherit;color:inherit;touch-action:manipulation;}
 #panels.on{display:block;}
 #panels .dim{position:absolute;inset:0;background:rgba(20,12,24,.55);opacity:0;transition:opacity .3s;}
 #panels.on .dim{opacity:1;}
-#panels .kick{position:absolute;left:50%;top:calc(var(--top) + 18px);transform:translateX(-50%);font:700 14px/1 var(--cond);letter-spacing:.22em;text-transform:uppercase;color:var(--paper);background:var(--ox);border:2px solid var(--ink);padding:7px 14px;box-shadow:4px 4px 0 var(--ink);opacity:0;transition:opacity .25s;}
+#panels .kick{position:absolute;left:50%;top:calc(var(--top) + 18px);transform:translateX(-50%);width:max-content;max-width:calc(100vw - 32px);box-sizing:border-box;font:700 14px/1 var(--cond);letter-spacing:.22em;text-transform:uppercase;color:var(--paper);background:var(--ox);border:2px solid var(--ink);padding:7px 14px;box-shadow:4px 4px 0 var(--ink);opacity:0;transition:opacity .25s;}
 #panels.on .kick{opacity:1;}
 .panel{position:absolute;width:min(44vw,260px);aspect-ratio:4/3;background:var(--paper) radial-gradient(circle at 1px 1px,rgba(43,27,51,.12) 1px,transparent 1.6px) 0 0/7px 7px;border:3px solid var(--ink);box-shadow:6px 6px 0 var(--ink);overflow:hidden;transform:scale(.2) rotate(-14deg);opacity:0;transition:transform .32s cubic-bezier(.2,1.5,.4,1),opacity .2s;}
 .panel.open{opacity:1;transform:scale(1) rotate(var(--rot,-2deg));}
 .panel img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:contrast(1.25) saturate(1.3);image-rendering:pixelated;}
 .panel .cap{position:absolute;left:8px;top:8px;background:var(--paper);color:var(--ink);border:2px solid var(--ink);padding:3px 7px;font:700 11px/1 var(--cond);letter-spacing:.08em;text-transform:uppercase;}
-.panel .big{position:absolute;left:50%;bottom:10px;transform:translateX(-50%) rotate(-4deg);font:700 clamp(28px,7vw,54px)/1 var(--hand);color:var(--honey);-webkit-text-stroke:2px var(--ink);text-shadow:4px 4px 0 var(--ink);white-space:nowrap;}
+.panel .big{position:absolute;left:50%;bottom:10px;transform:translateX(-50%) rotate(-4deg);font:700 clamp(28px,7vw,54px)/1 var(--hand);color:var(--honey);-webkit-text-stroke:4px var(--ink);paint-order:stroke fill;text-shadow:4px 4px 0 var(--ink);white-space:nowrap;}
 .panel .big.sad{color:var(--paper2);}
 .panel .big.ember{color:var(--ember);}
+.panel .big.mint{color:var(--mint);}           /* SPLIT MADE!, MESSENGER!, a streak and a 300, as the words over the lane have them */
 .panel.p0{left:6vw;top:16vh;--rot:-3deg;}
 .panel.p1{right:6vw;top:34vh;--rot:2deg;}
 .panel.p2{left:50%;margin-left:min(-22vw,-130px);top:56vh;--rot:-1deg;}
@@ -237,6 +254,8 @@ button{font:inherit;color:inherit;touch-action:manipulation;}
 #stage.lefty #pad{left:auto;right:calc(22px + var(--right));}
 #stage.lefty #btns{right:auto;left:calc(22px + var(--left));flex-direction:row-reverse;}
 #stage.pad #pad,#stage.pad #btns,#stage.keys #pad,#stage.keys #btns{display:none;}
+/* a pad on a sheet: where A will press (sheetnav.js); the browser's own ring shows only after a key */
+#stage.pad .sheet :focus{outline:3px solid var(--honey);outline-offset:2px;}
 #stage.bowling #pad{display:none;}
 #stage:has(> .sheet:not([hidden])) #pad,#stage:has(> .sheet:not([hidden])) #btns,#stage:has(> #panels.on) #pad,#stage:has(> #panels.on) #btns{display:none;}      /* not behind a sheet (the title, the menu, a card, the end of a game) or the recap, where they did nothing */
 #stage.bowling #btnA{display:none;}
@@ -269,8 +288,47 @@ button{font:inherit;color:inherit;touch-action:manipulation;}
 #hint2{position:absolute;left:50%;bottom:calc(var(--bot) + 96px);transform:translateX(-50%);z-index:6;pointer-events:none;font:600 13px/1.3 var(--ui);color:var(--paper2);text-shadow:0 1px 0 #000;opacity:0;transition:opacity .3s;text-align:center;white-space:nowrap;}
 #hint2.on{opacity:1;}
 #hint2 b{color:var(--honey);font-weight:700;}
+#hint2 .nb{white-space:nowrap;}
 #hint2 b.miss{color:var(--ember);}
 #deckMap i.first{background:var(--ember);border-color:var(--ink);box-shadow:0 0 0 2px rgba(255,122,26,.55);}      /* the first pin the line meets, in ember; the rest of the path in honey */
+
+/* the ball in your hands, under the pin map (v0.2.57): a tap opens the rack */
+#ballChip{position:absolute;right:calc(14px + var(--right));top:calc(var(--top) + 205px);width:64px;z-index:6;display:none;flex-direction:column;align-items:center;gap:3px;padding:6px 2px 5px;box-sizing:border-box;background:var(--chip);border:1px solid var(--edge);border-radius:6px;color:var(--paper2);font:700 10px/1.05 var(--cond);letter-spacing:.05em;text-transform:uppercase;text-align:center;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;}
+#ballChip.on{display:flex;}
+#ballChip .sw{width:30px;height:30px;border-radius:50%;border:2px solid var(--ink);box-shadow:inset -4px -5px 0 rgba(0,0,0,.28);}
+#ballChip .nm{display:block;max-width:60px;}
+#ballChip .tk{display:block;font-weight:600;font-size:9px;color:var(--mint);opacity:.75;}
+#ballChip.ready{border-color:var(--mint);box-shadow:0 0 0 2px rgba(87,230,201,.45);}
+#ballChip.ready .tk{opacity:1;}
+#ballChip:focus-visible{outline:3px solid var(--honey);outline-offset:2px;}
+@media (max-height:500px){#ballChip{top:calc(var(--top) + 117px);}}
+#stage.boxed #ballChip{opacity:0!important;}
+#ballTray{position:absolute;inset:0;z-index:21;display:none;align-items:center;justify-content:center;background:rgba(20,12,24,.55);padding:calc(var(--top) + 12px) calc(12px + var(--right)) calc(var(--bot) + 12px) calc(12px + var(--left));box-sizing:border-box;}
+#ballTray.on{display:flex;}
+#ballTray .tray{background:var(--paper);color:var(--ink);border:2px solid var(--ink);border-radius:6px;box-shadow:6px 6px 0 var(--ink);width:min(94vw,520px);max-height:100%;overflow:auto;padding:12px 12px 10px;box-sizing:border-box;overscroll-behavior:contain;}
+#ballTray .k{margin-bottom:8px;letter-spacing:.12em;line-height:1.25;}
+#ballTray .list{display:grid;gap:6px;}
+@media (max-height:500px){#ballTray .list{grid-template-columns:1fr 1fr 1fr;gap:5px;}#ballTray .tray{width:min(97vw,920px);padding:8px 8px 6px;}#ballTray .k{display:none;}#ballTray .row{padding:5px 6px;gap:7px;}#ballTray .row .sw{width:28px;height:28px;}#ballTray .tx b{font-size:14px;}#ballTray .fe{font-size:12px;line-height:1.2;}#ballTray .tr{font-size:11px;line-height:1.2;}}
+#ballTray .row{display:flex;gap:10px;align-items:center;text-align:left;width:100%;background:rgba(255,255,255,.55);border:2px solid rgba(15,26,44,.22);border-radius:6px;padding:6px 8px;font:inherit;color:inherit;cursor:pointer;box-sizing:border-box;}
+#ballTray .row.on{border-color:var(--ink);background:#fff;}
+#ballTray .row.lock{opacity:.62;cursor:default;}
+#ballTray .row:focus-visible{outline:3px solid var(--honey);outline-offset:1px;}
+#ballTray .row .sw{flex:none;width:34px;height:34px;border-radius:50%;border:2px solid var(--ink);box-shadow:inset -4px -5px 0 rgba(0,0,0,.28);}
+#ballTray .row.lock .sw{filter:grayscale(1) brightness(.65);}
+#ballTray .tx{display:block;min-width:0;}
+#ballTray .tx b{font:800 15px/1.1 var(--cond);letter-spacing:.04em;text-transform:uppercase;}
+#ballTray .tx em{font:600 12px/1 var(--cond);font-style:normal;color:var(--ox);margin-left:6px;}
+#ballTray .tx u{white-space:nowrap;display:inline-block;text-decoration:none;font:700 10px/1 var(--cond);letter-spacing:.12em;text-transform:uppercase;color:#fff;background:var(--olive);border-radius:3px;padding:2px 4px;margin-left:6px;vertical-align:2px;}
+#ballTray .fe{display:block;font:500 13px/1.25 var(--ui);margin-top:2px;}
+#ballTray .tr{display:block;font:600 12px/1.25 var(--ui);color:#16695a;margin-top:2px;}
+#ballTray .row.lock .tr{color:var(--ox);}
+#ballTray .row.shake{animation:bagshake .4s;}
+#ballTray .mus{grid-column:1/-1;margin:0;padding:6px 8px;border-radius:6px;background:var(--ink);color:var(--paper);font:600 13px/1.3 var(--ui);}
+@keyframes bagshake{0%,100%{transform:translateX(0)}20%{transform:translateX(-6px)}40%{transform:translateX(5px)}60%{transform:translateX(-4px)}80%{transform:translateX(2px)}}
+/* a trick's own word: the name called out when focus is spent on it, and its moment on the lane */
+.word.trick{color:var(--mint);}
+.word.trick.pop{font-size:clamp(34px,min(10vw,14vh),70px);}
+.word.trick.long{font-size:clamp(34px,min(9vw,15vh),84px);}
 /* on the lane: the line's readout and the focus prompt sit above the B button, clear of it */
 #stage.bowling #hint2{left:calc(16px + var(--left));right:calc(16px + var(--right));transform:none;bottom:calc(var(--bot) + 140px);white-space:normal;}
 #stage.bowling #prompt{bottom:calc(var(--bot) + 176px);}
@@ -279,8 +337,15 @@ button{font:inherit;color:inherit;touch-action:manipulation;}
   /* and the focus meter and the goal go to the left under the chips, so the pins at the end of the lane are not under them */
   #focus{left:calc(12px + var(--left));transform:none;width:min(28vw,200px);top:calc(var(--top) + 112px);}#focus .lab{text-align:left;}
   #chal{left:calc(12px + var(--left));transform:none;top:calc(var(--top) + 138px);max-width:min(30vw,260px);white-space:normal;line-height:1.25;}
-  /* and on the lane the toast keeps to the right of that column, centred in what is left */
-  #stage.bowling #toast{left:calc(24px + var(--left) + min(30vw,260px));right:calc(16px + var(--right));transform:none;width:fit-content;max-width:none;margin:0 auto;}}
+  /* and on the lane a toast takes that column while it is up (the focus meter and the goal step aside for it): the
+     middle of the screen is the lane, and the line from the ball to the pins runs up through it */
+  #stage.bowling #toast{left:calc(12px + var(--left));top:calc(var(--top) + 108px);transform:none;width:min(30vw,260px);max-width:none;margin:0;font-size:13px;text-align:left;}
+  #stage.bowling:has(#toast.on) #focus,#stage.bowling:has(#toast.on) #chal{opacity:0;}
+  /* and on foot it goes up under the menu button: 140 px down it sat on the prompt, and at 320 tall on the stick too */
+  #stage:not(.bowling) #toast{top:calc(var(--top) + 62px);}}
+/* a very short screen on its side (568 x 320): that column reaches down to the thumb's caption, which waits for it */
+@media (max-height:340px){#stage.bowling:has(#toast.on) #coach>span{opacity:0;}
+  #stage:has(#dlg.on) #toast{opacity:0;}}      /* and on foot there is room for someone talking or a line, not both: the line steps aside */
 
 /* ---- sheets ---- */
 /* a flex column with the box's margins on auto: centred while it fits, and from the top (so it scrolls, all of it) when
@@ -315,7 +380,8 @@ button{font:inherit;color:inherit;touch-action:manipulation;}
 @media (max-width:480px){#title .pins{font-size:24px;right:10px;top:16px;}}   /* a phone: the sticker tucks into the corner, clear of the name */
 .rows{display:grid;gap:6px;margin:10px 0;}
 .row{display:flex;justify-content:space-between;align-items:center;gap:12px;background:rgba(43,27,51,.06);border-radius:4px;padding:9px 10px;cursor:pointer;font:600 14px/1.2 var(--ui);}
-.row .v{font:700 12px/1 var(--cond);letter-spacing:.1em;text-transform:uppercase;color:var(--ink2);}
+.row .v{font:700 12px/1.15 var(--cond);letter-spacing:.1em;text-transform:uppercase;color:var(--ink2);text-align:right;}
+.row .v .nb{white-space:nowrap;}
 .row.on .v{color:var(--forest);}
 .row.off .v{color:var(--ox);}
 .row.static{cursor:default;}
@@ -358,6 +424,15 @@ button{font:inherit;color:inherit;touch-action:manipulation;}
 #bootLine i{font-style:normal;animation:blink 1s steps(2) infinite;}
 .booting #bootLine{display:block;}
 .hosted #title{display:none!important;}
+/* the round trip: off Place of Sands' A, its sky and the station's sign while the alley loads (ride/link.js) */
+#rideIn{display:none;}
+.ride-in #title{display:none!important;}
+.ride-in #rideIn{display:grid;place-items:center;position:fixed;inset:0;z-index:40;pointer-events:none;opacity:1;transition:opacity .6s ease;
+  background:linear-gradient(180deg,#A9CFDD 0%,#C9E0E2 34%,#EADFC8 58%,#E4D2AC 74%,#D7C29A 100%);}
+#rideIn.gone{opacity:0;}
+#rideIn .sign{display:flex;align-items:center;gap:12px;background:#0A0D12;color:#F2E6CF;padding:10px 18px 10px 12px;border-radius:5px;
+  font:800 22px/1 var(--cond);letter-spacing:.04em;box-shadow:0 3px 0 rgba(10,13,18,.35);}
+#rideIn .sign i{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#0039A6;color:#fff;font:900 22px/1 var(--cond);font-style:normal;flex:none;}
 .hosted #stage{background:#06090F;}
 /* the subway's own look on the HUD-less ride: nothing of the alley's shows under the bars */
 body.ride-on #pad,body.ride-on #btns,body.ride-on #prompt,body.ride-on #hint2,body.ride-on #toast,body.ride-on #coach{display:none!important;}
@@ -406,6 +481,33 @@ html:not(.booting) #title #bowlNow{display:none;}
 /* a phone upright: down at the left above the readout, clear of the toast (the ball's line) that is up during the replay */
 @media (min-height:501px){#replayTag{top:auto;bottom:calc(var(--bot) + 190px);}}
 #replayTag i{width:9px;height:9px;border-radius:50%;background:#E0332E;animation:blink 1s steps(2) infinite;}
+/* Big screen (core/tv.js): the HUD, the sheets' boxes, the words, the prompts, the swing bar, the pin map, the toasts, the
+   rack, the A train's cards, z times the size; the safe-area margins (divided by z, the zoom multiplies them back) plus
+   the clear rim. The sheets themselves are not zoomed: their padding takes the rim in screen units */
+#stage.tv{--top:calc(env(safe-area-inset-top,0px) / var(--tvz) + var(--tvy));--bot:calc(env(safe-area-inset-bottom,0px) / var(--tvz) + var(--tvy));--left:calc(env(safe-area-inset-left,0px) / var(--tvz) + var(--tvx));--right:calc(env(safe-area-inset-right,0px) / var(--tvz) + var(--tvx));}
+#stage.tv #hud,#stage.tv #score,#stage.tv #focus,#stage.tv #chal,#stage.tv #words,#stage.tv #toast,#stage.tv #prompt,#stage.tv #hint2,#stage.tv #coach,#stage.tv #dlg,#stage.tv #swing,#stage.tv #deckMap,#stage.tv #ballChip,#stage.tv #ballTray .tray,#stage.tv #panels,#stage.tv #replayTag,#stage.tv .sheet .panelbox,#stage.tv #rideCard,#stage.tv #rideDoors,#stage.tv #rideHint{zoom:var(--tvz);}
+#stage.tv .sheet,#stage.tv #ballTray{padding:calc(env(safe-area-inset-top,0px) + 3vh + 8px) calc(env(safe-area-inset-right,0px) + 2.5vw + 8px) calc(env(safe-area-inset-bottom,0px) + 3vh + 8px) calc(env(safe-area-inset-left,0px) + 2.5vw + 8px);}
+#stage.tv .sheet .panelbox{max-width:calc((100vw - 5vw - 16px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)) / var(--tvz));}
+#stage.tv #ballTray .tray{max-height:calc((100vh - 6vh - 16px) / var(--tvz));max-width:calc((100vw - 5vw - 16px) / var(--tvz));}
+#padcheck .panelbox{width:min(96vw,1100px);}
+#padcheckBody{display:grid;grid-template-columns:1fr 1fr;gap:0 22px;margin-top:8px;}
+@media (max-aspect-ratio:1/1),(max-width:700px){#padcheckBody{grid-template-columns:1fr;}}
+#padcheck .pcr{display:grid;grid-template-columns:92px 1fr;gap:8px;padding:5px 0;border-top:1px solid rgba(15,26,44,.15);font:500 13px/1.3 var(--ui);}
+#padcheck .pck{font:700 11px/1.4 var(--cond);letter-spacing:.12em;text-transform:uppercase;color:var(--ox);}
+#padcheck .pcv{word-break:break-word;}
+#padcheck .pcn{display:block;color:var(--ink2);font-size:12px;}
+#padcheck .pcb{display:inline-block;margin:0 4px 4px 0;padding:2px 6px;border-radius:4px;background:var(--honey);color:var(--ink);font:700 12px/1.2 var(--cond);}
+#padcheck .pcb i{font-style:normal;opacity:.6;margin-left:4px;}
+#padcheck .pcsticks{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+#padcheck .pcwell{position:relative;width:40px;height:40px;border-radius:50%;border:2px solid var(--ink);background:rgba(15,26,44,.06);}
+#padcheck .pcwell i{position:absolute;left:50%;top:50%;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:var(--ember);}
+#padcheck .pcnum{font:600 12px/1.2 ui-monospace,Menlo,monospace;}
+#padcheck .pcleave{position:relative;display:inline-block;font-weight:700;}
+#padcheck .pcleave i{position:absolute;left:0;right:0;bottom:-3px;height:3px;background:var(--ember);transform-origin:left;transform:scaleX(0);}
+#prompt kbd.gl{background:none;padding:0;vertical-align:middle;}#prompt kbd.gl svg,.abtn .gl svg{width:1.6em;height:1.6em;vertical-align:middle;}
+/* the prompt module's chip (vendor/controller-prompt.js, top right) sits under the menu button, not over it */
+body .cpx .cpx-chip{top:calc(env(safe-area-inset-top,0px) + 6vh + 72px);}
+#padHint{font:600 15px/1.35 var(--cond);letter-spacing:.03em;color:var(--ox);background:rgba(122,46,46,.08);border-left:3px solid var(--ox);padding:6px 10px;margin:12px 0 0;}
 #stats{position:absolute;left:calc(8px + var(--left));bottom:calc(var(--bot) + 8px);z-index:30;font:600 11px/1.3 ui-monospace,Menlo,monospace;color:var(--mint);background:rgba(0,0,0,.6);padding:4px 6px;border-radius:3px;display:none;pointer-events:none;white-space:pre;}
 #stats.on{display:block;}
 </style>
@@ -420,6 +522,8 @@ html:not(.booting) #title #bowlNow{display:none;}
   d.classList.add('booting');
   /* inside Place of Sands (?from=pos) the title never shows: the ride in plays as soon as the game is up */
   if (/[?&]from=pos\b/.test(location.search)) d.classList.add('hosted');
+  /* off Place of Sands' A (?ride=in, not framed): the station's sign on Rockaway's sky while the alley loads, then the ride in */
+  else if (/[?&]ride=in\b/.test(location.search)) { var fr = true; try { fr = window.parent !== window; } catch (e) {} if (!fr) d.classList.add('ride-in'); }
   var line = function (t) { var l = document.getElementById('bootLine'); if (l) l.innerHTML = t + '<i>…</i>'; };
   B.done = function () {
     if (!B.booting) return false;
@@ -455,6 +559,7 @@ html:not(.booting) #title #bowlNow{display:none;}
 </script>
 </head>
 <body>
+<div id="rideIn" aria-hidden="true"><div class="sign"><i>A</i><span>Far Rockaway–Mott Av</span></div></div>
 <div id="stage">
   <canvas id="gl"></canvas>
   <div class="fx" id="scan"></div>
@@ -478,6 +583,8 @@ html:not(.booting) #title #bowlNow{display:none;}
   <div id="focus"><div class="lab">Focus</div><div class="bar"><div class="fill" id="focusFill"></div></div></div>
   <div id="chal"></div>
   <div id="deckMap" aria-hidden="true"></div>
+  <button id="ballChip" aria-label="Change ball"><i class="sw"></i><span class="nm"></span><span class="tk"></span></button>
+  <div id="ballTray"><div class="tray" role="dialog" aria-label="The rack"><div class="k">The rack · each ball rolls its own line, and its trick is its focus throw</div><div class="list"></div></div></div>
 
   <div id="words"></div>
   <div id="toast" role="status" aria-live="polite"></div>
@@ -516,6 +623,7 @@ html:not(.booting) #title #bowlNow{display:none;}
       <div class="btnrow">
         <button class="btn ember" id="bowlNow">Bowl now</button>
       </div>
+      <p id="padHint" hidden></p>
       <div id="sig">Made in Brooklyn Games<i id="sigBuild"></i></div>
     </div>
   </div>
@@ -535,7 +643,7 @@ html:not(.booting) #title #bowlNow{display:none;}
   <div class="sheet" id="menu" hidden>
     <div class="panelbox">
       <button class="close" id="menuClose" aria-label="Close">×</button>
-      <div class="k">Totals</div>
+      <div class="k">Menu</div>
       <h2 id="menuTitle">Kings County Lanes</h2>
       <p class="sub" id="menuLine"></p>
       <div class="btnrow first">
@@ -592,6 +700,18 @@ html:not(.booting) #title #bowlNow{display:none;}
     </div>
   </div>
 
+  <!-- the controller test: what the browser says, what the game made of it (core/padcheck.js); set out to be photographed -->
+  <div class="sheet" id="padcheck" hidden>
+    <div class="panelbox">
+      <button class="close" id="padcheckClose" aria-label="Close">×</button>
+      <div class="k">Controller test</div>
+      <h2>What this machine gives the game</h2>
+      <p class="sub" id="pcHint"></p>
+      <p class="cont" id="pcWarn" hidden></p>
+      <div id="padcheckBody"></div>
+    </div>
+  </div>
+
   <!-- the front door's buttons, for a screen reader: the same as the ones written on the alley (menu/menu.js) -->
   <nav id="menu3d" class="sr" aria-label="The front door: Kings County Lanes"></nav>
   <div id="replayTag"><i></i>Replay</div>
@@ -599,6 +719,7 @@ html:not(.booting) #title #bowlNow{display:none;}
   <div id="fatal"><div><b>The page could not start.</b><br>Three.js did not load. Keep the vendor folder beside index.html, and serve it over http(s) rather than opening the file.</div></div>
 </div>
 
+<script src="vendor/controller-prompt.js"></script><script src="src/core/cpx.js"></script>
 <script src="music/tracks.js"></script>
 <script type="module" src="src/main.js"></script>
 <script nomodule>document.getElementById('fatal').style.display='grid';document.querySelector('#fatal div').innerHTML='<b>This browser is too old for the game.</b><br>It needs ES modules and import maps (Safari 16.4+, Chrome 89+).';</script>

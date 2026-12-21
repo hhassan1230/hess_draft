@@ -2,8 +2,10 @@
    The Place of Sands recipe: draw at a fraction of the screen (PIX) and let CSS scale it up pixelated; a 4-step toon
    ramp with a low ambient so the steps stay; an inverted hull in flat black for the ink line; static boxes merged into
    one draw call (and one for their ink). New here: a PSX vertex snap in every toon material, so geometry wobbles the way
-   a PlayStation's did, and a palette pulled toward October. */
+   a PlayStation's did, and a palette pulled toward October. While the front door's menu is up, its words are drawn at
+   the screen's own pixels over that picture (CRISP, below). */
 import * as THREE from 'three';
+import { TV } from './tv.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 export const PAL = {
@@ -75,7 +77,11 @@ export function crisp(t) {
    textures back to point sampling, and have every material built again without it */
 function texelFallback(gl, program, vs, fs) {
   const log = ((gl.getProgramInfoLog(program) || '') + ' ' + (gl.getShaderInfoLog(fs) || '') + ' ' + (gl.getShaderInfoLog(vs) || '')).trim();
-  const ours = (gl.getShaderSource(fs) || '').indexOf('kclTexel') >= 0;
+  const src = gl.getShaderSource(fs) || '';
+  /* a menu face's shader carries the crisp test as well as the sampler: the test is the newer and goes first (the
+     faces are built again without it, in the picture like everything else); if that does not cure it, the sampler */
+  if (CRISP.ok && src.indexOf('kclCrispHid') >= 0) { CRISP.ok = false; console.warn('crisp lettering off on this device: ' + log.slice(0, 300)); for (const m of CRISP.faces) m.material.needsUpdate = true; return; }
+  const ours = src.indexOf('kclTexel') >= 0;
   if (!ours) { console.error('shader error: ' + log.slice(0, 600)); return; }
   if (!TEXEL.ok) return;                                  /* the rest of the same frame's programs, built before it was turned off */
   TEXEL.ok = false; console.warn('texel sampling off on this device: ' + log.slice(0, 300));
@@ -187,14 +193,27 @@ export function inkChild(mesh, grow) {
 }
 export function setOutlines(on) { OUTLINES = on; for (const o of INKS) o.visible = on; }
 
+/* a browser with no WebGL cannot draw any of this: say so, by the console's name where the browser gives one, instead of
+   the boot's general "The alley did not open"; the prompt's can't-draw card (its phone code) goes over it */
+function noGL() {
+  TV.sniff(); const con = TV.console ? TV.NAMES[TV.console] : null;
+  try { if (window.__BKBOOT) window.__BKBOOT.failed = true; } catch (e) {}
+  const f = document.getElementById('fatal');
+  if (f) { f.textContent = con ? 'This ' + con + "'s browser cannot draw the game: it has no WebGL." : 'This browser cannot draw the game: WebGL is off or missing.'; f.style.display = 'grid'; }
+  const t = document.getElementById('title'); if (t) t.hidden = true;
+  try { if (window.CPX) window.CPX.cantDraw('webgl'); } catch (e) {}
+}
 export function initThree(canvasEl) {
   canvas = canvasEl;
   scene = new THREE.Scene();
   scene.onBeforeRender = floorLens;
   cam = new THREE.PerspectiveCamera(56, 1, 0.1, 160);
-  renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+  try { renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' }); }
+  catch (err) { noGL(); throw err; }
   renderer.setPixelRatio(1);
+  renderer.info.autoReset = false;            /* a frame can be three draws (CRISP): draw() counts them together */
   renderer.debug.onShaderError = texelFallback;
+  try { CRISP.coarse = matchMedia('(pointer: coarse)').matches; } catch (e) {}
   renderer.shadowMap.enabled = false;
   scene.fog = new THREE.Fog(PAL.navy, 30, 95);
   scene.background = new THREE.Color(PAL.navy);
@@ -221,11 +240,134 @@ export function resize() {
   W = window.innerWidth; H = window.innerHeight;
   cam.aspect = W / H; cam.updateProjectionMatrix();
   RES.x = Math.max(160, Math.round(W / PIX)); RES.y = Math.max(160, Math.round(H / PIX));
-  renderer.setSize(RES.x, RES.y, false);
   PSX.uniforms.uSnap.value.set(RES.x, RES.y);
+  if (CRISP.on) {
+    /* the canvas at the screen's pixels (or a whole fraction of them), the picture in its target at PIX as always */
+    const k = crispScale(), cw = Math.max(RES.x, Math.round(W * k)), ch = Math.max(RES.y, Math.round(H * k));
+    renderer.setSize(cw, ch, false); CRISP.rt.setSize(RES.x, RES.y); CRISP.u.res.value.set(RES.x, RES.y, cw, ch);
+  } else renderer.setSize(RES.x, RES.y, false);
   canvas.style.width = '100%'; canvas.style.height = '100%';
 }
 export function setWobble(on) { PSX.on = on; PSX.uniforms.uSnapOn.value = on ? 1 : 0; }
+
+/* ---------- the menu's words, at the screen's own pixels ----------
+   The picture is drawn at a fraction of the screen (PIX), and that is the look. But a word painted on a sign is drawn
+   into that picture too, and there it gets a few of the picture's pixels: on a phone upright the readerboard's small
+   line came out four or five of them tall, the doors' and the posters' second lines and the tags' less, and nothing
+   after that can bring them back (the pixelated scaling only makes each of those pixels bigger). So while CRISP.want
+   is set (the front door's menu: main.js), a frame is drawn in three goes:
+   - the picture as always, at PIX, but into a target of its own (its colour, and its depth), without the faces
+     marked with crispFace();
+   - that picture onto a canvas the size of the screen, a whole pixel of it at a time, as the page's pixelated scaling
+     put it up before;
+   - the faces over it at the screen's resolution, each hidden wherever the picture has something in front of it.
+     That is judged at the middle of each of the picture's pixels, so a thing in front of a sign hides it in the same
+     blocks it is drawn in.
+   The faces keep everything else of the look: the snap (their corners land where they always did), the toon ramp,
+   the lights, the fog. Only what is inside them gets the screen's pixels: a sign seen close shows its own texels,
+   square and sharp, where it showed the picture's. Off (everywhere else in the game) a frame is the one draw it
+   always was, into a canvas the picture's size, and costs nothing more. */
+export const CRISP = {
+  want: false, on: false, ok: true, faces: [], vis: [], pts: [], layer: 29, coarse: false, rt: null, quad: null, qcam: null,
+  u: { on: { value: 0 }, depth: { value: null }, res: { value: new THREE.Vector4(256, 224, 256, 224) }, nf: { value: new THREE.Vector2(0.1, 160) } },
+};
+/* a face's test, in its own fragment shader: where it would be at the middle of the picture's pixel it falls in (its
+   depth there, from its own slope), and what the picture has there; hidden if the picture's is nearer, by more than
+   a centimetre or so (more far off, where the depth is coarser). The faces themselves are not in the picture, so what
+   it has behind a sign never hides it */
+const CRISP_FN = 'uniform float uCrispOn; uniform sampler2D uCrispDepth; uniform vec4 uCrispRes; uniform vec2 uCrispNF;\n'
+  + 'float kclCrispD(float d){ return uCrispNF.x*uCrispNF.y/(uCrispNF.y-d*(uCrispNF.y-uCrispNF.x)); }\n'
+  + 'float kclCrispHid(){ if(uCrispOn<0.5) return 0.0; vec2 k=uCrispRes.xy/uCrispRes.zw; vec2 lp=gl_FragCoord.xy*k; vec2 lc=floor(lp)+0.5; vec2 d=(lc-lp)/k; float z=gl_FragCoord.z; float zc=clamp(z+dFdx(z)*d.x+dFdy(z)*d.y,0.0,1.0); float a=kclCrispD(texture2D(uCrispDepth,lc/uCrispRes.xy).r), b=kclCrispD(zc); return a<b-(0.005+0.0006*b)?1.0:0.0; }';
+/* a face whose words are drawn at the screen's pixels while CRISP is on. Once it has its material (a toonMat): the
+   test goes into that material's shader, off unless CRISP's pass is drawing; and the face joins CRISP's layer, which
+   is all that pass draws (it stays on the picture's layer too, for the menu's taps and for every other frame) */
+export function crispFace(m) {
+  const mt = m.material;
+  if (!mt.userData.crisp) {
+    mt.userData.crisp = true;
+    const before = mt.onBeforeCompile, key = mt.customProgramCacheKey;
+    mt.onBeforeCompile = (sh, r) => {
+      before.call(mt, sh, r);
+      if (!CRISP.ok) return;                                 /* a device whose compiler would not take it (texelFallback) */
+      sh.uniforms.uCrispOn = CRISP.u.on; sh.uniforms.uCrispDepth = CRISP.u.depth; sh.uniforms.uCrispRes = CRISP.u.res; sh.uniforms.uCrispNF = CRISP.u.nf;
+      sh.fragmentShader = sh.fragmentShader
+        .replace('#include <common>', '#include <common>\n' + CRISP_FN)
+        .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n float kclHid = kclCrispHid();')
+        .replace('#include <dithering_fragment>', '#include <dithering_fragment>\n if (kclHid > 0.5) discard;');      /* at the end: every read before it keeps its neighbours */
+    };
+    mt.customProgramCacheKey = () => key.call(mt) + (CRISP.ok ? 'c' : '');
+    mt.needsUpdate = true;
+  }
+  m.layers.enable(CRISP.layer); CRISP.faces.push(m);
+  return m;
+}
+/* the canvas's pixels to a page pixel while CRISP is on: the screen's own (devicePixelRatio), or a whole fraction of
+   them (a half, a third) where that many would cost too much (about 4 million on a phone or a tablet, 9 on a
+   desktop), or a half where the governor has stepped down (PIX 2.2 and up). Each of the canvas's pixels is then a
+   whole number of the screen's, so the page's pixelated scaling keeps the words' pixels square */
+function crispScale() {
+  const d = Math.max(1, window.devicePixelRatio || 1), cap = CRISP.coarse ? 4.2e6 : 8.9e6;
+  let n = PIX >= 2.2 && d >= 2 ? 2 : 1;
+  while (d / (n + 1) >= 1 && W * H * (d / n) * (d / n) > cap) n++;
+  return d / n;
+}
+/* the picture's target (made the first time the menu is up) and the triangle that puts it on the canvas. The target
+   is flagged as three.js flags a headset's: then the shaders write their colour sRGB-encoded into it, as they do into
+   the canvas, and blending happens on those values, as it does on the canvas (a target of its own would get linear
+   colour, and every glow and sprite in it would blend another way). Its storage is plain RGBA8 for the same reason,
+   and the triangle copies it out unconverted: the picture is the same bytes either way */
+function crispMake() {
+  const rt = new THREE.WebGLRenderTarget(RES.x, RES.y, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false,
+    colorSpace: THREE.SRGBColorSpace, depthBuffer: true, depthTexture: new THREE.DepthTexture(RES.x, RES.y) });
+  rt.texture.internalFormat = 'RGBA8'; rt.isXRRenderTarget = true;
+  CRISP.rt = rt; CRISP.u.depth.value = rt.depthTexture;
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 2, 0, 0, 2], 2));
+  const mt = new THREE.ShaderMaterial({ uniforms: { tPic: { value: rt.texture } }, depthTest: false, depthWrite: false, toneMapped: false,
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+    fragmentShader: 'uniform sampler2D tPic; varying vec2 vUv; void main(){ gl_FragColor = texture2D(tPic, vUv); }' });
+  const q = new THREE.Mesh(g, mt); q.frustumCulled = false;
+  CRISP.quad = new THREE.Scene(); CRISP.quad.add(q); CRISP.qcam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+}
+function crispSet(on) {
+  if (on && !CRISP.rt) crispMake();
+  CRISP.on = on;
+  if (on) {
+    CRISP.pts = [];
+    scene.traverse((o) => {
+      if (o.isLight) o.layers.enable(CRISP.layer);                       /* the faces are lit in their pass as they are in the picture */
+      if (o.isPoints && o.material.sizeAttenuation && CRISP.pts.indexOf(o.material) < 0) CRISP.pts.push(o.material);
+    });
+  }
+  resize();
+}
+/* the frame (main.js's loop): one draw, or CRISP's three */
+export function draw() {
+  const want = CRISP.want && CRISP.ok;
+  if (want !== CRISP.on) crispSet(want);
+  renderer.info.reset();
+  if (!CRISP.on) { renderer.render(scene, cam); return; }
+  const F = CRISP.faces, V = CRISP.vis, P = CRISP.pts, bg = scene.background, mask = cam.layers.mask, ac = renderer.autoClear;
+  /* three.js sizes a point by the canvas's height even when it draws into a target: the bulbs' clouds would come out
+     as big as the screen's pixels are many. For the picture's draw they are sized for its own */
+  const ps = CRISP.u.res.value.y / CRISP.u.res.value.w;
+  try {
+    for (let i = 0; i < F.length; i++) { V[i] = F[i].visible; F[i].visible = false; }
+    for (const m of P) { m.userData.crispSize = m.size; m.size *= ps; }
+    renderer.setRenderTarget(CRISP.rt); renderer.render(scene, cam);
+  } finally {
+    for (const m of P) m.size = m.userData.crispSize;
+    for (let i = 0; i < F.length; i++) F[i].visible = V[i];
+    renderer.setRenderTarget(null);
+  }
+  renderer.render(CRISP.quad, CRISP.qcam);
+  try {
+    scene.background = null; renderer.autoClear = false; cam.layers.set(CRISP.layer);
+    CRISP.u.on.value = 1; CRISP.u.nf.value.set(cam.near, cam.far);
+    renderer.render(scene, cam);
+  } finally { CRISP.u.on.value = 0; cam.layers.mask = mask; renderer.autoClear = ac; scene.background = bg; }      /* whatever happens, the next frame starts as this one did */
+}
 
 /* ---------- build helpers ---------- */
 /* the unit box with one face left out ('z-', 'z+', 'x-' ...): for a wall whose outer face is wholly behind a skin of
