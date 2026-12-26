@@ -6338,6 +6338,14 @@ fieldset[disabled] .form-control:hover {
   text-decoration: underline;
 }
 
+/* The sale line sits between the heading and the store buttons. */
+.cta-link .cta-wrapper .cta-sale {
+  margin: -25px 15px 30px;
+  color: #fff;
+  font-size: 1.15em;
+  letter-spacing: 1px;
+}
+
 /* ---- 17.2 CTA - Newsletter Signup ---- */
 .cta-newsletter {
   background: url(../../assets/images/shattered.gif) repeat;

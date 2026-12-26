@@ -526,6 +526,18 @@
 
             <div class="cta-wrapper">
               <h3 class="h-alt">Get Museum Multiverse right now</h3>
+              <!-- Holiday sale line. Hidden unless the script below finds today inside the sale.
+                   To drop it, delete this paragraph and the script. -->
+              <p id="mm-sale-line" class="cta-sale" hidden>Holiday sale: $4.99 on Meta Quest through Jan 3 (reg. $7.99)</p>
+              <script>
+                (function () {
+                  // Dec 14, 2026, 10:00 AM Pacific, through Jan 3, 2027, 11:59 PM Pacific (UTC-8 on both days).
+                  var start = Date.UTC(2026, 11, 14, 18, 0);
+                  var end = Date.UTC(2027, 0, 4, 8, 0);
+                  var now = Date.now();
+                  if (now >= start && now < end) document.getElementById('mm-sale-line').hidden = false;
+                })();
+              </script>
               <a href="https://www.meta.com/experiences/museum-multiverse/4785010358239288/" class="btn btn-light btn-large" target="_blank" rel="noopener">Meta Quest</a>
               <a href="https://store-global.picoxr.com/global/detail/1/4376" class="btn btn-light btn-large" target="_blank" rel="noopener">PICO</a>
               <p class="cta-note"><a href="https://www.viveport.com/0315d7b3-788b-4de2-a27b-4de1d83fa251" target="_blank" rel="noopener">Also on Viveport for VIVE Flow</a></p>
