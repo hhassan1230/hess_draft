@@ -77,7 +77,7 @@
               <li><a href="#about">What is Museum Multiverse<span class="sr-only"></span></a></li>
               <li><a href="#features">Features<span class="sr-only"></span></a></li>
               <li><a href="#testimonials">Meet The Team<span class="sr-only"></span></a></li>
-              <li><a href="#newsletter">Newsletter<span class="sr-only"></span></a></li>
+              <li class="hidden"><a href="#newsletter">Newsletter<span class="sr-only"></span></a></li><!-- hidden until the signup works: see KIT SIGNUP below -->
               <li><a href="http://hessvacio.com">Learn About The Creator<span class="sr-only"></span></a></li>
             </ul><!-- / .nav .navbar-nav -->              
           </div><!--/.navbar-collapse -->
@@ -547,13 +547,18 @@
         </div><!-- / .dark-bg .cta-link -->
         
         <!-- ========== CTA - Newsletter Signup ========== -->
+        <!-- KIT SIGNUP: this form posts nowhere, so an email typed here was lost.
+             The section and its nav link are hidden until a real form exists.
+             To switch it on: put the Kit form snippet where marked below, in place of
+             the <form>, then delete class "hidden" here and on the Newsletter link in the nav. -->
 
-        <div id="newsletter" class="cta-newsletter cta-dark">
+        <div id="newsletter" class="cta-newsletter cta-dark hidden">
           <div class="bg-overlay">
             <div class="cta-wrapper">
 
               <h3 class="cta-lead h-alt wow fadeIn" data-wow-delay=".1s" data-wow-duration="1s">Join our newsletter</h3>
 
+              <!-- KIT SIGNUP: the Kit form snippet goes here, in place of this form -->
               <form class="mc-ajax mc-form subscribe-form" _lpchecked="1">
 
                 <!-- Email -->
