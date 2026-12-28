@@ -31,7 +31,7 @@ const UI = (() => {
   let coverT = 0;
   const gate = (kind, html, after) => { clearTimeout(coverT); els.overlay.className = 'show ' + kind; els.overlay.innerHTML = html; coverT = setTimeout(() => Render.cover(true), after || 0); };
   const slat = (i, a, b, extra) => `<div class="slat${extra ? ' ' + extra : ''}" style="top:${SLAT(i)}px"><span>${a}</span>${b === undefined ? '' : `<b>${b}</b>`}</div>`;
-  function showLoading() { els.overlay.className = 'show loading'; els.overlay.innerHTML = '<div class="road"></div><div class="go">Loading</div>'; }
+  function showLoading(why) { els.overlay.className = 'show loading' + (why ? ' stuck' : ''); els.overlay.innerHTML = `<div class="road"></div><div class="go">${why || 'Loading'}</div>`; }
   function showTitle() {
     const box = id => { const m = Art.info(id); return `width:${m.w}px;height:${m.h}px`; };
     gate('title', `<div class="gate"><h1 class="sr">Rat City</h1><div class="by">Made in Brooklyn Games</div><div class="t-rat"></div><div class="t-city"></div><div class="say">${COPY.title}</div>

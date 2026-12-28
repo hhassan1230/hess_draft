@@ -43,7 +43,8 @@ const Main = (() => {
     const lost = typeof THREE === 'undefined' ? 'vendor/three.min.js' : !window.RAT_ART ? 'assets/art.js' : '';
     if (lost) showErr(lost + ' did not load. index.html needs the vendor and assets folders next to it.');
     if (typeof THREE === 'undefined') return;
-    Render.init(document.getElementById('gl'));
+    try { Render.init(document.getElementById('gl')); }
+    catch (e) { UI.init({}); UI.showLoading("This browser can't draw the game. Try Chrome or Safari."); showErr(e.message); return; }   // no WebGL: say so, don't load forever
     fit(); window.addEventListener('resize', fit);
     window.addEventListener('orientationchange', () => { fit(); setTimeout(fit, 350); });
     UI.init({ onAction, onNightfall, onPause });
@@ -82,8 +83,8 @@ const Main = (() => {
     if (g.phase === 'over') { const act = e.target.closest && e.target.closest('[data-act]'); if (act) onOverlayAct(act.getAttribute('data-act')); return; }
     if (ui) return; // HUD buttons and radial handle themselves
     UI.ripple(sx, sy); Audio.sfx.tick();
-    const w = Render.unproject(sx, sy);
-    if (!w) return;
+    const here = Render.unproject(sx, sy); if (!here) return;
+    const coin = g.phase !== 'day' && Sim.hitToken(g, here.x, here.z), w = !coin && Render.arrowAt(sx, sy) || here;   // tap the arrow or tap the thing: same tap. A coin under your finger is still a coin
     if (g.phase === 'day') {
       const r = Sim.tapDay(g, w.x, w.z);
       if (r && r.kind === 'slot') UI.openRadial(g, r.slot);

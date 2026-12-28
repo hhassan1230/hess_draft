@@ -205,5 +205,10 @@ The redraw from Session 9, packed for upload. No change to how it looks or plays
 - `python3 test/play.py --root DIR` runs both full playthroughs on an unzipped build, offline. That covers the ritual below up to the last line.
 - Night 5's warning (the cellar doors getting pushed from underneath) confirmed on film.
 
+**Fixed after the first upload, by playing the live page with real taps:**
+- The side arrows stood on top of the build circles, so tapping the arrow opened the build menu instead of dropping a bag. The arrows over a thief, the king, the bin and the first cat did nothing when tapped. Now an arrow is a button for whatever it points at (`Render.arrowAt`), and none of them stands on a circle, a cat or a lesson.
+- `test/play.py` used to tap ideal spots, so it never noticed. The winning run now taps the arrows (tip, middle, tail) and fails if the wrong thing happens.
+- A browser without WebGL says so instead of loading forever.
+
 ### Validation ritual (GDD §12, before submit)
 re-run build → unzip to a clean folder → serve locally → open in incognito → airplane mode → play a full run in portrait → read `index.html` in an editor to confirm it's unminified.

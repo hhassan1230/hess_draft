@@ -143,7 +143,7 @@ const Render = (() => {
       while (v.bags.length > p.bags) bagPool.put(v.bags.pop());
       const tug = g.rats.some(r => r.target === i && r.state === 'grab');
       v.bags.forEach((b, k) => { const h = HEAP[k % HEAP.length], row = Math.floor(k / HEAP.length); b.land = Math.max(0, (b.land || 0) - dt); b.at(v.x + h[0], v.y + h[1]); b.lift = (h[3] || 0) + row * 20; b.size = 1; b.rot = h[2] + (tug ? (beat(12, k) % 2 ? 0.07 : -0.07) : 0); b.kx = b.land > 0 ? 1.12 : 1; b.ky = b.land > 0 ? 0.86 : 1; b.order = 100 + v.y + h[1] + (h[3] ? 7 : 0) + k * 0.01; b.commit(); });
-      const tgt = hot && p.bags < C.PILE_CAP; v.arrow.show(tgt); if (tgt) { v.arrow.frame = 0; v.arrow.at(v.x, v.y - (p.bags ? 62 + (p.bags > 5 ? 26 : 0) : 12) - (beat(2.6, i) % 2 ? 7 : 0)); v.arrow.commit(); }
+      const n = p.bags + g.flying.filter(f => f.to === 'pile' && f.pile === i).length, tgt = hot && n < C.PILE_CAP, a = v.arrow, hop = beat(2.6, i) % 2; a.show(tgt); a.to = p; if (tgt) { a.frame = 0; if (n) { a.size = 0.62; a.ky = -1; a.order = 130 + v.y; a.at(v.x, v.y + 7 + hop * 4); } else { a.size = 1; a.ky = 1; a.order = 1100; a.at(v.x, v.y + 16 - hop * 7); } a.commit(); }   // an empty spot: the arrow stands on it. bags there already: it pushes up from your hand
       const marked = g.phase === 'night' && g.rats.some(r => r.type !== 'scout' && r.target === i && (r.state === 'walk' || r.state === 'stalk')); v.under.show(marked); if (marked) { v.under.frame = beat(5) % 2; v.under.commit(); }
     });
   }
@@ -282,15 +282,27 @@ const Render = (() => {
   function syncPointers(g) {
     if (!binArrows) { binArrows = {}; C.SLOTS.forEach(s => { const a = new Sprite('arrow').addTo(scene).show(false); a.order = 1100; binArrows[s.id] = a; }); }
     let to = null;
-    if (g.phase === 'day' && g.night === 1 && !g.hand && !g.flying.length && !g.slots.some(s => s.tower) && !reachOpen) { const best = g.piles.reduce((a, b) => b.bags > a.bags ? b : a), v = slotViews[best.idx === 2 ? 'hydrant' : 'stoopRail']; to = { x: v.x, y: v.y - 36, f: 2, fps: 2.6 }; }
+    if (g.phase === 'day' && g.night === 1 && !g.hand && !g.flying.length && !g.slots.some(s => s.tower) && !reachOpen) { const best = g.piles.reduce((a, b) => b.bags > a.bags ? b : a), v = slotViews[best.idx === 2 ? 'hydrant' : 'stoopRail']; to = { x: v.x, y: v.y - 36, f: 2, fps: 2.6, at: C.SLOTS.find(s => s.id === (best.idx === 2 ? 'hydrant' : 'stoopRail')) }; }
     else if (g.phase === 'night') {
       const k = g.rats.find(r => r.type === 'boss' && r.state === 'drag' && r.carry > 0), kv = k && ratViews.get(k.id);
-      if (kv) to = { x: kv.x + 6, y: kv.y - 196, f: 1, fps: 7 };
-      else if (!g.stats.recovers && g.night <= 4) { const r = g.rats.find(r => r.state === 'drag' && r.carry > 0 && r.type !== 'boss'), v = r && ratViews.get(r.id); if (v) to = { x: v.x - v.vx * 16, y: v.y - 54, f: 1, fps: 7 }; }
+      if (kv) to = { x: kv.x + 6, y: kv.y - 196, f: 1, fps: 7, at: k };
+      else if (!g.stats.recovers && g.night <= 4) { const r = g.rats.find(r => r.state === 'drag' && r.carry > 0 && r.type !== 'boss'), v = r && ratViews.get(r.id); if (v) to = { x: v.x - v.vx * 16, y: v.y - 54, f: 1, fps: 7, at: r }; }
     }
-    handDown.show(!!to); if (to) { handDown.frame = to.f; handDown.at(to.x, to.y - (beat(to.fps) % 2 ? 9 : 0)); handDown.commit(); }
+    handDown.show(!!to); if (to) { handDown.to = to.at; handDown.frame = to.f; handDown.at(to.x, to.y - (beat(to.fps) % 2 ? 9 : 0)); handDown.commit(); }
     for (const s of g.slots) { const a = binArrows[s.id], t = s.tower, on = g.phase === 'day' && g.hand > 0 && t && t.type === 'bin' && t.bags < t.cap && !C.TRUCK_NIGHTS.includes(g.night) && g.night < 10;   // not on pickup eve: hiding it then is a mistake we shouldn't suggest
-      a.show(!!on); if (on) { a.frame = 0; a.size = 0.8; a.at(S.sx(s.x), S.sy(s.z) - (t.level === 2 ? 128 : 110) - (beat(2.6, 1) % 2 ? 7 : 0)); a.commit(); } }
+      a.show(!!on); a.to = s; if (on) { a.frame = 0; a.size = 0.8; a.at(S.sx(s.x), S.sy(s.z) - (t.level === 2 ? 128 : 110) - (beat(2.6, 1) % 2 ? 7 : 0)); a.commit(); } }
+  }
+
+  // An arrow is a button for whatever it points at. Returns that spot on the street, or null.
+  const arrows = () => [...pileViews.map(v => v.arrow), handDown, ...Object.values(binArrows || {})].filter(a => a && a.visible && a.to);
+  function arrowAt(sx, sy) {
+    let best = null, bd = 1e9;
+    for (const a of arrows()) {
+      const up = a.ky < 0 ? 1 : -1, t = (sy - a.y) * up / (a.h * a.size), dx = Math.abs(sx - a.x) / a.size;     // t: 0 at the tip, 1 at the tail
+      if (t < -0.12 || t > 1.1 || dx > (t < 0.55 ? 31 : 17)) continue;                                          // wide at the head, narrow at the tail
+      const d = Math.hypot(sx - a.x, sy - a.y - up * a.h * a.size / 2); if (d < bd) { bd = d; best = a.to; }
+    }
+    return best && { x: best.x, z: best.z };
   }
 
   // how far he reaches, drawn on the ground while a slot menu is open; dashed is what the upgrade would add
@@ -311,5 +323,5 @@ const Render = (() => {
   const cover = v => { covered = v; };                                                    // the gate is down: nobody can see the street, so don't draw it
   const stats = () => { const r = renderer.info.render; return { calls: r.calls, triangles: r.triangles }; };
 
-  return { init, ready, resize, pace, reach, reset, sync, draw, cover, handleEvent, project: S.project, unproject: S.unproject, setMode: S.setMode, stats };
+  return { init, ready, resize, pace, reach, arrows, arrowAt, reset, sync, draw, cover, handleEvent, project: S.project, unproject: S.unproject, setMode: S.setMode, stats };
 })();
