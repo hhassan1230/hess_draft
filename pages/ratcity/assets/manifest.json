@@ -1,0 +1,508 @@
+{
+ "rat": {
+  "file": "art/rat.webp",
+  "w": 48.0,
+  "h": 88.0,
+  "ax": 0.5,
+  "ay": 0.41,
+  "n": 7
+ },
+ "rat2": {
+  "file": "art/rat2.webp",
+  "w": 48.0,
+  "h": 88.0,
+  "ax": 0.5,
+  "ay": 0.41,
+  "n": 7
+ },
+ "fat": {
+  "file": "art/fat.webp",
+  "w": 88.67,
+  "h": 101.67,
+  "ax": 0.5,
+  "ay": 0.48,
+  "n": 7
+ },
+ "king": {
+  "file": "art/king.webp",
+  "w": 178.22,
+  "h": 201.78,
+  "ax": 0.462,
+  "ay": 0.945,
+  "n": 7
+ },
+ "king_rage": {
+  "file": "art/king_rage.webp",
+  "w": 178.22,
+  "h": 201.78,
+  "ax": 0.462,
+  "ay": 0.945,
+  "n": 6
+ },
+ "cat": {
+  "file": "art/cat.webp",
+  "w": 81.67,
+  "h": 94.0,
+  "ax": 0.557,
+  "ay": 0.935,
+  "n": 12
+ },
+ "cat2": {
+  "file": "art/cat2.webp",
+  "w": 111.0,
+  "h": 118.67,
+  "ax": 0.514,
+  "ay": 0.957,
+  "n": 12
+ },
+ "leap": {
+  "file": "art/leap.webp",
+  "w": 108.0,
+  "h": 60.33,
+  "ax": 0.52,
+  "ay": 0.5,
+  "n": 2
+ },
+ "leap2": {
+  "file": "art/leap2.webp",
+  "w": 142.67,
+  "h": 79.67,
+  "ax": 0.52,
+  "ay": 0.5,
+  "n": 2
+ },
+ "paw": {
+  "file": "art/paw.webp",
+  "w": 71.67,
+  "h": 26.67,
+  "ax": 0.05,
+  "ay": 0.5,
+  "n": 1
+ },
+ "paw2": {
+  "file": "art/paw2.webp",
+  "w": 90.0,
+  "h": 33.33,
+  "ax": 0.05,
+  "ay": 0.5,
+  "n": 1
+ },
+ "trap": {
+  "file": "art/trap.webp",
+  "w": 55.33,
+  "h": 89.0,
+  "ax": 0.5,
+  "ay": 0.45,
+  "n": 4
+ },
+ "trap2": {
+  "file": "art/trap2.webp",
+  "w": 55.33,
+  "h": 89.0,
+  "ax": 0.5,
+  "ay": 0.45,
+  "n": 4
+ },
+ "bin_back": {
+  "file": "art/bin_back.webp",
+  "w": 78.33,
+  "h": 107.0,
+  "ax": 0.5,
+  "ay": 0.945,
+  "n": 2
+ },
+ "bin_front": {
+  "file": "art/bin_front.webp",
+  "w": 78.33,
+  "h": 107.0,
+  "ax": 0.5,
+  "ay": 0.945,
+  "n": 2
+ },
+ "bin2_back": {
+  "file": "art/bin2_back.webp",
+  "w": 91.33,
+  "h": 125.33,
+  "ax": 0.5,
+  "ay": 0.945,
+  "n": 2
+ },
+ "bin2_front": {
+  "file": "art/bin2_front.webp",
+  "w": 91.33,
+  "h": 125.33,
+  "ax": 0.5,
+  "ay": 0.945,
+  "n": 2
+ },
+ "bag": {
+  "file": "art/bag.webp",
+  "w": 51.0,
+  "h": 55.67,
+  "ax": 0.5,
+  "ay": 0.912,
+  "n": 3
+ },
+ "token": {
+  "file": "art/token.webp",
+  "w": 36.0,
+  "h": 36.0,
+  "ax": 0.5,
+  "ay": 0.9,
+  "n": 3
+ },
+ "truck": {
+  "file": "art/truck.webp",
+  "w": 250.0,
+  "h": 122.0,
+  "ax": 0.5,
+  "ay": 0.963,
+  "n": 2
+ },
+ "slice": {
+  "file": "art/slice.webp",
+  "w": 60.67,
+  "h": 67.33,
+  "ax": 0.5,
+  "ay": 0.5,
+  "n": 1
+ },
+ "lamppost": {
+  "file": "art/lamppost.webp",
+  "w": 90.0,
+  "h": 200.0,
+  "ax": 0.2,
+  "ay": 0.97,
+  "n": 1
+ },
+ "shed": {
+  "file": "art/shed.webp",
+  "w": 134.0,
+  "h": 136.0,
+  "ax": 0.5,
+  "ay": 0.963,
+  "n": 1
+ },
+ "stoop": {
+  "file": "art/stoop.webp",
+  "w": 104.0,
+  "h": 104.0,
+  "ax": 0,
+  "ay": 0.942,
+  "n": 1
+ },
+ "hydrant": {
+  "file": "art/hydrant.webp",
+  "w": 54.0,
+  "h": 68.0,
+  "ax": 0.5,
+  "ay": 0.912,
+  "n": 1
+ },
+ "hatch": {
+  "file": "art/hatch.webp",
+  "w": 134.0,
+  "h": 82.0,
+  "ax": 0.5,
+  "ay": 0.463,
+  "n": 3
+ },
+ "grate": {
+  "file": "art/grate.webp",
+  "w": 74.0,
+  "h": 36.0,
+  "ax": 0.5,
+  "ay": 0.5,
+  "n": 1
+ },
+ "pigeon": {
+  "file": "art/pigeon.webp",
+  "w": 50.0,
+  "h": 44.0,
+  "ax": 0.48,
+  "ay": 0.91,
+  "n": 4
+ },
+ "cross": {
+  "file": "art/cross.webp",
+  "w": 86.0,
+  "h": 86.0,
+  "ax": 0.5,
+  "ay": 0.5,
+  "n": 2
+ },
+ "slash": {
+  "file": "art/slash.webp",
+  "w": 76.0,
+  "h": 60.0,
+  "ax": 0.5,
+  "ay": 0.5,
+  "n": 2
+ },
+ "burst": {
+  "file": "art/burst.webp",
+  "w": 150.0,
+  "h": 130.0,
+  "ax": 0.5,
+  "ay": 0.5,
+  "n": 2
+ },
+ "puff": {
+  "file": "art/puff.webp",
+  "w": 56.0,
+  "h": 44.0,
+  "ax": 0.5,
+  "ay": 0.8,
+  "n": 3
+ },
+ "ring": {
+  "file": "art/ring.webp",
+  "w": 120.0,
+  "h": 116.0,
+  "ax": 0.5,
+  "ay": 0.5,
+  "n": 3
+ },
+ "under": {
+  "file": "art/under.webp",
+  "w": 120.0,
+  "h": 26.0,
+  "ax": 0.5,
+  "ay": 0.5,
+  "n": 2
+ },
+ "arrow": {
+  "file": "art/arrow.webp",
+  "w": 50.0,
+  "h": 58.0,
+  "ax": 0.5,
+  "ay": 0.95,
+  "n": 3
+ },
+ "slot": {
+  "file": "art/slot.webp",
+  "w": 92.0,
+  "h": 82.0,
+  "ax": 0.5,
+  "ay": 0.5,
+  "n": 3
+ },
+ "eyes": {
+  "file": "art/eyes.webp",
+  "w": 26.0,
+  "h": 14.0,
+  "ax": 0.5,
+  "ay": 0.5,
+  "n": 1
+ },
+ "shadow": {
+  "file": "art/shadow.webp",
+  "w": 60.0,
+  "h": 22.0,
+  "ax": 0.5,
+  "ay": 0.5,
+  "n": 1
+ },
+ "tag": {
+  "file": "art/tag.webp",
+  "w": 76.0,
+  "h": 52.0,
+  "ax": 0.5,
+  "ay": 0.5,
+  "n": 4
+ },
+ "marked": {
+  "file": "art/marked.webp",
+  "w": 300.0,
+  "h": 58.0,
+  "ax": 0.5,
+  "ay": 0.5,
+  "n": 1
+ },
+ "facade": {
+  "file": "art/facade.webp",
+  "w": 1030,
+  "h": 118
+ },
+ "windows": {
+  "file": "art/windows.webp",
+  "w": 1030,
+  "h": 118
+ },
+ "ground": {
+  "file": "art/ground.webp",
+  "w": 520,
+  "h": 480
+ },
+ "skyline": {
+  "file": "art/skyline.webp",
+  "w": 1030,
+  "h": 190
+ },
+ "lights": {
+  "file": "art/lights.webp",
+  "w": 390,
+  "h": 316
+ },
+ "ui_slats": {
+  "file": "art/ui_slats.webp",
+  "w": 390.0,
+  "h": 192.0,
+  "ax": 0.5,
+  "ay": 0.5
+ },
+ "ui_slats_n": {
+  "file": "art/ui_slats_n.webp",
+  "w": 390.0,
+  "h": 192.0,
+  "ax": 0.5,
+  "ay": 0.5
+ },
+ "ui_rat_word": {
+  "file": "art/ui_rat_word.webp",
+  "w": 384.0,
+  "h": 250.0,
+  "ax": 0.5,
+  "ay": 0.5
+ },
+ "ui_city": {
+  "file": "art/ui_city.webp",
+  "w": 358.0,
+  "h": 144.0,
+  "ax": 0.5,
+  "ay": 0.5
+ },
+ "ui_title_cat": {
+  "file": "art/ui_title_cat.webp",
+  "w": 204.0,
+  "h": 213.67,
+  "ax": 0.5,
+  "ay": 0.5
+ },
+ "ui_title_bag": {
+  "file": "art/ui_title_bag.webp",
+  "w": 77.0,
+  "h": 98.0,
+  "ax": 0.5,
+  "ay": 0.5
+ },
+ "ui_climber": {
+  "file": "art/ui_climber.webp",
+  "w": 131.67,
+  "h": 240.33,
+  "ax": 0.5,
+  "ay": 0.5
+ },
+ "ui_lost": {
+  "file": "art/ui_lost.webp",
+  "w": 307.0,
+  "h": 146.0,
+  "ax": 0.5,
+  "ay": 0.5
+ },
+ "ui_strikes": {
+  "file": "art/ui_strikes.webp",
+  "w": 126.0,
+  "h": 13.0,
+  "ax": 0.5,
+  "ay": 0.5
+ },
+ "ui_rat_w": {
+  "file": "art/ui_rat_w.webp",
+  "w": 23.33,
+  "h": 9.67,
+  "ax": 0.5,
+  "ay": 0.5
+ },
+ "ui_rat_y": {
+  "file": "art/ui_rat_y.webp",
+  "w": 23.33,
+  "h": 9.67,
+  "ax": 0.5,
+  "ay": 0.5
+ },
+ "ui_cat": {
+  "file": "art/ui_cat.webp",
+  "w": 78.0,
+  "h": 86.33,
+  "ax": 0.5,
+  "ay": 0.5
+ },
+ "ui_cat2": {
+  "file": "art/ui_cat2.webp",
+  "w": 104.33,
+  "h": 108.67,
+  "ax": 0.5,
+  "ay": 0.5
+ },
+ "ui_trap": {
+  "file": "art/ui_trap.webp",
+  "w": 45.0,
+  "h": 68.0,
+  "ax": 0.5,
+  "ay": 0.5
+ },
+ "ui_trap2": {
+  "file": "art/ui_trap2.webp",
+  "w": 44.67,
+  "h": 68.33,
+  "ax": 0.5,
+  "ay": 0.5
+ },
+ "ui_bin": {
+  "file": "art/ui_bin.webp",
+  "w": 65.67,
+  "h": 101.67,
+  "ax": 0.5,
+  "ay": 0.5
+ },
+ "ui_bin2": {
+  "file": "art/ui_bin2.webp",
+  "w": 74.67,
+  "h": 118.67,
+  "ax": 0.5,
+  "ay": 0.5
+ },
+ "ui_bag": {
+  "file": "art/ui_bag.webp",
+  "w": 41.67,
+  "h": 52.33,
+  "ax": 0.5,
+  "ay": 0.5
+ },
+ "ui_slice": {
+  "file": "art/ui_slice.webp",
+  "w": 58.0,
+  "h": 65.67,
+  "ax": 0.5,
+  "ay": 0.5
+ },
+ "ui_king": {
+  "file": "art/ui_king.webp",
+  "w": 160.67,
+  "h": 192.0,
+  "ax": 0.5,
+  "ay": 0.5
+ },
+ "ui_token": {
+  "file": "art/ui_token.webp",
+  "w": 34.33,
+  "h": 35.0,
+  "ax": 0.5,
+  "ay": 0.5
+ },
+ "ui_truck": {
+  "file": "art/ui_truck.webp",
+  "w": 241.33,
+  "h": 112.33,
+  "ax": 0.5,
+  "ay": 0.5
+ },
+ "icon": {
+  "file": "art/icon.webp",
+  "w": 64,
+  "h": 64,
+  "ax": 0.5,
+  "ay": 0.5
+ }
+}

@@ -29,12 +29,12 @@ const Sim = (() => {
       tokensGrabbed: 0, tokensTotal: 0, tokensNight: 0, grabsNight: 0, firstTokenSeen: false,
       unlocked: { cat: false, trap: false, bin: false },
       catNameIdx: 0,
-      lostTotal: 0, lostNight: 0,
+      lostTotal: 0, lostNight: 0, clearT: 0,
       script: { nearMissDone: false },
       boss: null,
       stormT: 0,
       result: null,
-      stats: { kills: 0, thefts: 0, escapes: 0, banked: [], nightsSurvived: 0 },
+      stats: { kills: 0, thefts: 0, escapes: 0, recovers: 0, banked: [], nightLost: [], nightsSurvived: 0 },
       ids: 1,
     };
   }
@@ -229,14 +229,27 @@ const Sim = (() => {
     return true;
   }
 
+  const openBin = (g, x, z) => { let best = null, bd = Infinity; for (const s of g.slots) { const t = s.tower; if (!t || t.type !== 'bin' || t.bags >= t.cap) continue; const d = dist(s.x, s.z, x, z); if (d < bd) { bd = d; best = s; } } return best; };
+
+  // hide a bag off the curb: any pile, nearest bin with room
   function stash(g, pileIdx) {
     if (g.phase !== 'day') return false;
     const p = g.piles[pileIdx];
     if (!p || p.bags <= 0) return false;
-    const slot = g.slots.find(s => s.tower && s.tower.type === 'bin' && s.tower.pile === pileIdx && s.tower.bags < s.tower.cap);
+    const slot = openBin(g, p.x, p.z);
     if (!slot) return false;
     p.bags--; slot.tower.bags++;
-    emit(g, 'stash', { slotId: slot.id, pile: pileIdx, x: slot.x, z: slot.z });
+    emit(g, 'stash', { slotId: slot.id, pile: pileIdx, x: slot.x, z: slot.z, fx: p.x, fz: p.z });
+    return true;
+  }
+
+  // the day's other choice: a bag in hand goes on the curb (bait, and score) or in a bin (safe, and worthless)
+  function binBag(g, slotId) {
+    if (g.phase !== 'day' || g.hand <= 0) return false;
+    const slot = g.slots.find(s => s.id === slotId), t = slot && slot.tower;
+    if (!t || t.type !== 'bin' || t.bags >= t.cap) return false;
+    g.hand--; t.bags++;
+    emit(g, 'stash', { slotId: slot.id, pile: -1, x: slot.x, z: slot.z, fx: C.HAND.x, fz: C.HAND.z });
     return true;
   }
 
@@ -268,10 +281,12 @@ const Sim = (() => {
         .map(k => ({ action: 'place', type: k, cost: C.TOWERS[k].cost, ok: canAfford(g, C.TOWERS[k].cost) }));
     }
     const t = slot.tower, T = C.TOWERS[t.type];
-    return [
+    const opts = [
       { action: 'upgrade', cost: T.l2, ok: t.level === 1 && canAfford(g, T.l2), maxed: t.level === 2 },
       { action: 'sell', refund: Math.floor(t.spent * C.ECON.sellRate), ok: true },
     ];
+    if (t.type === 'bin' && t.bags > 0) opts.splice(1, 0, { action: 'unload', count: t.bags, ok: true });
+    return opts;
   }
 
   function updateTowers(g, dt) {
@@ -284,7 +299,7 @@ const Sim = (() => {
         if (t.timer > 0) continue;
         let target = null, bestScore = -Infinity;
         for (const r of g.rats) {
-          if (r.dead || r.state === 'caught' || r.state === 'flee') continue;
+          if (r.dead || r.sly || r.state === 'caught' || r.state === 'flee') continue;
           const d = dist(s.x, s.z, r.x, r.z);
           if (d > t.radius) continue;
           const score = (r.state === 'drag' ? 100 : r.state === 'grab' ? 50 : 0) - d;
@@ -299,7 +314,7 @@ const Sim = (() => {
       } else if (t.type === 'trap') {
         if (t.armed) {
           for (const r of g.rats) {
-            if (r.dead || r.state === 'caught' || r.state === 'flee') continue;
+            if (r.dead || r.sly || r.state === 'caught' || r.state === 'flee') continue;
             if (dist(s.x, s.z, r.x, r.z) <= C.TOWERS.trap.radius) {
               t.armed = false; t.cooldown = t.cd;
               emit(g, 'snap', { slotId: s.id, x: s.x, z: s.z, ratId: r.id });
@@ -326,22 +341,22 @@ const Sim = (() => {
       q.push({ at: T.silence + 0.6, type: 'boss', spawn: pick() });
       const extra = waveSize(g), s0 = pick();
       for (let i = 0; i < extra; i++) q.push({ at: C.BOSS_PULSES.extraAt + i * T.pulseGap, type: 'scout', spawn: s0 });
-      for (let at = C.BOSS_PULSES.first; at < cfg.len - 10; at += C.BOSS_PULSES.every) {
-        const s = pick();
-        for (let i = 0; i < C.BOSS_PULSES.scouts; i++) q.push({ at: at + i * T.pulseGap, type: 'scout', spawn: s });
+      for (let at = C.BOSS_PULSES.first, p = 1; at < cfg.len - 10; at += C.BOSS_PULSES.every, p++) {
+        const s = pick(), k = C.BOSS_PULSES.scouts, fat = C.BOSS_PULSES.fatEvery && p % C.BOSS_PULSES.fatEvery === 0;
+        for (let i = 0; i < k; i++) q.push({ at: at + i * T.pulseGap, type: fat && i === k - 1 ? 'fat' : 'scout', spawn: s });
       }
     } else {
-      const n = waveSize(g), fat = Math.min(cfg.fat, n);
-      const types = new Array(n).fill('scout');
-      for (let k = 0; k < fat; k++) types[Math.min(n - 1, Math.floor((k + 0.5) * n / fat))] = 'fat';
-      const pulses = Math.ceil(n / T.pulseSize);
-      const window = Math.max(0, cfg.len * T.spawnWindow - T.silence);
-      const pulseSpawn = []; for (let p = 0; p < pulses; p++) pulseSpawn.push(pick());
-      for (let i = 0; i < n; i++) {
-        const p = Math.floor(i / T.pulseSize), k = i % T.pulseSize;
-        const at = T.silence + (pulses > 1 ? p * window / (pulses - 1) : 0) + k * T.pulseGap;
-        q.push({ at, type: types[i], spawn: pulseSpawn[p] });
-      }
+      // The wave is the locked formula; the beats only decide how it lands.
+      const n = waveSize(g), beats = cfg.beats, own = Math.min(n, Math.max(0, n - cfg.base)), core = n - own, flip = g.rng() < 0.5;
+      const total = beats.reduce((s, b) => s + b[1], 0), count = beats.map(b => Math.floor(core * b[1] / total));
+      const frac = beats.map((b, i) => [core * b[1] / total - count[i], i]).sort((a, b) => b[0] - a[0] || b[1] - a[1]);
+      for (let left = core - count.reduce((s, c) => s + c, 0), k = 0; left > 0; left--, k++) count[frac[k % frac.length][1]]++;
+      for (let k = 0; k < own; k++) count[Math.max(0, beats.length - 1 - k % 2)]++;     // came for your trash: last, and all at once
+      const door = (c) => { const id = c === 'C' ? 'manhole' : (c === 'L') !== flip ? 'leftGrate' : 'rightAlley'; return spawns.find(s => s.id === id) || pick(); };
+      beats.forEach((b, i) => { for (let k = 0; k < count[i]; k++) q.push({ at: T.silence + b[0] * cfg.win + k * T.pulseGap, type: 'scout', spawn: door(b[2][k % b[2].length]), beat: i }); });
+      // fat rats bring up the rear of the biggest beats, last beat first
+      for (let k = 0, fat = Math.min(cfg.fat, n); k < fat; k++) { const i = beats.length - 1 - k % beats.length, mine = q.filter(e => e.beat === i && e.type === 'scout'); if (mine.length) mine[mine.length - 1].type = 'fat'; else { const any = q.filter(e => e.type === 'scout').pop(); if (any) any.type = 'fat'; } }
+      if (cfg.thief && q.length) q[q.length - 1].sly = true;
     }
     q.sort((a, b) => a.at - b.at);
     return q;
@@ -366,10 +381,10 @@ const Sim = (() => {
     return best;
   }
 
-  function spawnRat(g, type, spawn) {
+  function spawnRat(g, type, spawn, sly) {
     const R = C.RATS[type];
     const r = {
-      id: g.ids++, type, hp: R.hp, maxHp: R.hp, speed: R.speed, size: R.size,
+      id: g.ids++, type, hp: R.hp, maxHp: R.hp, speed: R.speed * (type === 'boss' ? 1 : nightCfg(g).pace || 1), size: R.size,
       x: spawn.x + (g.rng() - 0.5) * 0.7, z: spawn.z, sx: spawn.x, sz: spawn.z,
       state: 'walk', timer: 0, carry: 0, origin: -1, target: -1, dir: 0, enraged: false, tokenAcc: 0,
       wig: g.rng() * 6.28,
@@ -382,6 +397,7 @@ const Sim = (() => {
       if (g.boss.hp !== undefined) { r.hp = g.boss.hp; r.enraged = g.boss.enraged; if (r.enraged) r.speed *= R.enrageSpeed; }
       g.boss.alive = true; g.boss.id = r.id;
     }
+    if (sly && !g.stats.thefts && nearestCat(g, r.x, r.z) && g.piles.some(p => p.bags > 0)) r.sly = true;   // only if you haven't met a thief yet
     g.rats.push(r);
     emit(g, 'spawn', { ratId: r.id, rat: type, x: r.x, z: r.z, spawnId: spawn.id });
     if (type === 'boss') emit(g, 'bossEnter', { ratId: r.id, x: r.x, z: r.z, hp: r.hp, maxHp: r.maxHp, returning: g.boss.passes > 0 });
@@ -458,16 +474,20 @@ const Sim = (() => {
         r.state = 'drag';
         r.edgeDir = r.x < -0.01 ? -1 : r.x > 0.01 ? 1 : (g.rng() < 0.5 ? -1 : 1);
         g.stats.thefts++;
-        emit(g, 'grab', { ratId: r.id, rat: r.type, pile: r.target, bags: take, x: r.x, z: r.z });
+        emit(g, 'grab', { ratId: r.id, rat: r.type, pile: r.target, bags: take, x: r.x, z: r.z, sly: !!r.sly });
         if (g.rng() < C.TOKENS.onBagHit) spawnToken(g, r.x, r.z, false);
         break;
       }
       case 'drag': {
-        moveToward(r, r.edgeDir * (C.BOARD.edge + 0.6), r.z, r.speed * C.DRAG_FACTOR, dt);
+        if (r.stagger > 0) { r.stagger -= dt; break; }                       // the king, checked mid-stride by a tap
+        // the scripted thief takes just long enough for you to read three words
+        if (r.sly && !r.slySpeed) r.slySpeed = Math.min(1, Math.max(0.3, (C.BOARD.edge - 0.75 - Math.abs(r.x)) / 2.7));
+        moveToward(r, r.edgeDir * (C.BOARD.edge + 0.6), r.z, r.slySpeed || r.speed * C.DRAG_FACTOR, dt);
         // GDD §7 night-1 scripted near-miss: the first thief on night 1 is caught at the edge by a cat.
-        if (g.night === 1 && !g.script.nearMissDone && Math.abs(r.x) >= C.BOARD.edge - 0.75) {
+        // With a cat on the block nothing leaves on night 1: the lesson is the chase, not the loss.
+        if (g.night === 1 && Math.abs(r.x) >= C.BOARD.edge - 0.75) {
           const cat = nearestCat(g, r.x, r.z);
-          if (cat) {
+          if (cat && !cat.tower.lunge) {
             g.script.nearMissDone = true;
             r.state = 'caught'; r.timer = 0.32;
             cat.tower.lunge = { x: r.x, z: r.z, t: 0, dur: 0.75, ratId: r.id };
@@ -521,9 +541,16 @@ const Sim = (() => {
     emit(g, 'death', { ratId: r.id, rat: r.type, x: r.x, z: r.z, src, size: r.size });
     if (r.type === 'boss') {
       g.boss.alive = false; g.boss.dead = true;
-      for (let i = 0; i < C.TOKENS.bossBurst; i++) spawnToken(g, r.x, r.z, true, i / C.TOKENS.bossBurst * Math.PI * 2);
+      g.boss.deadAt = g.t; rout(g);
+      for (let i = 0; i < C.TOKENS.bossBurst; i++) { const k = spawnToken(g, r.x, r.z, true, i / C.TOKENS.bossBurst * Math.PI * 2); if (k) k.life = C.TIMING.encore - 0.4; }
       emit(g, 'bossDeath', { x: r.x, z: r.z });
     } else if (g.rng() < C.TOKENS.onDeath) spawnToken(g, r.x, r.z, false);
+  }
+
+  // sunrise, or the king is down: everybody out, and whatever they were holding stays on the block
+  function rout(g) {
+    for (const r of g.rats) { if (r.dead || r.gone || r.state === 'flee') continue; for (let i = 0; i < r.carry; i++) returnBag(g, r.x, r.z, r.origin); r.carry = 0; r.state = 'flee'; r.speed = Math.max(r.speed, 2.2) * 1.5; }
+    g.queue.length = 0;
   }
 
   function updateRats(g, dt) {
@@ -561,7 +588,7 @@ const Sim = (() => {
       const lim = C.BOARD.halfW - 0.35;
       if (k.x > lim) { k.x = lim; k.vx = -Math.abs(k.vx) * 0.5; }
       if (k.x < -lim) { k.x = -lim; k.vx = Math.abs(k.vx) * 0.5; }
-      if (k.age >= C.TOKENS.life) { emit(g, 'tokenLost', { id: k.id, x: k.x, z: k.z }); g.tokens.splice(i, 1); }
+      if (k.age >= (k.life || C.TOKENS.life)) { emit(g, 'tokenLost', { id: k.id, x: k.x, z: k.z }); g.tokens.splice(i, 1); }
     }
   }
 
@@ -592,7 +619,7 @@ const Sim = (() => {
     while (g.hand > 0) { placeBagScatter(g); }
     for (const f of g.flying) if (f.to === 'hand') { f.to = 'pile'; f.pile = pickPileCapped(g); delete f.tx; delete f.tz; }  // nothing rides out the night in your hands
     g.phase = 'night'; g.t = 0; g.nightLen = cfg.len;
-    g.lostNight = 0; g.tokensNight = 0; g.grabsNight = 0;
+    g.lostNight = 0; g.tokensNight = 0; g.grabsNight = 0; g.clearT = 0; g.sunup = false;
     g.queue = buildQueue(g);
     if (cfg.boss) g.boss = { alive: false, dead: false, returnAt: -1, id: null };
     emit(g, 'nightfall', { night: g.night, size: waveSize(g), boss: !!cfg.boss, quiet: !!cfg.quiet, rattle: !!cfg.rattle, len: cfg.len });
@@ -608,7 +635,7 @@ const Sim = (() => {
       if (t.type === 'trap') { t.armed = true; t.cooldown = 0; }
       if (t.type === 'cat') { t.lunge = null; t.timer = 0; }
     }
-    g.stats.nightsSurvived = g.night;
+    g.stats.nightsSurvived = g.night; g.stats.nightLost[g.night] = g.lostNight;
     emit(g, 'nightClear', { night: g.night, lost: g.lostNight, tokens: g.grabsNight, boss: !!cfg.boss, bossDead: !!(g.boss && g.boss.dead) });
     g.phase = 'dawn';
     g.dawn = cfg.boss ? { step: 'victory', timer: 2.2 } : { step: 'quiet', timer: C.TIMING.quietBeat };
@@ -631,7 +658,7 @@ const Sim = (() => {
 
   function startStorm(g) {
     if (g.phase === 'storm' || g.phase === 'over') return;
-    g.phase = 'storm'; g.stormT = C.TIMING.stormDur;
+    g.phase = 'storm'; g.stormT = C.TIMING.stormDur; g.stats.nightLost[g.night] = g.lostNight;
     emit(g, 'storm', {});
   }
 
@@ -658,7 +685,9 @@ const Sim = (() => {
         emit(g, 'day', { night: g.night });
         break;
       case 'victory':
-        bank(g, C.VICTORY_BONUS);
+        bank(g, C.VICTORY_BONUS); d.step = 'last'; d.timer = T.truckDur + 0.5;
+        break;
+      case 'last':
         finish(g, 'victory');
         break;
     }
@@ -666,7 +695,7 @@ const Sim = (() => {
 
   function updateNight(g, dt) {
     g.t += dt;
-    while (g.queue.length && g.queue[0].at <= g.t) { const q = g.queue.shift(); spawnRat(g, q.type, q.spawn); }
+    while (g.queue.length && g.queue[0].at <= g.t) { const q = g.queue.shift(); spawnRat(g, q.type, q.spawn, q.sly); }
     const cfg = nightCfg(g);
     if (cfg.boss && g.boss && !g.boss.alive && !g.boss.dead && g.boss.returnAt >= 0 && g.t >= g.boss.returnAt) {
       const spawns = activeSpawns(g);
@@ -677,9 +706,14 @@ const Sim = (() => {
     updateRats(g, dt);
     if (g.phase !== 'night') return; // a storm may have started
     if (cfg.boss) {
-      if (g.boss.dead || g.t >= g.nightLen) endNight(g);
-    } else if (g.t >= g.nightLen && g.queue.length === 0 && g.rats.length === 0) endNight(g);
-    else if (g.t >= g.nightLen + C.TIMING.resolveCap) endNight(g);
+      if (g.boss.dead) { if (g.t >= g.boss.deadAt + (g.tokens.length ? C.TIMING.encore : 1.2)) endNight(g); }
+      else if (g.t >= g.nightLen) { if (!g.sunup) { g.sunup = true; rout(g); emit(g, 'sunup', {}); } if (!g.rats.length || g.t >= g.nightLen + 4) endNight(g); }
+      return;
+    }
+    const clear = !g.queue.length && !g.rats.length && !g.tokens.length && (!cfg.quiet || g.t >= g.nightLen);
+    g.clearT = clear ? g.clearT + dt : 0;
+    if (g.clearT >= C.TIMING.sweep) endNight(g);
+    else if (g.t >= g.nightLen + C.TIMING.resolveCap) { if (!g.sunup) { g.sunup = true; rout(g); emit(g, 'sunup', {}); } if (!g.rats.length || g.t >= g.nightLen + C.TIMING.resolveCap + 4) endNight(g); }
   }
 
   function update(g, dt) {
@@ -691,29 +725,31 @@ const Sim = (() => {
   }
 
   // ----------------------------------------------------------------- input ---
+  // Fingers hit pictures, not floor plans: a standing thing is tappable from its feet to its ears.
+  // Everything is a box around a spot on the ground, `up` the screen being negative z.
+  const box = (dx, dz, rx, up, down) => Math.max(Math.abs(dx) / rx, dz < 0 ? -dz / up : dz / down);
   function hitSlot(g, x, z) {
-    let best = null, bd = C.TAP.slot;
-    for (const s of g.slots) { const d = dist(s.x, s.z, x, z); if (d < bd) { bd = d; best = s; } }
-    return best;
+    let best = null, bd = 1;
+    for (const s of g.slots) { const t = s.tower, tall = t && t.type !== 'trap', R = C.TAP.slot, d = box(x - s.x, z - s.z, R + (tall ? 0.1 : 0), tall ? (t.type === 'cat' ? 2.3 : 2.0) + (t.level === 2 ? 0.6 : 0) : R, tall ? 0.7 : R); if (d < bd) { bd = d; best = s; } }
+    hitSlot.d = best ? bd : Infinity; return best;
   }
   function hitPile(g, x, z) {
-    let best = null, bd = C.TAP.pile;
-    for (const p of g.piles) { const d = dist(p.x, p.z, x, z); if (d < bd) { bd = d; best = p; } }
-    return best;
+    let best = null, bd = 1;
+    for (const p of g.piles) { const d = box(x - p.x, z - p.z, C.TAP.pile + 0.3, C.TAP.pile + Math.min(1.0, p.bags * 0.25), C.TAP.pile + 0.1); if (d < bd) { bd = d; best = p; } }
+    hitPile.d = best ? bd : Infinity; return best;
   }
   function hitToken(g, x, z) {
     let best = null, bd = C.TOKENS.tapRadius;
-    for (const k of g.tokens) { const d = dist(k.x, k.z, x, z); if (d < bd) { bd = d; best = k; } }
-    return best;
+    for (const k of g.tokens) { const d = Math.min(dist(k.x, k.z, x, z), dist(k.x, k.z - k.y * 1.17, x, z)); if (d < bd) { bd = d; best = k; } }   // in the air or on the ground
+    hitToken.d = best ? bd : Infinity; return best;
   }
 
   function tapDay(g, x, z) {
-    const slot = hitSlot(g, x, z);
-    if (slot) {
-      if (slot.tower && slot.tower.type === 'bin' && slot.tower.bags > 0 && unload(g, slot.id)) return { kind: 'unload', slot };
+    const slot = hitSlot(g, x, z), pile = hitPile(g, x, z);
+    if (slot && (!pile || hitSlot.d <= hitPile.d * (g.hand > 0 ? 0.7 : 1))) {     // bags in hand? the curb wins ties
+      if (g.hand > 0 && binBag(g, slot.id)) return { kind: 'stash', slot };
       return { kind: 'slot', slot };
     }
-    const pile = hitPile(g, x, z);
     if (pile) {
       if (g.hand > 0 && placeBag(g, pile.idx)) return { kind: 'placeBag', pile };
       return { kind: stash(g, pile.idx) ? 'stash' : 'pile', pile };
@@ -728,37 +764,65 @@ const Sim = (() => {
     return best;
   }
 
-  function tapNight(g, x, z) {
-    const tok = hitToken(g, x, z);
-    if (tok) {
-      g.tokens.splice(g.tokens.indexOf(tok), 1);
-      g.tokensGrabbed++; g.grabsNight++;
-      emit(g, 'tokenGrab', { id: tok.id, x: tok.x, z: tok.z, step: g.grabsNight - 1, grabbed: g.tokensGrabbed, total: g.tokensTotal });
-      return { kind: 'token' };
-    }
-    let dragger = null, dd = C.RECOVER.radius;
+  function grabToken(g, tok) {
+    g.tokens.splice(g.tokens.indexOf(tok), 1);
+    g.tokensGrabbed++; g.grabsNight++;
+    emit(g, 'tokenGrab', { id: tok.id, x: tok.x, z: tok.z, step: g.grabsNight - 1, grabbed: g.tokensGrabbed, total: g.tokensTotal });
+    return { kind: 'token' };
+  }
+
+  // nearest thief under the thumb; the bag he is dragging counts as him
+  function hitThief(g, x, z) {
+    let best = null, bd = Infinity;
     for (const r of g.rats) {
-      if (r.state !== 'drag' || r.carry <= 0 || r.type === 'boss') continue;
-      const d = dist(x, z, r.x, r.z);
-      if (d < dd) { dd = d; dragger = r; }
+      if (r.state !== 'drag' || r.carry <= 0) continue;
+      if (r.type === 'boss') { if (!C.RATS.boss.grip) continue; const d = box(x - r.x, z - r.z, C.RECOVER.bossRadius, 4.4, 1.0) * 0.99; if (d < 1 && d < bd) { bd = d; best = r; } continue; }
+      const d = Math.min(dist(x, z, r.x, r.z), dist(x, z, r.x - r.edgeDir * 0.7, r.z)) / C.RECOVER.radius;
+      if (d < 1 && d < bd) { bd = d; best = r; }
     }
-    if (dragger) {
-      for (let i = 0; i < dragger.carry; i++) returnBag(g, dragger.x, dragger.z, dragger.origin);
-      const dropped = dragger.carry;
-      dragger.carry = 0; dragger.state = 'flee';
+    return best && { r: best, d: bd };
+  }
+
+  // the king holds on: every tap checks his stride, every few taps he loses a bag
+  function tug(g, r) {
+    const B = C.RATS.boss;
+    r.stagger = B.stagger; r.grip = (r.grip || B.grip) - 1;
+    emit(g, 'tug', { ratId: r.id, x: r.x, z: r.z, left: r.grip, of: B.grip });
+    if (r.grip > 0) return { kind: 'tug' };
+    r.carry--; r.grip = 0; g.stats.recovers++;
+    returnBag(g, r.x, r.z, r.origin);
+    emit(g, 'recover', { ratId: r.id, rat: 'boss', bags: 1, left: r.carry, x: r.x, z: r.z });
+    if (!r.carry) { r.stagger = 0; r.target = pickTarget(g, r); if (r.target < 0) r.target = nearestPile(g, r); r.state = 'walk'; }
+    return { kind: 'recover' };
+  }
+
+  function tapNight(g, x, z) {
+    // a thief and a coin under the same thumb: whichever you actually hit, and ties go to your trash
+    const thief = hitThief(g, x, z), tok = hitToken(g, x, z), dTok = hitToken.d / C.TOKENS.tapRadius;
+    if (thief && thief.d * 0.8 <= dTok) {
+      const r = thief.r;
+      if (r.type === 'boss') return tug(g, r);
+      for (let i = 0; i < r.carry; i++) returnBag(g, r.x, r.z, r.origin);
+      const dropped = r.carry;
+      r.carry = 0; r.state = 'flee'; r.sly = false;
+      if (g.night === 1) g.script.nearMissDone = true;
       g.stats.recovers++;
-      emit(g, 'recover', { ratId: dragger.id, rat: dragger.type, bags: dropped, x: dragger.x, z: dragger.z });
+      emit(g, 'recover', { ratId: r.id, rat: r.type, bags: dropped, x: r.x, z: r.z });
       return { kind: 'recover' };
     }
+    if (tok) return grabToken(g, tok);
     const slot = hitSlot(g, x, z);
     if (slot && slot.tower && slot.tower.type === 'trap' && !slot.tower.armed) return { kind: 'rearm', ok: rearm(g, slot.id), slot };
     return null;
   }
 
+  // coins still on the ground are yours at sunrise too
+  function tapToken(g, x, z) { const tok = hitToken(g, x, z); return tok ? grabToken(g, tok) : null; }
+
   return {
     createGame, startRun, update, nightfall,
-    place, upgrade, sell, stash, unload, rearm, slotOptions, placeBag,
-    tapDay, tapNight, hitSlot, hitPile, hitToken,
+    place, upgrade, sell, stash, binBag, unload, rearm, slotOptions, placeBag,
+    tapDay, tapNight, tapToken, hitSlot, hitPile, hitToken,
     preview, waveSize, liquidBags, spendable, binned, canAfford, nextTruckIn, nearestPileIdx, handCount,
   };
 })();

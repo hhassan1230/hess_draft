@@ -1,13 +1,15 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-build="@@BUILD@@">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="theme-color" content="#151313">
+<meta name="theme-color" content="#000000">
+<meta name="description" content="A tower defense about wanting. Your trash is your money, and your money is what the rats come for.">
 <title>RAT CITY</title>
+<link rel="icon" href="@@ICON@@">
 <!--
-  RAT CITY — Made in Brooklyn Games — prototype build
+  RAT CITY — Made in Brooklyn Games — prototype build @@BUILD@@
   Meta Horizon Creator Competition: Game Prototype — Tower Defense & Strategy
 
   This file is assembled by build.js from src/*.js and src/style.css.
@@ -19,39 +21,41 @@
 </style>
 </head>
 <body>
+<canvas id="gl"></canvas>
 <div id="stage">
-  <canvas id="gl" width="390" height="844"></canvas>
+  <div id="names"></div>
 
   <div id="hud-top" data-ui="1">
-    <div class="cell"><span class="lbl">night</span><span class="val"><span id="n-night">1</span><span class="sub">/10</span></span></div>
-    <div class="cell"><span class="lbl">truck</span><span class="val" id="n-truck">in 3</span></div>
-    <div class="cell infest"><span class="lbl" id="infest-label">infestation</span><div class="bar"><div id="infest-fill"></div></div><span id="infest-pct">0%</span></div>
+    <div class="night"><div class="big">Night <span id="n-night">1</span></div><div class="row"><div id="track"></div><span id="n-truck">truck in 3</span></div></div>
+    <div class="infest"><div class="lbl" id="infest-label">Infestation</div><div class="boxes" id="infest-boxes"><div id="infest-fill"></div></div></div>
   </div>
 
-  <div id="graffiti" class="hidden"></div>
-  <div id="alert"></div>
-  <div id="teach"></div>
+  <div id="boss" class="hidden"><span class="who">Pizza Rat</span><span id="boss-slices"></span></div>
+  <div id="alert" role="status"></div>
+  <div id="teach" role="status"></div>
 
   <div id="day-panel" data-ui="1" class="hidden">
-    <div id="unlock"></div>
     <div id="preview"><div id="preview-rats"></div><div id="preview-text"></div></div>
-    <button id="btn-nightfall">NIGHTFALL</button>
+    <button id="btn-nightfall">Nightfall</button>
   </div>
 
   <div id="hud-bottom" data-ui="1">
-    <div class="cell"><span class="lbl">bags</span><span class="val"><span id="n-bags">0</span><span class="sub" id="n-binned"></span></span></div>
-    <div class="cell"><span class="lbl">tokens</span><span class="val" id="n-tokens">0/0</span></div>
-    <div class="cell"><span class="lbl">banked</span><span class="val" id="n-score">0</span></div>
-    <button id="btn-pause" aria-label="pause">II</button>
+    <div class="cell" id="c-bags"><span class="val" id="n-bags">0</span><span class="lbl">on the curb</span></div>
+    <div class="cell" id="c-binned"><span class="val" id="n-binned">0</span><span class="lbl">in the bin</span></div>
+    <div class="cell" id="c-tokens"><span class="val" id="n-tokens">0</span><span class="lbl">tokens</span></div>
+    <div class="cell" id="c-score"><span class="val" id="n-score">0</span><span class="lbl">banked</span></div>
+    <button id="btn-pause" aria-label="Pause"><i></i><i></i></button>
   </div>
 
   <div id="radial" data-ui="1" class="hidden"></div>
   <div id="ripples"></div>
-  <div id="flash"></div>
-  <div id="overlay" data-ui="1"></div>
+  <div id="overlay" data-ui="1" class="show loading"><div class="road"></div><div class="go">Loading</div></div>
 </div>
+<div id="safe"></div>
+<div id="flash"></div>
 
 <!-- @@THREE@@ -->
+<script src="assets/art.js"></script>
 <!-- @@SCRIPTS@@ -->
 </body>
 </html>

@@ -133,5 +133,77 @@ The GDD promised final art "drops in by filename with zero code changes" (§9). 
 
 **Submission zip layout locked:** `index.html` top-level + `vendor/three.min.js` + `assets/*.png`, relative paths only.
 
+---
+
+## Session 8 — Sun Dec 27 — an art pass, then a design review
+
+**Started from:** the Sep 8 source, which is what is live. The Sep 9–15 passes were never uploaded; the ideas worth keeping from them (late-night bunching, motion smoothing, pitch wander, size variance, night strip, epitaphs, crash shields) are folded in here.
+
+### The look
+(Replaced in Session 9.) The board became the key art: an inked Brooklyn block, daylight for planning, nightfall into flat lamp pools with chalky edges. The key-art characters are the cast, with running spines, breathing cats, a waddling king, jiggling bags, and shadows cast from the nearest lamp. New: storefronts, truck, props, pigeons, moths, eyes in the alley, graffiti that climbs the wall as you lose bags, a hand-made typeface, and a paper-and-brush interface. It fills any window, from a small phone to a desktop.
+
+### What the review found (300 simulated runs per player type, same players on both builds)
+| | live build | now |
+|---|---|---|
+| most rats on screen, night 8 | 4 | 15 |
+| thefts to fight per night, nights 3–8, average player | 0 | 2–11 |
+| dead air after the last rat, average player | 3–13s | 0.5–2s |
+| bags the king takes: average / good player | 3.0 / 3.0 | 2.0 / 0.3 |
+| one cat and hoard everything: survives | 97% | 66%, and ties for the top score |
+| beginner survives | 94% | 81% |
+
+### Rule changes, and where they differ from the GDD
+1. **Waves are authored.** Size is still `base + half your liquid bags`, verbatim. `base` went up on nights 2–9 and each night has its own rhythm (`beats`). Rats that came for your trash arrive last. Rats get faster through the week (`pace`).
+2. **Nights end when they are over**, a half second after the last rat or coin. Night 9 keeps its 30 quiet seconds.
+3. **Night 1 cannot be lost with a cat.** He sleeps through one thief, "tap the thief." appears with a tapping hand, and if you miss it he makes the save at the edge.
+4. **The king can be fought.** He used to take exactly three bags from everybody. Now six taps pull one bag loose. This reverses the fun pass's "boss excluded"; `RATS.boss.grip: 0` puts it back. 48 HP = eight slices of six.
+5. **His twelve coins can be collected.** The night used to end on the frame he died.
+6. **Bins:** a bag in hand can go straight in, any pile can use the nearest bin, and a bin with bags still opens its menu (it used to unload instead, so you could never upgrade a full one).
+7. **Coins drop from 30% of deaths** (was 15%), same cap of ten a night, so the scale climbs.
+8. **The last truck comes** and finishes its tally before the score card.
+
+### Bugs fixed on the way
+- Sound woke on finger-down; iOS only allows it on finger-up. Likely silent on iPhones before. **Check this one on a real iPhone.**
+- Taps landed on feet, not pictures: a cat's face did nothing.
+- The king's bass pulse was 49–65 Hz, below what a phone speaker plays.
+- Coins could not be tapped once the night ended.
+
+### Still needs a human
+- Every number above comes from simulated thumbs. One real beginner on night 1 is worth more than all of them.
+- **The +20 win bonus still decides most of the score.** A beginner and a good player finish about two bags apart. Left alone on purpose; it is a design call.
+- Frame rate on a real mid-range Android (`?debug`). The game lowers its own resolution if it runs slow.
+- The new lines in `COPY` need Hess's ear.
+
+---
+
+## Session 9 — Sun Dec 27, evening — the redraw
+
+**Why.** The art pass had too many ideas at once: torn paper and tape on every panel, sticker outlines on every sprite, one brush font for everything, props spread evenly over the whole block, glowing pools at night, impact words on every hit, a joke in every label. The soft-shaded characters also drifted from the project's own style notes, which ask for thick uneven outlines and flat color.
+
+**What replaced it.** Everything visual was redrawn from nothing, to the letter of GDD §9. Every drawing comes from the code in `tools/draw/`. Marker drawings, scanned, drop straight in by file name (`assets/ART_SPEC.md`).
+- The block is black and white. Color is information. See `assets/ART_SPEC.md` for the rules.
+- Night is the skyline's shadow coming down the street, turning black-on-white into white-on-black per pixel.
+- Characters are raw line and flat color, with real drawn frames. The puppet shader, tints, sprite shadows, particles, impact words, moths, flies, steam and newspaper are gone.
+- The bodega says DELI GROCERY, because they do. Rats come out of cellar doors in front of it.
+- The interface is the road: white sign lettering on black, one button, four numbers that read as sentences ("10 on the curb"). Infestation is nine boxes and nine X's instead of a percentage. News is one strip under the top bar. Night lessons are written on the empty street.
+- Title, pause and score are the deli's roll-down gate. Win, and the headline is set in type. Lose, and the rats wrote it.
+- Copy says what happened. GDD-locked lines and the September epitaphs are untouched.
+
+**Not touched:** the rules, the numbers, the waves, the taps. `test/rules.js` and both full playthroughs pass as before. About a third of the draw calls it had.
+
+**Checked:** rules, both endings through real taps, eight window sizes from 320x568 to 1440x860, offline from a clean unzip, notch padding, sound levels. The shaders also compile and give the right colors on a real Apple GPU (M1). Not run on a phone yet: `index.html?debug` shows the frame rate.
+
+**Small changes in how it plays to know about:** build circles stay pencil until the night's trash is down, so day 1 asks one thing at a time; scenery no longer hides rats; the trap is teal like everything else that is yours.
+
+---
+
+## Session 10 — Sun Dec 27, night — the build
+
+The redraw from Session 9, packed for upload. No change to how it looks or plays.
+- Each build gets a number made from its sources. `index.html` loads `assets/art.js?v=<number>`, so replacing an older version on a live site can't pair the new page with the old art from someone's cache.
+- If `vendor/three.min.js` or `assets/art.js` didn't get uploaded, the page names the missing file instead of going blank.
+- `python3 test/play.py --root DIR` runs both full playthroughs on an unzipped build, offline. That covers the ritual below up to the last line.
+- Night 5's warning (the cellar doors getting pushed from underneath) confirmed on film.
+
 ### Validation ritual (GDD §12, before submit)
 re-run build → unzip to a clean folder → serve locally → open in incognito → airplane mode → play a full run in portrait → read `index.html` in an editor to confirm it's unminified.

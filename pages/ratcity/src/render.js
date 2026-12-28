@@ -1,763 +1,315 @@
 /* ============================================================================
    RAT CITY — src/render.js
-   Temp assets, the Nintendo way: every creature is a handful of primitives so
-   the mechanic can be judged before the art exists. Each entity type has ONE
-   factory (makeRat, makeCat, makeBag ...). When final sprites land through
-   assets/manifest.json, the factories change and nothing else does.
-
-   Clarity system (GDD §9): thick black outlines via inverted hulls, flat
-   palette, state = silhouette (level = size, trap timer = jaw angle, bin fill
-   = bags above the rim, infestation = tags accumulating on the wall).
+   The board. Reads the sim, picks the drawings, answers events. It never decides
+   anything: every rule lives in sim.js, every number in config.js, paper and lens
+   in stage.js, marks in fx.js.
+   State reads as shape first (GDD §9): level = size, a thief is circled in red, a
+   sprung trap is visibly sprung, binned bags sit in the mouth of the bin, every
+   lost bag is one more rat scrawled on the wall.
+   Living things move, in drawn frames. Nothing else does.
    ========================================================================== */
 
 const Render = (() => {
-  const C = CONFIG, P = PALETTE;
-  const W = C.VIEW.W, H = C.VIEW.H;
-  const VIEW_HALF_W = 4.3;             // world units visible left/right
-  const CAM_TILT = 60 * Math.PI / 180;  // camera pitch below horizontal
-  const LOOK_AT = { x: 0, y: 0, z: -1.2 };
+  const C = CONFIG, S = Stage, W = S.W, H = S.H, Sprite = S.Sprite, lerp = (a, b, t) => a + (b - a) * t, ease = t => t * t * (3 - 2 * t);
+  let renderer, scene, camera, ground, facade, ringA, ringB, shake = 0, clock = 0, sceneOn = false, covered = false, view = { l: 0, r: W, t: 0, b: H };
+  const slotViews = {}, ratViews = new Map(), tokenViews = new Map(), flyViews = new Map(), pileViews = [], tags = [], storm = [], props = [];
+  let handBags = [], pickup = [], truck = null, truckT = -1, hatch = null, slice = null, tagN = 0, bagPool, tokenPool, ratPools, king, ringPool, shadePool, handDown = null;
+  const beat = (fps, off) => Math.floor(S.calm ? 0 : clock * fps + (off || 0));          // which drawing, this instant
 
-  let renderer, scene, camera, camBase, raycaster, groundPlane;
-  let ambient, sun, lamp, lampBulb;
-  let shake = 0, clock = 0, mode = 'day';
-  const light = { amb: 0.85, sun: 0.7, lamp: 0, tint: new THREE.Color('#ffffff') };
-  const target = { amb: 0.85, sun: 0.7, lamp: 0, tint: new THREE.Color('#ffffff') };
-
-  const mat = {};
-  const geo = {};
-  const slotViews = {};      // slotId -> { ring, prop, tower, key }
-  const ratViews = new Map();
-  const tokenViews = new Map();
-  const flyViews = new Map();
-  const pileBags = [[], [], []];
-  const handBags = [];
-  let pileRings = [];
-  const facadeParts = [];
-  let facadeArt = null;
-  let pickup = [];           // bags waiting for the truck
-  let truck = null, truckT = -1;
-  let manhole = null, manholeCover = null, facadeFront = 0;
-  const tags = [];           // graffiti planes
-  let stormRats = [];
-  let particles = [], rings = [];
-  let sliceFx = null;
-  const alerts = [];
-
-  // ------------------------------------------------------------- helpers ---
-  const col = h => new THREE.Color(h);
-  function phong(hex) { return new THREE.MeshPhongMaterial({ color: col(hex), flatShading: true, specular: col('#000000'), shininess: 1 }); }
-  function basic(hex, opts) { return new THREE.MeshBasicMaterial(Object.assign({ color: col(hex) }, opts || {})); }
-
-  function outline(mesh, k) {
-    const o = new THREE.Mesh(mesh.geometry, mat.hull);
-    o.scale.setScalar(k || 1.08);
-    mesh.add(o);
-    return mesh;
-  }
-  function box(w, h, d, m, o) { const me = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); return o === false ? me : outline(me, o); }
-  function sphere(r, m, ws, hs, o) { const me = new THREE.Mesh(new THREE.SphereGeometry(r, ws || 7, hs || 5), m); return o === false ? me : outline(me, o); }
-  function cone(r, h, m, seg, o) { const me = new THREE.Mesh(new THREE.ConeGeometry(r, h, seg || 6), m); return o === false ? me : outline(me, o); }
-  function cyl(rt, rb, h, m, seg, o) { const me = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg || 8), m); return o === false ? me : outline(me, o); }
-  function at(obj, x, y, z) { obj.position.set(x, y, z); return obj; }
-
-  function makePool(factory) {
-    const free = [];
-    return {
-      get() { const m = free.pop() || factory(); m.visible = true; if (!m.parent) scene.add(m); return m; },
-      release(m) { m.visible = false; free.push(m); },
-    };
-  }
-  let pools = {};
-
-  // ------------------------------------------------- final-art pipeline ---
-  // Sprites drop in by filename: assets/<id>.png. Anything missing (or any
-  // load failure, e.g. file:// texture restrictions) keeps its low-poly
-  // stand-in, so partial art can never break the build. mode 'flat' lies on
-  // the ground and rotates with heading (draw the subject top-down, facing
-  // the TOP of the canvas); mode 'up' stands and faces the camera (draw a
-  // front view, facing RIGHT when direction matters). w = world width.
-  const ART_IDS = {
-    rat_scout: { mode: 'flat', w: 0.95 },
-    rat_fat: { mode: 'flat', w: 0.95 },
-    rat_boss: { mode: 'up', w: 0.95 },   // frontal art: stands and looms, never rotates
-    cat_l1: { mode: 'up', w: 1.05 },
-    cat_l2: { mode: 'up', w: 1.05 },
-    bag: { mode: 'up', w: 0.66 },
-    trap_armed: { mode: 'flat', w: 0.74 },
-    trap_sprung: { mode: 'flat', w: 0.74 },
-    bin: { mode: 'up', w: 0.95 },
-    token: { mode: 'up', w: 0.42 },
-    truck: { mode: 'up', w: 3.4 },
-    pizza_slice: { mode: 'up', w: 0.8 },
-    facade: { mode: 'up', w: 9.2 },
-    prop_hydrant: { mode: 'up', w: 0.62 },
-    prop_lamppost: { mode: 'up', w: 1.1 },
-    prop_stoop: { mode: 'up', w: 1.5 },
-    prop_scaffolding: { mode: 'up', w: 1.7 },
-    tag: { mode: 'up', w: 1.0 },
-  };
-  const art = {};
-  function loadArt() {
-    if (!THREE.TextureLoader) return;
-    const loader = new THREE.TextureLoader();
-    Object.keys(ART_IDS).forEach(id => {
-      loader.load('assets/' + id + '.png',
-        tex => { const im = tex.image || {}; art[id] = { tex, aspect: (im.height || 1) / (im.width || 1) }; },
-        undefined, () => {});
-    });
-  }
-  // Dress a live group in its final art: hide the low-poly parts (keeps stay),
-  // add one textured plane. Re-checked each frame until the texture arrives.
-  function applyArt(group, id, keeps, scl) {
-    const u = group.userData;
-    if (u.artDone) return true;
-    const a = art[id];
-    if (!a) return false;
-    const spec = ART_IDS[id];
-    const w = spec.w, h = w * a.aspect;
-    const geo2 = new THREE.PlaneGeometry(w, h);
-    const m = new THREE.Mesh(geo2, new THREE.MeshBasicMaterial({ map: a.tex, transparent: true, alphaTest: 0.3, depthWrite: false }));
-    if (spec.mode === 'flat') { m.rotation.x = -Math.PI / 2; m.rotation.z = Math.PI; m.position.y = 0.045; }
-    else { geo2.translate(0, h / 2, 0); m.position.y = 0.02; m.position.z = 0.01; }
-    if (scl) m.scale.setScalar(scl);
-    const keep = new Set(keeps || []);
-    for (const c of group.children) if (!keep.has(c)) c.visible = false;
-    group.add(m);
-    u.artDone = true; u.artMesh = m; u.artMode = spec.mode;
-    return true;
-  }
-
-  // ------------------------------------------------------------ factories ---
-  function makeBag(mini) {
-    const s = mini ? 0.55 : 1;
-    const g = new THREE.Group();
-    const body = new THREE.Mesh(geo.bag, mat.bag); outline(body, 1.1);
-    body.scale.set(s, s * 0.85, s); body.position.y = 0.26 * s;
-    g.add(body);
-    const knot = cone(0.07 * s, 0.14 * s, mat.ink, 5, false); knot.position.y = 0.52 * s; g.add(knot);
-    g.userData = { body, land: 0 };
-    return g;
-  }
-
-  function makeToken() {
-    const g = new THREE.Group();
-    const coin = new THREE.Mesh(geo.coin, mat.bone); outline(coin, 1.12);
-    coin.rotation.z = Math.PI / 2;
-    const dot = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.07, 8), mat.ink); dot.rotation.z = Math.PI / 2;
-    g.add(coin); g.add(dot);
-    const shadow = new THREE.Mesh(geo.shadow, mat.shadow); shadow.rotation.x = -Math.PI / 2; shadow.scale.setScalar(0.4); g.add(shadow);
-    g.userData = { coin, shadow, roll: 0 };
-    return g;
-  }
-
-  function makeRat(type) {
-    const R = C.RATS[type];
-    const m = type === 'boss' ? mat.ratDeep : mat.rat;
-    const g = new THREE.Group();
-    const body = sphere(0.27, m, 7, 5, 1.1); body.scale.set(1, 0.72, 1.45); body.position.y = 0.24; g.add(body);
-    const nose = cone(0.1, 0.26, m, 5, 1.15); nose.rotation.x = Math.PI / 2; at(nose, 0, 0.24, 0.5); g.add(nose);
-    const earL = sphere(0.075, m, 5, 4, 1.15); at(earL, -0.13, 0.42, 0.26); g.add(earL);
-    const earR = sphere(0.075, m, 5, 4, 1.15); at(earR, 0.13, 0.42, 0.26); g.add(earR);
-    const eyeL = sphere(0.035, mat.ink, 4, 3, false); at(eyeL, -0.09, 0.34, 0.44); g.add(eyeL);
-    const eyeR = sphere(0.035, mat.ink, 4, 3, false); at(eyeR, 0.09, 0.34, 0.44); g.add(eyeR);
-    const tail = cone(0.045, 0.62, m, 4, 1.25); tail.rotation.x = -Math.PI / 2 + 0.45; at(tail, 0, 0.16, -0.62); g.add(tail);
-    const shadow = new THREE.Mesh(geo.shadow, mat.shadow); shadow.rotation.x = -Math.PI / 2; shadow.scale.setScalar(0.75); g.add(shadow);
-    const bags = [];
-    for (let i = 0; i < 3; i++) { const b = makeBag(true); at(b, (i - 1) * 0.22, 0.42, -0.1 - (i % 2) * 0.1); b.visible = false; g.add(b); bags.push(b); }
-    let crown = null, slice = null;
-    if (type === 'boss') {
-      crown = new THREE.Group();
-      for (let i = 0; i < 3; i++) { const c = cone(0.06, 0.16, mat.bag, 4, false); at(c, (i - 1) * 0.11, 0.58, 0.2); crown.add(c); }
-      g.add(crown);
-      slice = new THREE.Mesh(geo.slice, mat.bag); outline(slice, 1.1);
-      slice.rotation.set(0, 0, 0.3); at(slice, 0.5, 0.45, 0.1);
-      g.add(slice);
-    }
-    g.scale.setScalar(R.size);
-    g.userData = { type, body, nose, eyeL, eyeR, tail, bags, shadow, crown, slice, hitT: 0, flashT: 0, phase: Math.random() * 6 };
-    return g;
-  }
-
-  function makeCat(level) {
-    const m = level === 2 ? mat.tealL2 : mat.teal;
-    const g = new THREE.Group();
-    const body = box(0.82, 0.48, 0.5, m); body.position.y = 0.4; g.add(body);
-    const head = box(0.46, 0.42, 0.42, m); at(head, 0, 0.72, 0.36); g.add(head);
-    const earL = cone(0.1, 0.2, m, 4); at(earL, -0.16, 1.0, 0.36); g.add(earL);
-    const earR = cone(0.1, 0.2, m, 4); at(earR, 0.16, 1.0, 0.36); g.add(earR);
-    const eyeL = sphere(0.05, mat.ink, 4, 3, false); at(eyeL, -0.12, 0.76, 0.58); g.add(eyeL);
-    const eyeR = sphere(0.05, mat.ink, 4, 3, false); at(eyeR, 0.12, 0.76, 0.58); g.add(eyeR);
-    const nose = sphere(0.035, mat.ink, 4, 3, false); at(nose, 0, 0.66, 0.6); g.add(nose);
-    const tail = cone(0.06, 0.6, m, 4, 1.2); tail.rotation.x = -Math.PI / 2 + 1.0; at(tail, 0, 0.55, -0.5); g.add(tail);
-    const shadow = new THREE.Mesh(geo.shadow, mat.shadow); shadow.rotation.x = -Math.PI / 2; shadow.scale.setScalar(1.05); g.add(shadow);
-    const s = level === 2 ? 1.4 : 1.0;   // Chonky: +40% size. Level = size, period.
-    g.scale.setScalar(s);
-    g.userData = { kind: 'cat', level, tail, swatT: 0, baseScale: s, homeX: 0, homeZ: 0, shadowRef: shadow };
-    return g;
-  }
-
-  function makeTrap(level) {
-    const m = level === 2 ? mat.tealL2 : mat.teal;
-    const g = new THREE.Group();
-    const base = box(0.74, 0.08, 0.6, m); base.position.y = 0.04; g.add(base);
-    const jawGeoA = new THREE.BoxGeometry(0.68, 0.05, 0.27); jawGeoA.translate(0, 0, 0.14);
-    const jawGeoB = new THREE.BoxGeometry(0.68, 0.05, 0.27); jawGeoB.translate(0, 0, -0.14);
-    const jawA = outline(new THREE.Mesh(jawGeoA, m), 1.06); jawA.position.y = 0.1; g.add(jawA);
-    const jawB = outline(new THREE.Mesh(jawGeoB, m), 1.06); jawB.position.y = 0.1; g.add(jawB);
-    const bait = box(0.11, 0.11, 0.11, mat.bone); at(bait, 0, 0.16, 0); g.add(bait);
-    g.userData = { kind: 'trap', level, jawA, jawB, angle: 1.1, dust: 0 };
-    return g;
-  }
-
-  function makeBin(level) {
-    const m = level === 2 ? mat.tealL2 : mat.teal;
-    const h = level === 2 ? 0.92 : 0.72;
-    const g = new THREE.Group();
-    const body = box(0.64, h, 0.64, m); body.position.y = h / 2; g.add(body);
-    const lidGeo = new THREE.BoxGeometry(0.7, 0.06, 0.7); lidGeo.translate(0, 0, 0.35);
-    const lid = outline(new THREE.Mesh(lidGeo, m), 1.06); at(lid, 0, h + 0.03, -0.35); lid.rotation.x = -1.25; g.add(lid);
-    if (level === 2) { const lock = box(0.16, 0.16, 0.08, mat.ink, false); at(lock, 0, 0.14, 0.72); lid.add(lock); }
-    const bags = [];
-    for (let i = 0; i < 7; i++) { const b = makeBag(true); const cx = (i % 2) * 0.28 - 0.14, row = Math.floor(i / 2); at(b, cx, 0.12 + row * 0.24 + (level === 2 ? 0.1 : 0), (i % 2 ? -0.1 : 0.08)); b.visible = false; g.add(b); bags.push(b); }
-    g.userData = { kind: 'bin', level, lid, bags, bump: 0 };
-    return g;
-  }
-
-  function makeTruck() {
-    const g = new THREE.Group();
-    const body = box(2.4, 1.2, 1.05, mat.bag); at(body, -0.3, 0.9, 0); g.add(body);
-    const cab = box(0.9, 0.85, 1.0, mat.bag); at(cab, 1.35, 0.72, 0); g.add(cab);
-    const win = box(0.3, 0.35, 0.8, mat.ink, false); at(win, 1.7, 0.85, 0); g.add(win);
-    for (const [x, z] of [[-1.0, 0.5], [-1.0, -0.5], [1.1, 0.5], [1.1, -0.5]]) { const w = cyl(0.26, 0.26, 0.2, mat.ink, 8, false); w.rotation.x = Math.PI / 2; at(w, x, 0.26, z); g.add(w); }
-    const badge = box(0.8, 0.5, 0.02, mat.bone, false); at(badge, -0.3, 0.95, 0.54); g.add(badge);
-    g.visible = false;
-    return g;
-  }
-
-  function makeParticle() { const m = new THREE.Mesh(geo.chip, mat.rat); m.visible = false; return m; }
-  function makeRing() { const m = new THREE.Mesh(geo.ring, mat.ringFx.clone()); m.rotation.x = -Math.PI / 2; m.visible = false; return m; }
-
-  // ---------------------------------------------------------------- board ---
-  function buildBoard() {
-    // sidewalk (bone white) with paving seams, road below the curb
-    const ground = new THREE.Mesh(new THREE.PlaneGeometry(20, 40), mat.bone.clone()); ground.rotation.x = -Math.PI / 2; at(ground, 0, -0.02, -4); scene.add(ground);
-    const road = new THREE.Mesh(new THREE.PlaneGeometry(20, 8), mat.boneShade); road.rotation.x = -Math.PI / 2; at(road, 0, -0.01, C.BOARD.curbZ + 4); scene.add(road);
-    const curb = new THREE.Mesh(new THREE.BoxGeometry(20, 0.08, 0.1), mat.ink); at(curb, 0, 0.03, C.BOARD.curbZ); scene.add(curb);
-    for (let z = -8; z <= 1.6; z += 2.4) { const seam = new THREE.Mesh(new THREE.PlaneGeometry(20, 0.03), mat.boneShade); seam.rotation.x = -Math.PI / 2; at(seam, 0, 0.0, z); scene.add(seam); }
-    for (let x = -4; x <= 4; x += 2) { const seam = new THREE.Mesh(new THREE.PlaneGeometry(0.03, 14), mat.boneShade); seam.rotation.x = -Math.PI / 2; at(seam, x, 0.0, -4); scene.add(seam); }
-
-    // facade wall along the top: the alley is the gap on the right
-    facadeFront = -9.8;
-    const wallH = 3.0;
-    const left = new THREE.Mesh(new THREE.BoxGeometry(7.2, wallH, 1.6), mat.wall); at(left, -1.0, wallH / 2, facadeFront - 0.8); scene.add(left); facadeParts.push(left);
-    const right = new THREE.Mesh(new THREE.BoxGeometry(1.4, wallH, 1.6), mat.wall); at(right, 4.3, wallH / 2, facadeFront - 0.8); scene.add(right); facadeParts.push(right);
-    for (let x = -4.0; x < 2.4; x += 1.05) for (let y = 0.9; y < 2.7; y += 1.0) { const w = new THREE.Mesh(new THREE.PlaneGeometry(0.45, 0.6), mat.window); at(w, x, y, facadeFront + 0.01); scene.add(w); facadeParts.push(w); }
-    const alleyFloor = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 3), mat.ink); alleyFloor.rotation.x = -Math.PI / 2; at(alleyFloor, 3.1, 0.005, facadeFront - 0.5); scene.add(alleyFloor);
-
-    // sidewalk grate (left), manhole (center)
-    const grate = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.06, 0.8), mat.ink); at(grate, -3.0, 0.02, -9.0); scene.add(grate);
-    for (let i = 0; i < 5; i++) { const slit = new THREE.Mesh(new THREE.PlaneGeometry(0.08, 0.6), mat.boneShade); slit.rotation.x = -Math.PI / 2; at(slit, -3.4 + i * 0.2, 0.06, -9.0); scene.add(slit); }
-    manhole = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.04, 12), mat.ink); at(manhole, 0, 0.01, -7.9); scene.add(manhole);
-    manholeCover = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.48, 0.07, 12), mat.wall); outline(manholeCover, 1.06); at(manholeCover, 0, 0.05, -7.9); scene.add(manholeCover);
-
-    // piles: a shaded patch and an ink ring where trash goes
-    C.PILES.forEach(p => {
-      const patch = new THREE.Mesh(new THREE.CircleGeometry(0.8, 14), mat.boneShade); patch.rotation.x = -Math.PI / 2; at(patch, p.x, 0.003, p.z); scene.add(patch);
-      const ring = new THREE.Mesh(new THREE.RingGeometry(0.74, 0.8, 24), mat.pileRing.clone()); ring.rotation.x = -Math.PI / 2; at(ring, p.x, 0.004, p.z); scene.add(ring);
-      pileRings.push(ring);
-    });
-
-    // slots: sidewalk furniture behind each slot so the names read, plus a teal ring
-    C.SLOTS.forEach(s => {
-      const ring = new THREE.Mesh(new THREE.RingGeometry(0.5, 0.6, 28), mat.slotRing.clone()); ring.rotation.x = -Math.PI / 2; at(ring, s.x, 0.006, s.z); scene.add(ring);
-      const prop = new THREE.Group();
-      if (s.id === 'stoopRail') {
-        for (let i = -1; i <= 1; i++) { const post = cyl(0.03, 0.03, 0.9, mat.ink, 5, false); at(post, i * 0.34, 0.45, 0); prop.add(post); }
-        const bar = box(0.8, 0.05, 0.05, mat.ink, false); at(bar, 0, 0.9, 0); prop.add(bar);
-        const step = box(1.1, 0.16, 0.5, mat.boneShade, false); at(step, 0, 0.08, -0.4); prop.add(step);
-        at(prop, s.x - 0.1, 0, s.z - 0.85);
-      } else if (s.id === 'hydrant') {
-        const body = cyl(0.14, 0.17, 0.62, mat.ink, 8, false); at(body, 0, 0.31, 0); prop.add(body);
-        const cap = sphere(0.16, mat.bone, 6, 4, false); at(cap, 0, 0.66, 0); prop.add(cap);
-        const nub = cyl(0.06, 0.06, 0.16, mat.bone, 6, false); nub.rotation.z = Math.PI / 2; at(nub, 0.2, 0.42, 0); prop.add(nub);
-        at(prop, s.x + 0.15, 0, s.z - 0.85);
-      } else if (s.id === 'lamppost') {
-        const pole = cyl(0.05, 0.08, 3.4, mat.ink, 6, false); at(pole, 0, 1.7, 0); prop.add(pole);
-        lampBulb = sphere(0.18, mat.bulb, 8, 6, false); at(lampBulb, 0, 3.45, 0); prop.add(lampBulb);
-        at(prop, s.x - 0.45, 0, s.z - 0.6);
-        lamp = new THREE.PointLight(col(P.bagYellow), 0, 7); at(lamp, s.x - 0.45, 3.2, s.z - 0.1); scene.add(lamp);
-      } else if (s.id === 'scaffolding') {
-        for (const x of [-0.55, 0.55]) { const pole = cyl(0.04, 0.04, 2.4, mat.ink, 5, false); at(pole, x, 1.2, 0); prop.add(pole); }
-        const bar = box(1.2, 0.05, 0.05, mat.ink, false); at(bar, 0, 2.35, 0); prop.add(bar);
-        const plank = box(1.25, 0.06, 0.4, mat.boneShade, false); at(plank, 0, 1.3, 0); prop.add(plank);
-        const brace = box(0.05, 0.05, 1.4, mat.ink, false); brace.rotation.y = 0.9; at(brace, 0, 0.7, 0); prop.add(brace);
-        at(prop, s.x + 0.2, 0, s.z - 0.75);
-      }
-      scene.add(prop);
-      slotViews[s.id] = { ring, prop, tower: null, key: null, x: s.x, z: s.z };
-    });
-
-    truck = makeTruck(); scene.add(truck);
-  }
+  // where bags sit in a heap, in the order they arrive; drawn back to front: [x, y, tilt, lift]
+  const HEAP = [[0, 6, 0], [-24, 1, -0.05], [23, 2, 0.05], [-12, -13, 0.03], [13, -12, -0.04], [1, -6, 0, 25]];
+  // each lost bag goes on the wall here, in this order: [x, y, size, tilt]
+  const WALL = [[54, 112, 0.86, -0.06], [148, 80, 0.74, -0.03], [338, 80, 0.86, 0.08], [250, 81, 0.74, 0.04], [50, 146, 0.8, 0.05], [198, 82, 0.8, -0.08], [28, 80, 0.7, 0.1], [86, 84, 0.66, -0.04], [350, 116, 0.6, 0.02]];
 
   // ----------------------------------------------------------------- init ---
   function init(canvas) {
-    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.setSize(W, H, false);
-    scene = new THREE.Scene();
-    scene.background = col(P.boneWhite);
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'high-performance' });
+    pr = Math.min(window.devicePixelRatio || 1, 3); renderer.setPixelRatio(pr); if (renderer.setClearColor) renderer.setClearColor(0x000000, 1);
+    scene = new THREE.Scene(); camera = new THREE.OrthographicCamera(0, W, 0, H, -10, 10); camera.position.z = 5; S.G.uGrain.value = Art.grain();
+    const N = v => ({ value: v }); facade = S.slab(S.FACADE_FS, { map: N(null), uPanes: N(null), uWin: S.G.uWin }, 0); ground = S.slab(S.GROUND_FS, { map: N(null) }, 1); scene.add(facade); scene.add(ground);
+    [ringA, ringB] = [0, 1].map(i => { const m = S.slab(S.RING_FS, { uC: { value: S.V2(0, 0) }, uR: N(0), uDash: N(i), uA: N(0) }, 72); m.visible = false; scene.add(m); return m; });
+    resize(W, H, 1);
+  }
+  // called once the pictures are decoded
+  function ready() {
+    facade.material.uniforms.map.value = Art.get('facade'); facade.material.uniforms.uPanes.value = Art.get('windows'); ground.material.uniforms.map.value = Art.get('ground'); S.G.uSky.value = Art.get('skyline'); S.G.uLights.value = Art.get('lights'); S.setMode('day', true);
+    build(); FX.init(scene); sceneOn = true;
+    // put every picture and every shader on the GPU now, behind the title, so nothing hitches the first time it appears
+    if (renderer.initTexture) Art.board().forEach(id => renderer.initTexture(Art.get(id))); if (renderer.compile) renderer.compile(scene, camera);
+  }
+  // the block fills the whole window; the 390x844 stage sits in the middle of it
+  let pr = 1, size = [390, 844], avg = 16, settle = 1.5, trial = null;
+  // Slow phone? Trade pixels for frames. If fewer pixels don't buy any speed (a browser capped at 30fps), give them back and stop asking.
+  function pace(real) {
+    if (!sceneOn || real <= 0 || real >= 0.1) return; if (settle > 0) { settle -= real; avg = 0; return; }
+    const ms = real * 1000; avg = avg ? avg + (ms - avg) * 0.04 : ms; pace.t = (pace.t || 0) + real; if (pace.t < 1.4) return; pace.t = 0;
+    if (trial) { if (avg > trial.was * 0.87) { setRatio(trial.from); settle = Infinity; } trial = null; return; }
+    if (avg > 23 && pr > 1) { trial = { from: pr, was: avg }; setRatio(Math.max(1, pr * 0.72)); settle = 0.7; }
+  }
+  function setRatio(r) { pr = r; renderer.setPixelRatio(pr); renderer.setSize(size[0], size[1], false); }
+  function resize(vw, vh, scale, dy) {
+    size = [vw, vh]; if (!renderer) return; renderer.setSize(vw, vh, false);
+    const hw = vw / scale / 2, hh = vh / scale / 2; view = { l: W / 2 - hw, r: W / 2 + hw, t: H / 2 - hh - (dy || 0) / scale, b: H / 2 + hh - (dy || 0) / scale };
+    camera.left = view.l; camera.right = view.r; camera.top = view.t; camera.bottom = view.b; if (camera.updateProjectionMatrix) camera.updateProjectionMatrix();
+    facade.setRect(view.l - 30, view.t - 30, view.r + 30, S.WALL); ground.setRect(view.l - 30, S.WALL, view.r + 30, view.b + 30);
+  }
 
-    const halfW = VIEW_HALF_W, halfH = halfW * H / W;
-    camera = new THREE.OrthographicCamera(-halfW, halfW, halfH, -halfH, 0.1, 100);
-    const d = 30;
-    camBase = new THREE.Vector3(LOOK_AT.x, LOOK_AT.y + d * Math.sin(CAM_TILT), LOOK_AT.z + d * Math.cos(CAM_TILT));
-    camera.position.copy(camBase);
-    camera.lookAt(new THREE.Vector3(LOOK_AT.x, LOOK_AT.y, LOOK_AT.z));
-    camera.updateMatrixWorld();
-    raycaster = new THREE.Raycaster();
-    groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
-
-    ambient = new THREE.AmbientLight(0xffffff, light.amb); scene.add(ambient);
-    sun = new THREE.DirectionalLight(0xffffff, light.sun); sun.position.set(-4, 9, 5); scene.add(sun);
-
-    // materials — the five tokens, plus ink and a wall shade
-    mat.bag = phong(P.bagYellow);
-    mat.rat = phong(P.ratPlum);
-    mat.ratDeep = phong(P.ratPlumDeep);
-    mat.teal = phong(P.towerTeal);
-    mat.tealL2 = phong(P.towerTealL2);
-    mat.bone = phong(P.boneWhite);
-    mat.boneShade = basic(P.boneShade);
-    mat.hull = basic(P.ink, { side: THREE.BackSide });
-    mat.ink = basic(P.ink);
-    mat.wall = phong('#2B2628');
-    mat.window = basic('#3F3839');
-    mat.bulb = new THREE.MeshPhongMaterial({ color: col(P.bagYellow), emissive: col(P.bagYellow), emissiveIntensity: 0, flatShading: true });
-    mat.shadow = basic(P.ink, { transparent: true, opacity: 0.16, depthWrite: false });
-    mat.slotRing = basic(P.towerTeal, { transparent: true, opacity: 0.55, depthWrite: false });
-    mat.ringFx = basic(P.boneWhite, { transparent: true, opacity: 0.9, depthWrite: false });
-    mat.tag = basic(P.dangerRed);
-    mat.pileRing = basic(P.ink, { transparent: true, opacity: 1, depthWrite: false });
-    mat.bagAlert = phong(P.dangerRed);
-    mat.bagAlert.emissive = col(P.dangerRed); mat.bagAlert.emissiveIntensity = 0.5;
-
-    geo.bag = new THREE.DodecahedronGeometry(0.28, 0);
-    geo.coin = new THREE.CylinderGeometry(0.18, 0.18, 0.06, 10);
-    geo.shadow = new THREE.CircleGeometry(0.42, 12);
-    geo.chip = new THREE.BoxGeometry(0.12, 0.12, 0.12);
-    geo.ring = new THREE.RingGeometry(0.3, 0.42, 20);
-    geo.slice = new THREE.CylinderGeometry(0.38, 0.38, 0.09, 3);
-
-    pools = {
-      scout: makePool(() => makeRat('scout')),
-      fat: makePool(() => makeRat('fat')),
-      boss: makePool(() => makeRat('boss')),
-      token: makePool(makeToken),
-      bag: makePool(() => makeBag(false)),
-      particle: makePool(makeParticle),
-      ring: makePool(makeRing),
-    };
-    buildBoard();
-    // pre-warm pools so the first wave never hitches
-    const warm = []; for (let i = 0; i < 24; i++) warm.push(pools.scout.get()); warm.forEach(m => pools.scout.release(m));
-    const warm2 = []; for (let i = 0; i < 12; i++) warm2.push(pools.token.get()); warm2.forEach(m => pools.token.release(m));
-    loadArt();
-    setMode('day', true);
+  function build() {
+    const prop = (id, x, y, order) => { const s = new Sprite(id).addTo(scene).at(x, y); s.order = order; props.push(s); return s; };
+    prop('grate', 59, 184, 30); hatch = prop('hatch', S.sx(0), S.sy(-7.9), 31); prop('lamppost', 68, 386, 64); prop('shed', 270, 400, 63); prop('stoop', -32, 520, 65); prop('hydrant', 372, 522, 65);   // scenery stays under the cast: nothing on this street gets to hide a rat
+    C.PILES.forEach((p, i) => { const x = S.sx(p.x), y = S.sy(p.z), arrow = new Sprite('arrow').addTo(scene).show(false), under = new Sprite('under').addTo(scene).show(false); arrow.order = 1100; under.at(x, y + 14); under.order = 60; pileViews.push({ x, y, bags: [], arrow, under, shakeT: 0 }); });
+    C.SLOTS.forEach(s => { const c = new Sprite('slot').addTo(scene).show(false); c.at(S.sx(s.x), S.sy(s.z)); c.order = 62; slotViews[s.id] = { x: S.sx(s.x), y: S.sy(s.z), mark: c, tower: null, key: null }; });
+    bagPool = S.pool(scene, 'bag', 26); tokenPool = S.pool(scene, 'token', 14); ratPools = { rat: S.pool(scene, 'rat', 14), rat2: S.pool(scene, 'rat2', 14), fat: S.pool(scene, 'fat', 9) }; ringPool = S.pool(scene, 'ring', 6); shadePool = S.pool(scene, 'shadow', 14);
+    king = new Sprite('king').addTo(scene).show(false); truck = new Sprite('truck').addTo(scene).show(false); handDown = new Sprite('arrow').addTo(scene).show(false); handDown.order = 1400;
   }
 
   function reset() {
-    for (const [, m] of ratViews) pools[m.userData.type].release(m); ratViews.clear();
-    for (const [, m] of tokenViews) pools.token.release(m); tokenViews.clear();
-    for (const [, m] of flyViews) pools.bag.release(m); flyViews.clear();
-    pileBags.forEach(list => { list.forEach(b => pools.bag.release(b)); list.length = 0; });
-    handBags.forEach(b => pools.bag.release(b)); handBags.length = 0;
-    pickup.forEach(p => pools.bag.release(p.mesh)); pickup = [];
-    stormRats.forEach(m => pools[m.userData.type].release(m)); stormRats = [];
-    tags.forEach(t => scene.remove(t)); tags.length = 0;
-    for (const id in slotViews) { const v = slotViews[id]; if (v.tower) scene.remove(v.tower); v.tower = null; v.key = null; }
-    truck.visible = false; truckT = -1; shake = 0;
-    manholeCover.position.set(0, 0.05, -7.9); manholeCover.rotation.set(0, 0, 0);
-    scene.background = col(P.boneWhite);
-    setMode('day', true);
+    if (!sceneOn) return; reach(null);
+    for (const [, v] of ratViews) dropRat(v); ratViews.clear(); for (const [, s] of tokenViews) tokenPool.put(s); tokenViews.clear(); for (const [, s] of flyViews) dropFly(s); flyViews.clear();
+    pileViews.forEach(p => { p.bags.forEach(b => bagPool.put(b)); p.bags = []; }); handBags.forEach(b => bagPool.put(b)); handBags = []; pickup.forEach(p => bagPool.put(p.s)); pickup = [];
+    for (const id in slotViews) { const v = slotViews[id]; if (v.tower) v.tower.gone(); v.tower = null; v.key = null; }
+    tags.forEach(t => t.removeFrom(scene)); tags.length = 0; tagN = 0; storm.forEach(q => { if (q.s) { ratPools[q.id].put(q.s); q.s = null; } }); if (slice) { slice.s.removeFrom(scene); slice = null; }
+    king.show(false); truck.show(false); truckT = -1; shake = 0; FX.reset(); S.setMode('day', true, { rest: 0 }); S.L.rage = 0;
   }
 
-  function setMode(m, instant) {
-    mode = m;
-    if (m === 'day') { target.amb = 0.85; target.sun = 0.7; target.lamp = 0; target.tint.set('#ffffff'); }
-    else if (m === 'night') { target.amb = 0.42; target.sun = 0.3; target.lamp = 1.4; target.tint.set('#B8BEE0'); }
-    else if (m === 'storm') { target.amb = 0.03; target.sun = 0.0; target.lamp = 0; target.tint.set('#6A5F8A'); }
-    if (instant) { light.amb = target.amb; light.sun = target.sun; light.lamp = target.lamp; light.tint.copy(target.tint); applyLight(); }
-  }
-  function applyLight() {
-    ambient.intensity = light.amb; ambient.color.copy(light.tint);
-    sun.intensity = light.sun;
-    if (lamp) { lamp.intensity = light.lamp; mat.bulb.emissiveIntensity = light.lamp * 0.8; }
-    scene.background.copy(col(P.boneWhite)).multiply(light.tint).multiplyScalar(0.55 + 0.45 * Math.min(1, light.amb / 0.85 + 0.1));
-  }
-
-  // ----------------------------------------------------------- projection ---
-  const _v = new THREE.Vector3(), _hit = new THREE.Vector3(), _ndc = new THREE.Vector2();
-  function project(x, y, z) {
-    _v.set(x, y, z).project(camera);
-    return { sx: (_v.x + 1) / 2 * W, sy: (1 - _v.y) / 2 * H };
-  }
-  function unproject(sx, sy) {
-    const saved = camera.position.clone();
-    camera.position.copy(camBase); camera.updateMatrixWorld();
-    _ndc.set(sx / W * 2 - 1, -(sy / H * 2 - 1));
-    raycaster.setFromCamera(_ndc, camera);
-    const ok = raycaster.ray.intersectPlane(groundPlane, _hit);
-    camera.position.copy(saved); camera.updateMatrixWorld();
-    return ok ? { x: _hit.x, z: _hit.z } : null;
-  }
-
-  // ------------------------------------------------------------------ fx ---
-  function burst(x, y, z, m, n, spread) {
-    for (let i = 0; i < n; i++) {
-      const p = pools.particle.get(); p.material = m;
-      p.position.set(x, y, z);
-      p.userData.v = new THREE.Vector3((Math.random() - 0.5) * (spread || 4), 2 + Math.random() * 3, (Math.random() - 0.5) * (spread || 4));
-      p.userData.life = 0.55 + Math.random() * 0.3; p.userData.age = 0;
-      p.scale.setScalar(0.6 + Math.random() * 0.8);
-      particles.push(p);
+  // --------------------------------------------------------------- towers ---
+  // frames of a cat: look left/center/right, inked twice · blink · mad x2 · asleep x2 · the pencil sketch he starts as
+  const BLINK = 6, MAD = 7, NAP = 9, SKETCH = 11;
+  class CatView {
+    constructor(v, t) {
+      this.v = v; this.big = t.level === 2; this.id = this.big ? 'cat2' : 'cat'; this.s = new Sprite(this.id).addTo(scene); this.jump = new Sprite(this.big ? 'leap2' : 'leap').addTo(scene).show(false); this.paw = new Sprite(this.big ? 'paw2' : 'paw').addTo(scene).show(false);
+      this.t = 0; this.swat = 0; this.blinkT = FX.R(1, 4); this.flip = v.x > W / 2 ? -1 : 1; this.look = 0; this.lookT = 2; this.nap = false; this.off = FX.R(0, 2);
     }
-  }
-  function ringFx(x, z, hex, size, dur) {
-    const r = pools.ring.get(); r.position.set(x, 0.04, z); r.material.color.set(hex || P.boneWhite); r.material.opacity = 0.9;
-    r.userData = { age: 0, dur: dur || 0.35, size: size || 1.6 }; r.scale.setScalar(0.3); rings.push(r);
-  }
-  function addTag(count) {
-    for (let i = 0; i < count; i++) {
-      const w = 0.35 + Math.random() * 0.6, h = 0.12 + Math.random() * 0.22;
-      const t = art.tag
-        ? new THREE.Mesh(new THREE.PlaneGeometry(w * 1.6, w * 1.6 * art.tag.aspect), new THREE.MeshBasicMaterial({ map: art.tag.tex, transparent: true, alphaTest: 0.1, depthWrite: false }))
-        : new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat.tag);
-      at(t, -4.2 + Math.random() * 6.4, 0.35 + Math.random() * 2.1, facadeFront + 0.03);
-      t.rotation.z = (Math.random() - 0.5) * 0.8;
-      t.userData.pop = 0.25;
-      scene.add(t); tags.push(t);
+    hit(x, y) { this.swat = 0.25; this.tx = x; this.ty = y; }
+    sync(t, g, dt) {
+      const s = this.s, v = this.v; this.t += dt; let kx = 1, ky = 1, lift = 0, frame;
+      if (!this.landed && this.t > 0.12) { this.landed = true; FX.puff(v.x - 26, v.y + 4, 0.9); FX.puff(v.x + 26, v.y + 4, 0.9); }
+      if (this.landed && this.t < 0.24) { ky = 0.9; kx = 1.07; }
+      // his eyes follow the nearest rat; by day, whatever
+      let tgt = null, bd = 300; for (const r of g.rats) { const dx = S.sx(r.x) - v.x, d = Math.hypot(dx, S.sy(r.z) - v.y); if (d < bd) { bd = d; tgt = dx; } }
+      this.lookT -= dt; if (tgt !== null) this.look = tgt < -22 ? -1 : tgt > 22 ? 1 : 0; else if (this.lookT <= 0) { this.lookT = FX.R(1.6, 4.5); this.look = [-1, 0, 0, 1][Math.floor(Math.random() * 4)]; }
+      // the night-1 lesson: he sleeps through the first thief and wakes up to the alarm
+      const sly = g.rats.find(r => r.sly && r.state !== 'flee'), nap = !!sly && (sly.state === 'walk' || sly.state === 'grab'); if (this.nap && !nap) this.startle = 0.35; this.nap = nap; if (this.startle > 0) { this.startle -= dt; lift = this.startle > 0.2 ? 9 : 0; }
+      this.blinkT -= dt; if (this.blinkT < -0.14) this.blinkT = FX.R(2, 6);
+      if (this.swat > 0) this.swat -= dt;
+      frame = !this.landed ? SKETCH : nap ? NAP + beat(1.2) % 2 : this.swat > 0 || this.startle > 0 ? MAD + beat(8) % 2 : this.blinkT < 0 ? BLINK : 1 + this.look * this.flip + 3 * (beat(2.4, this.off) % 2);
+      // one arm, straight at him
+      const arm = this.swat > 0 && !t.lunge; this.paw.show(arm);
+      if (arm) { const hy = this.big ? 36 : 27, dir = this.tx >= v.x ? 1 : -1, px = v.x + dir * (this.big ? 26 : 17), py = v.y - hy, a = Math.atan2(this.ty - 4 - py, this.tx - px), k = 1 - this.swat / 0.25, far = Math.min(1.7, Math.max(0.75, Math.hypot(this.tx - px, this.ty - py) / (this.w0 || (this.w0 = this.paw.w * 0.92)))), p = this.paw; p.at(px, py); p.flip = 1; p.rot = a + (k < 0.2 ? -0.9 * dir : k > 0.8 ? 0.4 * dir : 0); p.kx = far * (k < 0.2 ? 0.7 : k > 0.8 ? 0.8 : 1); p.ky = dir; p.order = 100 + v.y + (this.ty < py - 14 ? -1 : 1); p.commit(); }
+      // the pounce: off the stoop, over, and back
+      const L = t.lunge; this.jump.show(!!L); s.show(!L);
+      if (L) { const k = L.t / L.dur, a = k < 0.4 ? k / 0.4 : k < 0.6 ? 1 : 1 - (k - 0.6) / 0.4, e = ease(a), px = S.sx(L.x), py = S.sy(L.z), dir = (px >= v.x ? 1 : -1) * (k < 0.6 ? 1 : -1), j = this.jump, x = lerp(v.x, px - (px >= v.x ? 26 : -26), e), y = lerp(v.y - 30, py - 12, e) - Math.sin(a * Math.PI) * 46; j.at(x, y); j.flip = dir; j.rot = dir * (k < 0.4 ? -0.4 + 0.75 * a : k > 0.6 ? -0.2 : 0.15); j.frame = beat(10); j.order = 700; j.commit(); if (k > 0.38 && !this.struck) { this.struck = true; FX.slash(px, py, px >= v.x ? 1 : -1, 1.2); } } else this.struck = false;
+      s.at(v.x, v.y); s.lift = lift; s.flip = this.flip; s.kx = kx; s.ky = ky; s.frame = frame; s.commit();
     }
+    gone() { [this.s, this.paw, this.jump].forEach(s => s.removeFrom(scene)); }
   }
-
-  function handleEvent(ev, g) {
-    switch (ev.type) {
-      case 'nightfall': setMode('night'); break;
-      case 'nightClear': setMode('day'); break;
-      case 'storm': setMode('storm'); startStorm(); shake = 0.5; break;
-      case 'swat': { const v = slotViews[ev.slotId]; if (v && v.tower) v.tower.userData.swatT = 0.26; const rm = ratViews.get(ev.ratId); if (rm) rm.userData.hitT = 0.14; ringFx(ev.x, ev.z, P.boneWhite, 1.1, 0.22); break; }
-      case 'snap': { const v = slotViews[ev.slotId]; if (v && v.tower) { v.tower.userData.angle = 0; v.tower.userData.dust = 0.3; } burst(ev.x, 0.2, ev.z, mat.bone, 6, 3); ringFx(ev.x, ev.z, P.boneWhite, 1.3, 0.25); const rm = ratViews.get(ev.ratId); if (rm) rm.userData.hitT = 0.14; break; }
-      case 'hit': { const rm = ratViews.get(ev.ratId); if (rm) rm.userData.hitT = 0.12; break; }
-      case 'death': { burst(ev.x, 0.3, ev.z, ev.rat === 'boss' ? mat.ratDeep : mat.rat, ev.rat === 'boss' ? 26 : ev.rat === 'fat' ? 12 : 8, ev.rat === 'boss' ? 7 : 4); ringFx(ev.x, ev.z, P.boneWhite, ev.rat === 'boss' ? 4 : 1.8, 0.4); break; }
-      case 'grab': { const rm = ratViews.get(ev.ratId); if (rm) { rm.userData.flashT = 0.5; } shake = Math.max(shake, 0.22); ringFx(ev.x, ev.z, P.dangerRed, 1.6, 0.35); break; }
-      case 'escape': shake = Math.max(shake, 0.28); addTag(ev.bags); break;
-      case 'marked': { shake = 0.55; addTag(3); const x = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.22), mat.tag); at(x, -1, 1.6, facadeFront + 0.04); x.rotation.z = 0.35; x.userData.pop = 0.3; scene.add(x); tags.push(x); const x2 = x.clone(); x2.rotation.z = -0.35; scene.add(x2); tags.push(x2); break; }
-      case 'place': { ringFx(ev.x, ev.z, P.towerTeal, 1.6, 0.35); burst(ev.x, 0.4, ev.z, mat.bone, 5, 2); break; }
-      case 'upgrade': { ringFx(ev.x, ev.z, P.towerTealL2, 2.4, 0.45); burst(ev.x, 0.6, ev.z, mat.tealL2, 10, 3); break; }
-      case 'sell': ringFx(ev.x, ev.z, P.boneWhite, 1.4, 0.3); break;
-      case 'stash': case 'unload': { const v = slotViews[ev.slotId]; if (v && v.tower) v.tower.userData.bump = 0.2; break; }
-      case 'rearm': { const v = slotViews[ev.slotId]; if (v && v.tower) { v.tower.userData.angle = 1.1; if (!ev.free) ringFx(ev.x, ev.z, P.bagYellow, 1.2, 0.25); } break; }
-      case 'denied': { const v = slotViews[ev.slotId]; if (v && v.tower) v.tower.userData.deny = 0.3; break; }
-      case 'tokenGrab': { ringFx(ev.x, ev.z, P.bagYellow, 1.0, 0.25); burst(ev.x, 0.3, ev.z, mat.bone, 4, 2); break; }
-      case 'lunge': shake = Math.max(shake, 0.15); break;
-      case 'nearMiss': ringFx(ev.x, ev.z, P.towerTeal, 2.0, 0.45); break;
-      case 'recover': ringFx(ev.x, ev.z, P.towerTeal, 1.5, 0.35); burst(ev.x, 0.35, ev.z, mat.bag, 5, 3); shake = Math.max(shake, 0.1); break;
-      case 'placeBag': ringFx(ev.x, ev.z, P.bagYellow, 1.0, 0.22); break;
-      case 'bank': { // hand the pile bags to the truck
-        pileBags.forEach((list, i) => { list.forEach(b => pickup.push({ mesh: b, x: C.PILES[i].x, t: -1 })); list.length = 0; });
-        truck.visible = true; truckT = 0; truck.position.set(-8, 0, C.BOARD.curbZ + 1.1);
-        break; }
-      case 'bossEnter': shake = Math.max(shake, 0.6); ringFx(ev.x, ev.z, P.ratPlumDeep, 3.5, 0.6); break;
-      case 'bossEnrage': { shake = 0.7; const rm = ratViews.get(ev.ratId); if (rm) { rm.userData.enraged = true; } burst(ev.x, 0.6, ev.z, mat.ratDeep, 14, 6); break; }
-      case 'bossDeath': { shake = 0.9; sliceFx = { x: ev.x, z: ev.z, t: 0 }; break; }
-      case 'run': reset(); break;
+  class TrapView {
+    constructor(v, t) { this.v = v; this.id = t.level === 2 ? 'trap2' : 'trap'; this.s = new Sprite(this.id).addTo(scene); this.fee = new Sprite('bag').addTo(scene).show(false); this.t = 0; this.kick = 0; this.got = 0; this.deny = 0; this.r0 = v.x < W / 2 ? -0.13 : 0.11; }
+    hit() { this.kick = 0.2; this.got = 0; }
+    sync(t, g, dt) {
+      const s = this.s, v = this.v; this.t += dt; if (!this.landed && this.t > 0.12) { this.landed = true; FX.puff(v.x, v.y + 26, 0.9); } this.kick = Math.max(0, this.kick - dt); this.got = Math.max(0, this.got - dt); this.deny = Math.max(0, this.deny - dt);
+      s.frame = !this.landed ? 3 : t.armed ? 0 : this.got > 0 ? 2 : 1; s.at(v.x + (this.deny > 0 ? (beat(18) % 2 ? 3 : -3) : 0), v.y); s.lift = this.kick > 0.1 ? 9 : 0; s.rot = this.r0 + (this.kick > 0.1 ? 0.12 : 0); s.order = 80 + v.y * 0.02 + (this.kick > 0 ? 40 : 0); s.commit();
+      // sprung, and you could pay to reset it: the price sits on it
+      const c = this.fee, pay = !t.armed && this.got <= 0 && g.phase === 'night' && t.cooldown > 1 && Sim.canAfford(g, C.TOWERS.trap.rearmCost); c.show(pay); if (pay) { c.at(v.x + 26, v.y - 8); c.size = 0.5; c.lift = beat(3) % 2 ? 4 : 0; c.order = 720; c.commit(); }
     }
+    gone() { this.s.removeFrom(scene); this.fee.removeFrom(scene); }
   }
-
-  function startStorm() {
-    for (let i = 0; i < 44; i++) {
-      const m = pools[i % 5 === 0 ? 'fat' : 'scout'].get();
-      m.position.set((Math.random() - 0.5) * 9, 0, -10.5 + Math.random() * 3);
-      m.rotation.y = 0;
-      m.userData.vx = (Math.random() - 0.5) * 2.5; m.userData.vz = 4 + Math.random() * 5; m.userData.delay = Math.random() * 1.2;
-      m.visible = false;
-      stormRats.push(m);
+  class BinView {
+    constructor(v, t) { this.v = v; this.big = t.level === 2; const id = this.big ? 'bin2' : 'bin'; this.back = new Sprite(id + '_back').addTo(scene); this.front = new Sprite(id + '_front').addTo(scene); this.bags = []; for (let i = 0; i < 7; i++) { const b = new Sprite('bag').addTo(scene).show(false); b.frame = i % 3; this.bags.push(b); } this.t = 0; this.bump = 0; this.inbound = 0; }
+    hit() { this.bump = 0.14; }
+    sync(t, g, dt) {
+      const v = this.v, y = v.y + 5; this.t += dt; if (!this.landed && this.t > 0.12) { this.landed = true; this.bump = 0.12; FX.puff(v.x - 26, y, 0.9); FX.puff(v.x + 26, y, 0.9); } this.bump = Math.max(0, this.bump - dt);
+      const k = this.big ? 1.17 : 1, ky = this.bump > 0 ? 0.93 : 1, kx = this.bump > 0 ? 1.05 : 1, mouth = 57 * k * ky, set = (s, o) => { s.frame = this.landed ? 0 : 1; s.at(v.x, y); s.kx = kx; s.ky = ky; s.order = 100 + v.y + o; s.commit(); }; set(this.back, 0); set(this.front, 0.9);
+      const P = [[-10, 8], [10, 9], [0, 4], [-12, -1], [12, -2], [0, -7], [1, -13]]; this.bags.forEach((b, i) => { const on = this.landed && i < t.bags - this.inbound; b.show(on); if (!on) return; const p = P[i]; b.at(v.x + p[0] * k * kx, y - mouth + p[1] * k + 5); b.size = 0.52 * k; b.rot = (i % 3 - 1) * 0.14; b.order = 100 + v.y + 0.1 + (p[1] + 14) * 0.02; b.commit(); });
     }
+    gone() { [this.back, this.front].concat(this.bags).forEach(s => s.removeFrom(scene)); }
   }
-
-  // ---------------------------------------------------------------- sync ---
   function syncTowers(g, dt) {
     for (const s of g.slots) {
-      const v = slotViews[s.id];
-      const key = s.tower ? s.tower.type + s.tower.level : null;
-      if (key !== v.key) {
-        if (v.tower) scene.remove(v.tower);
-        v.tower = null; v.key = key;
-        if (v.prop) v.prop.visible = true;
-        if (s.tower) {
-          v.tower = s.tower.type === 'cat' ? makeCat(s.tower.level) : s.tower.type === 'trap' ? makeTrap(s.tower.level) : makeBin(s.tower.level);
-          v.tower.position.set(s.x, 0, s.z);
-          v.tower.userData.pop = 0.35;
-          scene.add(v.tower);
-        }
-      }
-      // slot ring: pulse in day when something is affordable, hide under towers
-      const affordable = g.phase === 'day' && !s.tower && Sim.slotOptions(g, s).some(o => o.ok);
-      v.ring.visible = !s.tower;
-      v.ring.material.opacity = affordable ? 0.55 + 0.35 * Math.sin(clock * 5) : 0.28;
-      v.ring.scale.setScalar(affordable ? 1 + 0.08 * Math.sin(clock * 5) : 1);
-      if (!v.tower) continue;
-      const u = v.tower.userData, t = s.tower;
-      if (u.kind === 'cat') applyArt(v.tower, (t.level === 2 && art.cat_l2) ? 'cat_l2' : 'cat_l1', [u.shadowRef].filter(Boolean));
-      else if (u.kind === 'trap') applyArt(v.tower, 'trap_armed', []);
-      else if (u.kind === 'bin') applyArt(v.tower, 'bin', u.bags);
-      if (v.prop) v.prop.visible = !u.artDone;
-      if (u.pop > 0) { u.pop -= dt; const k = 1 - u.pop / 0.35; v.tower.scale.setScalar((u.baseScale || 1) * (0.6 + 0.4 * Math.sin(Math.min(1, k) * Math.PI * 0.5) + (k < 0.6 ? 0.25 * Math.sin(k * Math.PI / 0.6) : 0))); }
-      if (u.kind === 'cat') {
-        let x = s.x, z = s.z;
-        if (t.lunge) {
-          const L = t.lunge, k = L.t / L.dur;
-          const a = k < 0.4 ? k / 0.4 : k < 0.6 ? 1 : 1 - (k - 0.6) / 0.4;
-          const e = a * a * (3 - 2 * a);
-          x = s.x + (L.x - s.x) * e; z = s.z + (L.z - s.z) * e;
-          v.tower.position.y = Math.sin(Math.min(1, a) * Math.PI) * 0.6;
-        } else v.tower.position.y = 0;
-        v.tower.rotation.y = u.artDone ? 0 : t.face;
-        if (u.artDone) u.artMesh.scale.x = Math.sin(t.face) < -0.05 ? -1 : 1;
-        const base = u.baseScale;
-        if (u.swatT > 0) {
-          u.swatT -= dt; const k = 1 - u.swatT / 0.26, s1 = Math.sin(k * Math.PI);
-          v.tower.scale.set(base * (1 + 0.22 * s1), base * (1 - 0.25 * s1), base * (1 + 0.22 * s1));
-          x += Math.sin(t.face) * 0.3 * s1; z += Math.cos(t.face) * 0.3 * s1;
-        } else if (!(u.pop > 0)) { const idle = 1 + 0.02 * Math.sin(clock * 3 + s.x); v.tower.scale.set(base, base * idle, base); }
-        v.tower.position.x = x; v.tower.position.z = z;
-        u.tail.rotation.z = Math.sin(clock * 2.4 + s.z) * 0.35;
-      } else if (u.kind === 'trap') {
-        const targetAngle = t.armed ? 1.1 : 1.1 * (1 - t.cooldown / t.cd) * 0.85;
-        u.angle += (targetAngle - u.angle) * Math.min(1, dt * (t.armed ? 6 : 2));
-        u.jawA.rotation.x = -u.angle; u.jawB.rotation.x = u.angle;
-        if (u.artDone && art.trap_sprung) { const want = (t.armed ? art.trap_armed : art.trap_sprung).tex; if (u.artMesh.material.map !== want) { u.artMesh.material.map = want; u.artMesh.material.needsUpdate = true; } }
-        if (u.deny > 0) { u.deny -= dt; v.tower.position.x = s.x + Math.sin(u.deny * 60) * 0.06; } else v.tower.position.x = s.x;
-      } else if (u.kind === 'bin') {
-        u.bags.forEach((b, i) => b.visible = i < t.bags);
-        u.lid.rotation.x = -1.25 + (t.bags >= t.cap ? 0.35 : 0);
-        if (u.bump > 0) { u.bump -= dt; const k = Math.sin(u.bump / 0.2 * Math.PI); v.tower.scale.set(1 + 0.1 * k, 1 - 0.12 * k, 1 + 0.1 * k); } else if (!(u.pop > 0)) v.tower.scale.setScalar(1);
-      }
+      const v = slotViews[s.id], key = s.tower ? s.tower.type + s.tower.level : null;
+      if (key !== v.key) { if (v.tower) v.tower.gone(); v.tower = null; v.key = key; if (s.tower) v.tower = s.tower.type === 'cat' ? new CatView(v, s.tower) : s.tower.type === 'trap' ? new TrapView(v, s.tower) : new BinView(v, s.tower); }
+      if (v.tower) v.tower.sync(s.tower, g, dt);
+      // an empty place to build: a pencil circle; teal with a plus once your trash is down and you can afford something
+      const day = g.phase === 'day' && !s.tower, can = day && !g.hand && !g.flying.length && Sim.slotOptions(g, s).some(o => o.ok), m = v.mark; m.show(day); if (day) { m.frame = can ? beat(3, v.x) % 2 : 2; m.commit(); }
     }
   }
 
-  function syncHand(g, dt) {
-    while (handBags.length < g.hand) {
-      const b = pools.bag.get(); const k = handBags.length;
-      b.position.set(C.HAND.x + (k - 1) * 0.42, 0, C.HAND.z); b.rotation.y = k * 0.9; b.userData.land = 0.28; applyArt(b, 'bag', []); handBags.push(b);
-    }
-    while (handBags.length > g.hand) pools.bag.release(handBags.pop());
-    handBags.forEach((b, k) => {
-      const wob = g.phase === 'day' ? Math.sin(clock * 3.2 + k * 1.7) * 0.05 : 0;
-      b.position.set(C.HAND.x + (k - (handBags.length - 1) / 2) * 0.42, Math.abs(wob), C.HAND.z);
-      if (b.userData.land > 0) { b.userData.land -= dt; const t = 1 - b.userData.land / 0.28; const sq = 1 + 0.35 * Math.sin(t * Math.PI); b.scale.set(sq, 2 - sq, sq); } else b.scale.setScalar(1);
-    });
-    // pile rings turn to bait targets while bags wait in hand
-    const active = g.phase === 'day' && g.hand > 0;
-    pileRings.forEach((r, i) => {
-      const full = g.piles[i].bags >= C.PILE_CAP;
-      const hot = active && !full;
-      r.material.color.set(hot ? P.bagYellow : P.ink);
-      r.material.opacity = hot ? 0.75 + 0.25 * Math.sin(clock * 5) : full && active ? 0.3 : 1;
-      r.scale.setScalar(hot ? 1 + 0.06 * Math.sin(clock * 5) : 1);
-    });
-  }
-
+  // ----------------------------------------------------------------- bags ---
   function syncPiles(g, dt) {
-    const off = [[0, 0], [0.42, 0.1], [-0.4, 0.14], [0.18, -0.36], [-0.2, -0.38], [0.02, 0.42], [0.44, -0.3], [-0.46, -0.34]];
+    const hot = g.phase === 'day' && g.hand > 0;
     g.piles.forEach((p, i) => {
-      const list = pileBags[i];
-      while (list.length < p.bags) {
-        const b = pools.bag.get(); const k = list.length; const o = off[k % off.length]; const layer = Math.floor(k / off.length);
-        b.position.set(p.x + o[0], layer * 0.36, p.z + o[1]); b.rotation.y = k * 1.7; b.userData.land = 0.28; applyArt(b, 'bag', []); list.push(b);
-      }
-      while (list.length > p.bags) pools.bag.release(list.pop());
-      list.forEach(b => { if (b.userData.land > 0) { b.userData.land -= dt; const k = 1 - b.userData.land / 0.28; const sq = 1 + 0.35 * Math.sin(k * Math.PI); b.scale.set(sq, 2 - sq, sq); } else b.scale.setScalar(1); });
+      const v = pileViews[i];
+      while (v.bags.length < p.bags) { const b = bagPool.get(), n = v.bags.length; b.land = 0.13; b.frame = (n * 2 + i) % 3; b.flip = (n + i) % 2 ? -1 : 1; v.bags.push(b); }
+      while (v.bags.length > p.bags) bagPool.put(v.bags.pop());
+      const tug = g.rats.some(r => r.target === i && r.state === 'grab');
+      v.bags.forEach((b, k) => { const h = HEAP[k % HEAP.length], row = Math.floor(k / HEAP.length); b.land = Math.max(0, (b.land || 0) - dt); b.at(v.x + h[0], v.y + h[1]); b.lift = (h[3] || 0) + row * 20; b.size = 1; b.rot = h[2] + (tug ? (beat(12, k) % 2 ? 0.07 : -0.07) : 0); b.kx = b.land > 0 ? 1.12 : 1; b.ky = b.land > 0 ? 0.86 : 1; b.order = 100 + v.y + h[1] + (h[3] ? 7 : 0) + k * 0.01; b.commit(); });
+      const tgt = hot && p.bags < C.PILE_CAP; v.arrow.show(tgt); if (tgt) { v.arrow.frame = 0; v.arrow.at(v.x, v.y - (p.bags ? 62 + (p.bags > 5 ? 26 : 0) : 12) - (beat(2.6, i) % 2 ? 7 : 0)); v.arrow.commit(); }
+      const marked = g.phase === 'night' && g.rats.some(r => r.type !== 'scout' && r.target === i && (r.state === 'walk' || r.state === 'stalk')); v.under.show(marked); if (marked) { v.under.frame = beat(5) % 2; v.under.commit(); }
     });
   }
-
+  function syncHand(g, dt) {
+    while (handBags.length < g.hand) { const b = bagPool.get(); b.hx = undefined; b.land = 0.13; b.frame = handBags.length % 3; b.flip = handBags.length % 2 ? -1 : 1; handBags.push(b); }
+    while (handBags.length > g.hand) bagPool.put(handBags.pop());
+    const n = handBags.length, gap = Math.min(42, 250 / Math.max(1, n)); handBags.forEach((b, k) => { b.land = Math.max(0, b.land - dt); const x = S.sx(C.HAND.x) + (k - (n - 1) / 2) * gap; b.hx = b.hx === undefined ? x : lerp(b.hx, x, Math.min(1, dt * 16)); b.at(b.hx, S.sy(C.HAND.z) + 16); b.kx = b.land > 0 ? 1.12 : 1; b.ky = b.land > 0 ? 0.86 : 1; b.rot = (k % 2 ? 1 : -1) * 0.04; b.order = 100 + b.y; b.commit(); });
+  }
+  let sub = 0;   // seconds past the last sim tick: coins and flying bags are drawn where they are, not where they were
+  const dropFly = b => { if (b.shade) { shadePool.put(b.shade); b.shade = null; } bagPool.put(b); };
   function syncFlying(g, dt) {
     const seen = new Set();
     for (const f of g.flying) {
-      seen.add(f.id);
-      let m = flyViews.get(f.id);
-      if (!m) { m = pools.bag.get(); applyArt(m, 'bag', []); flyViews.set(f.id, m); }
-      const tgt = f.to === 'hand' ? C.HAND : C.PILES[f.pile];
-      const tx = f.tx !== undefined ? f.tx : tgt.x, tz = f.tz !== undefined ? f.tz : tgt.z;
-      const u = Math.max(0, Math.min(1, f.t / f.dur));
-      m.visible = f.t >= 0;
-      if (f.kind === 'drop') { m.position.set(f.x0 + (tx - f.x0) * u, f.y0 * (1 - u) * (1 - u), f.z0 + (tz - f.z0) * u); m.rotation.y += dt * 4; }
-      else { m.position.set(f.x0 + (tx - f.x0) * u, Math.sin(u * Math.PI) * (f.to === 'hand' ? 0.9 : 1.6), f.z0 + (tz - f.z0) * u); m.rotation.x += dt * 6; }
-      m.scale.setScalar(1);
+      seen.add(f.id); let b = flyViews.get(f.id); if (!b) { b = bagPool.get(); b.spin = FX.R(-1, 1); b.frame = f.id % 3; b.shade = shadePool.get(); flyViews.set(f.id, b); }
+      const T = f.to === 'hand' ? C.HAND : C.PILES[f.pile], tx = S.sx(f.tx !== undefined ? f.tx : T.x), ty = S.sy(f.tz !== undefined ? f.tz : T.z) + (f.to === 'hand' ? 16 : 5), u = S.clamp01((f.t + sub) / f.dur), x0 = S.sx(f.x0), y0 = S.sy(f.z0) + (f.kind === 'drop' ? 0 : 14 * (1 - u)); b.show(f.t >= 0); b.shade.show(f.t >= 0); if (f.t < 0) continue;
+      b.at(lerp(x0, tx, u), lerp(y0, ty, u));
+      if (f.kind === 'drop') { b.lift = f.y0 * (1 - u * u) * 62; b.rot = b.spin * (1 - u) * 1.4; } else { b.lift = Math.sin(u * Math.PI) * (f.to === 'hand' ? 52 : 74); b.rot = (tx >= x0 ? 1 : -1) * Math.sin(u * Math.PI) * 0.7; }
+      b.order = 660; b.commit(); const h = b.shade; h.at(b.x, b.y); h.size = 0.85 - Math.min(0.5, b.lift / 260); h.order = 61; h.commit();
     }
-    for (const [id, m] of flyViews) if (!seen.has(id)) { pools.bag.release(m); flyViews.delete(id); }
+    for (const [id, b] of flyViews) if (!seen.has(id)) { dropFly(b); flyViews.delete(id); }
   }
 
+  // ----------------------------------------------------------------- rats ---
+  // frames of a rat: running x4 · pulling x2 · dead
+  let packN = 0;
+  const doors = { leftGrate: 182, rightAlley: 164, manhole: 214 };                     // he isn't there until he's past this line
+  function makeRat(r) {
+    const boss = r.type === 'boss', id = boss ? 'king' : r.type === 'fat' ? 'fat' : Math.random() < 0.5 ? 'rat' : 'rat2', s = boss ? king.fresh() : ratPools[id].get();
+    return { type: r.type, id, s, lane: boss ? 0 : ((packN++ % 3) - 1) * 19 + FX.R(-4, 4), off: null, px: 0, py: 0, x: S.sx(r.x), y: S.sy(r.z), rot: null, ph: Math.random() * 4, hitT: 0, tug: 0, bags: [], ring: null, born: 0, vx: 0, vy: 1, door: doors[r.spawnId] || (Math.abs(S.sx(r.x) - 195) < 60 ? 214 : S.sx(r.x) < 195 ? 182 : 164), from: S.sy(r.z) };
+  }
+  function dropRat(v) { if (v.type === 'boss') v.s.show(false); else ratPools[v.id].put(v.s); v.bags.forEach(b => bagPool.put(b.s)); if (v.ring) ringPool.put(v.ring); }
   function syncRats(g, dt) {
-    const seen = new Set();
+    const seen = new Set(); let rage = 0;
     for (const r of g.rats) {
-      seen.add(r.id);
-      let m = ratViews.get(r.id);
-      if (!m) { m = pools[r.type].get(); ratViews.set(r.id, m); m.userData.enraged = r.enraged; m.userData.hitT = 0; m.userData.flashT = 0; m.rotation.set(0, 0, 0); }
-      const u = m.userData, R = C.RATS[r.type];
-      applyArt(m, 'rat_' + r.type, [u.shadow].concat(u.bags));
-      u.bags.forEach(b => applyArt(b, 'bag', [], 1));
-      const moving = r.state === 'walk' || r.state === 'drag' || r.state === 'flee' || r.state === 'stalk';
-      const rate = r.state === 'flee' ? 22 : r.state === 'drag' ? 9 : r.state === 'stalk' ? 6 : 15;
-      const bob = moving ? Math.abs(Math.sin(clock * rate + u.phase)) * 0.06 : 0;
-      const wig = moving && r.state !== 'stalk' ? Math.sin(clock * 9 + u.phase) * 0.07 : 0;
-      m.position.set(r.x + Math.cos(r.dir) * wig, bob * R.size, r.z - Math.sin(r.dir) * wig);
-      m.rotation.y = u.artMode === 'up' ? 0 : r.dir;
-      if (u.artMode === 'up') u.bags.forEach((b, i) => b.position.set((i - 1) * 0.3, 0.5 + (i % 2) * 0.22, 0.32));
-      m.rotation.x = r.state === 'grab' ? 0.35 + Math.sin(clock * 26) * 0.08 : r.state === 'drag' ? -0.22 : 0;
-      m.rotation.z = r.state === 'drag' ? Math.sin(clock * 9 + u.phase) * 0.08 : 0;
-      let sc = R.size;
-      if (u.hitT > 0) { u.hitT -= dt; const k = u.hitT / 0.14; m.scale.set(sc * (1 + 0.35 * k), sc * (1 - 0.3 * k), sc * (1 + 0.35 * k)); }
-      else if (r.state === 'caught') { m.scale.setScalar(sc * (1 + 0.15 * Math.sin(clock * 40))); }
-      else if (r.state === 'stalk' || (r.type === 'boss' && r.enraged)) { m.scale.setScalar(sc * (1 + 0.05 * Math.sin(clock * (r.enraged ? 14 : 4)))); }
-      else m.scale.setScalar(sc);
-      u.bags.forEach((b, i) => { b.visible = i < r.carry; });
-      if (u.flashT > 0) { u.flashT -= dt; const on = Math.floor(u.flashT * 12) % 2 === 0; u.bags.forEach(b => b.userData.body.material = on ? mat.bagAlert : mat.bag); }
-      else u.bags.forEach(b => { if (b.userData.body.material !== mat.bag) b.userData.body.material = mat.bag; });
-      u.tail.rotation.z = Math.sin(clock * (moving ? 12 : 3) + u.phase) * 0.5;
-      if (r.type === 'boss') { const red = r.enraged; u.eyeL.material = red ? mat.tag : mat.ink; u.eyeR.material = red ? mat.tag : mat.ink; u.eyeL.scale.setScalar(red ? 1.8 : 1); u.eyeR.scale.setScalar(red ? 1.8 : 1); if (u.slice && !u.artDone) u.slice.visible = true; if (u.artDone) u.artMesh.material.color.set(red ? '#ffb0a6' : '#ffffff'); }
+      seen.add(r.id); let v = ratViews.get(r.id); if (!v) { v = makeRat(r); ratViews.set(r.id, v); }
+      const s = v.s, boss = r.type === 'boss', tx = S.sx(r.x), ty = S.sy(r.z), f = Math.min(1, dt * 26), ox = v.x, oy = v.y; v.x += (tx - v.x) * f; v.y += (ty - v.y) * f; v.born += dt;
+      const sp = dt > 0 ? Math.hypot(v.x - ox, v.y - oy) / dt : 0, moving = r.state === 'walk' || r.state === 'drag' || r.state === 'flee' || r.state === 'stalk'; if (sp > 6) { v.vx = lerp(v.vx, (v.x - ox) / dt / sp, Math.min(1, dt * 14)); v.vy = lerp(v.vy, (v.y - oy) / dt / sp, Math.min(1, dt * 14)); }
+      let x = v.x, y = v.y; s.kx = s.ky = 1; s.lift = 0;
+      if (v.lane) { const pv = r.target >= 0 ? pileViews[r.target] : null, near = r.state === 'walk' && pv ? S.clamp01((Math.hypot(pv.x - x, pv.y - y) - 26) / 90) : r.state === 'flee' ? 0.7 : 0, want = v.lane * near; v.off = v.off === null ? want : v.off + (want - v.off) * Math.min(1, dt * 9); x += -v.vy * v.off; y += v.vx * v.off; }
+      v.px = x; v.py = y; v.hitT = Math.max(0, v.hitT - dt); s.hit = !boss && v.hitT > 0 ? 1 : 0;
+      if (boss) {
+        rage = r.enraged ? 1 : 0; s.set(r.enraged ? 'king_rage' : 'king'); const pull = r.state === 'grab' || v.tug > 0; v.ph += dt * (r.enraged ? 6.5 : 3.6) * (moving ? 1 : 0); s.frame = pull ? 4 + beat(9) % 2 : moving ? Math.floor(v.ph) % 4 : 0;
+        const st = Math.floor(v.ph / 2); if (moving && st !== v.step) { v.step = st; FX.puff(x + (st % 2 ? 44 : -44), y + 2, 1); }
+        const up = v.born < 0.95 && v.from < 260 ? 1 - ease(S.clamp01(v.born / 0.95)) : 0; s.clip(-1e4, up > 0 ? v.from + (Math.abs(v.x - 195) < 60 ? 24 : 6) : 1e4);          // he comes up out of the ground
+        if (v.tug > 0) { v.tug -= dt; x -= Math.sign(v.vx || 1) * 8; } else if (v.hitT > 0) x += beat(24) % 2 ? 3 : -3;
+        s.at(x, y); s.lift = -up * 190; s.order = 100 + y; s.commit();
+      } else {
+        const want = r.state === 'grab' && r.target >= 0 ? Math.atan2(pileViews[r.target].x - x, -(pileViews[r.target].y - 8 - y)) : Math.atan2(v.vx, -v.vy); if (v.rot === null) v.rot = want; let d = want - v.rot; while (d > Math.PI) d -= 6.2832; while (d < -Math.PI) d += 6.2832; v.rot += d * Math.min(1, dt * 12);
+        const pull = r.state === 'grab' || r.state === 'drag' || r.state === 'caught'; v.ph += moving ? sp * dt / (r.type === 'fat' ? 9 : 10) : 0; s.frame = pull ? 4 + beat(r.state === 'drag' ? 7 : 12, v.lane) % 2 : Math.floor(v.ph) % 4;
+        s.clip(v.y < v.door + 46 && v.born < 1.4 ? v.door : -1e4, 1e4); s.at(x, y); s.rot = v.rot; s.order = 90 + y; s.commit();
+      }
+      // what he took drags behind him
+      while (v.bags.length < r.carry) { const b = bagPool.get(); b.frame = v.bags.length % 3; v.bags.push({ s: b, x, y }); } while (v.bags.length > r.carry) bagPool.put(v.bags.pop().s);
+      v.bags.forEach((b, i) => { const back = boss ? 62 + i * 16 : (r.type === 'fat' ? 46 : 36) + i * 20, side = (i - (v.bags.length - 1) / 2) * (boss ? 34 : 20), bx = x - v.vx * back - v.vy * side, by = y - v.vy * back * 0.8 + v.vx * side * 0.7 + (boss ? 6 : 12), e = Math.min(1, dt * 11); b.x += (bx - b.x) * e; b.y += (by - b.y) * e; const o = b.s; o.at(b.x, b.y); o.size = 0.92; o.rot = -v.vx * 0.24 + (beat(7, i) % 2 ? 0.07 : -0.05); o.order = 100 + b.y; o.commit(); });
+      const steal = !boss && r.state === 'drag' && r.carry > 0; if (steal && !v.ring) v.ring = ringPool.get(); if (!steal && v.ring) { ringPool.put(v.ring); v.ring = null; }
+      if (v.ring) { const o = v.ring; o.at(x - v.vx * 16, y - v.vy * 10 - 4); o.frame = beat(7) % 3; o.size = r.type === 'fat' ? 1.02 : 0.84; o.order = 640; o.commit(); }
     }
-    for (const [id, m] of ratViews) if (!seen.has(id)) { pools[m.userData.type].release(m); ratViews.delete(id); }
+    S.L.rage = rage;
+    for (const [id, v] of ratViews) if (!seen.has(id)) { dropRat(v); ratViews.delete(id); }
   }
 
   function syncTokens(g, dt) {
     const seen = new Set();
     for (const k of g.tokens) {
-      seen.add(k.id);
-      let m = tokenViews.get(k.id);
-      if (!m) { m = pools.token.get(); tokenViews.set(k.id, m); m.userData.roll = 0; }
-      const u = m.userData;
-      applyArt(m, 'token', [u.shadow]);
-      m.position.set(k.x, k.y, k.z);
-      u.roll += (Math.abs(k.vz) + Math.abs(k.vx)) * dt / 0.18;
-      u.coin.rotation.x = u.roll;
-      m.rotation.y = u.artDone ? 0 : Math.atan2(k.vx, k.vz || 0.001);
-      if (u.artDone) { const c = Math.cos(u.roll * 2.2); u.artMesh.scale.x = Math.max(0.18, Math.abs(c)) * (c < 0 ? -1 : 1); }
-      const left = C.TOKENS.life - k.age;
-      const glint = 1 + 0.12 * Math.sin(clock * 10 + k.id);
-      m.scale.setScalar(left < 1.2 ? glint * (0.7 + 0.3 * (Math.floor(left * 8) % 2)) : glint);
-      u.shadow.position.y = -k.y + 0.01; u.shadow.scale.setScalar(0.4 * Math.max(0.3, 1 - k.y * 0.3));
+      seen.add(k.id); let s = tokenViews.get(k.id); if (!s) { s = tokenPool.get(); s.roll = 0; tokenViews.set(k.id, s); }
+      const v = Math.abs(k.vz) + Math.abs(k.vx); s.roll += v * dt * 7; const left = C.TOKENS.life - k.age, q = Math.floor(s.roll) % 4; s.frame = [0, 1, 2, 1][q]; s.flip = q === 3 ? -1 : 1; s.at(S.sx(k.x + k.vx * sub), S.sy(k.z + (k.z < C.BOARD.gutterZ ? k.vz * sub : 0)) + 6); s.lift = Math.max(0, k.y + (k.y > 0 ? k.vy * sub : 0)) * S.PY; s.size = 1.06; s.mesh.visible = left > 1.2 || Math.floor(left * 5) % 2 === 0; s.commit();
     }
-    for (const [id, m] of tokenViews) if (!seen.has(id)) { pools.token.release(m); tokenViews.delete(id); }
+    for (const [id, s] of tokenViews) if (!seen.has(id)) { tokenPool.put(s); tokenViews.delete(id); }
   }
 
+  // ------------------------------------------------- the truck, 5:40 a.m. ---
   function syncTruck(dt) {
-    if (truckT < 0) return;
-    truckT += dt;
-    const k = Math.min(1, truckT / C.TIMING.truckDur);
-    truck.position.x = -8 + 16 * k;
-    truck.position.y = Math.abs(Math.sin(truckT * 18)) * 0.03;
-    for (const p of pickup) {
-      if (p.t < 0 && truck.position.x > p.x - 0.4) { p.t = 0; p.x0 = p.mesh.position.x; p.z0 = p.mesh.position.z; p.y0 = p.mesh.position.y; }
-      if (p.t >= 0) {
-        p.t += dt; const u = Math.min(1, p.t / 0.32);
-        p.mesh.position.set(p.x0 + (truck.position.x - 0.3 - p.x0) * u, p.y0 + Math.sin(u * Math.PI) * 1.8 + u * 1.2, p.z0 + (truck.position.z - p.z0) * u);
-        p.mesh.scale.setScalar(1 - u * 0.6);
-      }
-    }
-    pickup = pickup.filter(p => { if (p.t >= 0.32) { pools.bag.release(p.mesh); return false; } return true; });
-    if (k >= 1) { truck.visible = false; truckT = -1; pickup.forEach(p => pools.bag.release(p.mesh)); pickup = []; }
+    if (truckT < 0) return; truckT += dt; const u = Math.min(1, truckT / C.TIMING.truckDur), q = u * 2 - 1, half = Math.max(365, (view.r - view.l) / 2 + 175), x = 205 + 365 * q + (half - 365) * q * q * q, y = 712; truck.show(true); truck.at(x, y); truck.frame = beat(9) % 2; truck.order = 100 + y; truck.commit();
+    for (const p of pickup) { if (!p.go && x - 96 > p.x - 30) { p.go = true; p.x0 = p.s.x; p.y0 = p.s.y; p.l0 = p.s.lift; p.t = 0; p.wait = p.d; } if (p.go) { if (p.wait > 0) { p.wait -= dt; p.s.commit(); continue; } p.t += dt; const k = Math.min(1, p.t / 0.34); p.s.at(lerp(p.x0, x - 102, k), lerp(p.y0, y, k)); p.s.lift = lerp(p.l0, 34, k) + Math.sin(k * Math.PI) * 66; p.s.rot = k * 1.6; p.s.size = 1 - 0.45 * k; p.s.order = 100 + y - 1 + (k < 0.8 ? 3 : 0); } p.s.commit(); }
+    pickup = pickup.filter(p => { if (p.go && p.t >= 0.34) { bagPool.put(p.s); return false; } return true; }); if (u >= 1) { truck.show(false); truckT = -1; pickup.forEach(p => bagPool.put(p.s)); pickup = []; }
   }
 
-  function syncFx(dt) {
-    for (let i = particles.length - 1; i >= 0; i--) {
-      const p = particles[i]; p.userData.age += dt;
-      const v = p.userData.v; v.y -= 12 * dt;
-      p.position.addScaledVector(v, dt);
-      if (p.position.y < 0.06) { p.position.y = 0.06; v.y = Math.abs(v.y) * 0.3; v.x *= 0.6; v.z *= 0.6; }
-      p.rotation.x += dt * 9; p.rotation.z += dt * 7;
-      if (p.userData.age >= p.userData.life) { pools.particle.release(p); particles.splice(i, 1); }
-    }
-    for (let i = rings.length - 1; i >= 0; i--) {
-      const r = rings[i], u = r.userData; u.age += dt; const k = u.age / u.dur;
-      r.scale.setScalar(0.3 + u.size * k); r.material.opacity = 0.9 * (1 - k);
-      if (k >= 1) { pools.ring.release(r); rings.splice(i, 1); }
-    }
-    for (const t of tags) if (t.userData.pop > 0) { t.userData.pop -= dt; const k = 1 - t.userData.pop / 0.3; t.scale.setScalar(0.4 + 0.6 * Math.min(1, k * 1.4) + (k < 0.5 ? 0.5 * Math.sin(k * Math.PI * 2) : 0)); }
-    if (sliceFx) {
-      sliceFx.t += dt; const k = Math.min(1, sliceFx.t / 1.3);
-      if (!sliceFx.mesh) {
-        if (art.pizza_slice) { const a = art.pizza_slice, w = ART_IDS.pizza_slice.w; sliceFx.mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, w * a.aspect), new THREE.MeshBasicMaterial({ map: a.tex, transparent: true, alphaTest: 0.3, depthWrite: false })); }
-        else { sliceFx.mesh = new THREE.Mesh(geo.slice, mat.bag); outline(sliceFx.mesh, 1.1); }
-        scene.add(sliceFx.mesh); sliceFx.mesh.scale.setScalar(2.2);
-      }
-      const tx = -3.0, tz = -9.0;
-      sliceFx.mesh.position.set(sliceFx.x + (tx - sliceFx.x) * k, Math.sin(k * Math.PI) * 4.5 + 0.3, sliceFx.z + (tz - sliceFx.z) * k);
-      sliceFx.mesh.rotation.y += dt * 8; sliceFx.mesh.rotation.x += dt * 5;
-      sliceFx.mesh.scale.setScalar(2.2 * (1 - k * 0.85));
-      if (k >= 1) { scene.remove(sliceFx.mesh); sliceFx = null; }
-    }
+  function syncHatch(g) { // shut until night 6. something tries it on night 5
+    const cfg = C.NIGHTS[g.night], open = g.night >= 6 && g.phase !== 'title', push = !open && g.phase === 'night' && cfg && cfg.rattle && Math.sin(clock * 1.4) > 0.35; hatch.frame = open ? 2 : push && beat(9) % 2 ? 1 : 0; hatch.x = S.sx(0);
   }
+
+  function addTag(n) { for (let i = 0; i < n && tagN < WALL.length; i++) { const t = WALL[tagN], s = new Sprite('tag').addTo(scene); s.frame = tagN % 4; s.at(t[0], t[1]); s.size0 = t[2]; s.rot = t[3]; s.order = 2 + tagN * 0.01; s.age = -i * 0.16; s.show(false); tags.push(s); tagN++; } }
+  function syncTags(dt) { tags.forEach(s => { s.age += dt; s.show(s.age > 0); if (s.age <= 0) return; s.size = s.size0 * (s.age < 0.07 ? 1.35 : 1); s.commit(); }); }
 
   function syncStorm(dt) {
-    for (const m of stormRats) {
-      const u = m.userData;
-      if (u.delay > 0) { u.delay -= dt; continue; }
-      m.visible = true;
-      m.position.x += u.vx * dt; m.position.z += u.vz * dt;
-      m.position.y = Math.abs(Math.sin(clock * 30 + u.phase)) * 0.08;
-      m.rotation.y = Math.atan2(u.vx, u.vz);
-      if (m.position.z > 8) { m.position.z = -11; m.position.x = (Math.random() - 0.5) * 9; }
+    storm.forEach(q => { if (!q.s) return; q.delay -= dt; if (q.delay > 0) { q.s.show(false); return; } q.s.show(true); q.x += q.vx * dt; q.y += q.vy * dt; if (q.y > view.b + 60) { q.y = 90; q.x = FX.R(Math.min(-20, view.l), Math.max(410, view.r)); } const s = q.s; s.at(q.x, q.y); s.rot = Math.atan2(q.vx, -q.vy); s.frame = beat(13, q.off) % 4; s.order = 100 + q.y; s.commit(); });
+  }
+  function startStorm() { const n = Math.min(170, Math.round(64 * Math.max(1, (view.r - view.l) / 430))); while (storm.length < n) storm.push({ s: null }); storm.forEach((q, i) => { if (i >= n) return; q.id = i % 6 === 0 ? 'fat' : i % 2 ? 'rat' : 'rat2'; q.s = ratPools[q.id].get(); q.x = FX.R(Math.min(-20, view.l), Math.max(410, view.r)); q.y = FX.R(60, 190); q.vx = FX.R(-60, 60); q.vy = FX.R(190, 360) * (q.id === 'fat' ? 0.75 : 1); q.delay = 0.3 + Math.random() * 1.5; q.off = FX.R(0, 4); q.s.show(false); }); }
+
+  // --------------------------------------------------------------- events ---
+  const at = ev => [S.sx(ev.x), S.sy(ev.z)];
+  function handleEvent(ev, g) {
+    if (!sceneOn) return; const sv = ev.slotId && slotViews[ev.slotId], rv = ev.ratId && ratViews.get(ev.ratId); let p = ev.x !== undefined ? at(ev) : null; if (rv && rv.px && (ev.type === 'hit' || ev.type === 'swat' || ev.type === 'death')) p = [rv.px, rv.py];
+    switch (ev.type) {
+      case 'run': reset(); break;
+      case 'day': S.setMode('day', false, { rest: (ev.night - 1) * 4 }); break;                      // the days are getting shorter
+      case 'nightfall': S.setMode('night', false, { quiet: ev.quiet }); FX.scatter(); break;
+      case 'nightClear': S.setMode('day', false, { rest: S.L.rest }); break;
+      case 'storm': S.setMode('storm'); startStorm(); shake = 14; break;
+      case 'swat': if (sv && sv.tower) sv.tower.hit(p[0], p[1]); FX.slash(p[0], p[1] - (ev.rat === 'boss' ? 60 : 0), p[0] >= sv.x ? 1 : -1, sv.tower && sv.tower.big ? 1.15 : 0.9); break;
+      case 'hit': if (rv) rv.hitT = 0.07; break;
+      case 'snap': if (sv && sv.tower) sv.tower.hit(); FX.burst(p[0], p[1] + 14, 0.95); break;
+      case 'death': { const boss = ev.rat === 'boss'; if (ev.src === 'trap' && ev.rat !== 'fat' && !boss) { for (const id in slotViews) { const t = slotViews[id].tower; if (t instanceof TrapView && t.kick > 0) t.got = 1.1; } break; }   // he's still in it
+        const src = nearestCat(p); let dx = 0, dy = 0.3; if (src && !boss) { const m = Math.hypot(p[0] - src[0], p[1] - src[1]) || 1; dx = (p[0] - src[0]) / m; dy = (p[1] - src[1]) / m; } FX.dead(boss ? 'king' : rv ? rv.id : 'rat', p[0], p[1], rv && !boss && rv.rot || 0, boss ? 0 : dx, boss ? 0 : dy); break; }
+      case 'grab': shake = Math.max(shake, 7); break;
+      case 'escape': if (view.r > 430) getaway(ev, p, rv); shake = Math.max(shake, 8); addTag(ev.bags); break;
+      case 'marked': shake = 16; { const s = new Sprite('marked').addTo(scene); s.at(243, 131); s.size0 = 1; s.rot = -0.015; s.order = 3; s.age = 0; tags.push(s); } break;
+      case 'place': case 'upgrade': FX.scatter(p[0], p[1], 90); break;
+      case 'sell': FX.puff(p[0], p[1], 1.6); break;
+      case 'stash': if (sv && sv.tower) { const t = sv.tower; t.inbound = (t.inbound || 0) + 1; FX.flyTo('bag', S.sx(ev.fx), S.sy(ev.fz), sv.x, sv.y - 58, { life: 0.36, s0: 0.95, s1: 0.55, arc: 70, end: () => { t.inbound = Math.max(0, t.inbound - 1); t.hit(); } }); } break;
+      case 'unload': if (sv && sv.tower) sv.tower.hit(); break;
+      case 'tug': if (rv) { rv.tug = 0.12; FX.slash(rv.x, rv.y - 40, 1, 0.9); shake = Math.max(shake, 3); } break;
+      case 'sunup': S.setMode('day', false, { rest: S.L.rest }); break;
+      case 'rearm': if (sv && sv.tower && !ev.free) sv.tower.kick = 0.16; break;
+      case 'denied': if (sv && sv.tower) sv.tower.deny = 0.3; break;
+      case 'tokenGrab': FX.flyTo('token', p[0], p[1], g.slots.some(s => s.tower && s.tower.type === 'bin') ? 200 : 122, 822); break;   // to its counter, which moves over once there's a bin to count
+      case 'nearMiss': FX.burst(p[0], p[1], 1); shake = Math.max(shake, 4); break;
+      case 'recover': FX.burst(p[0], p[1] - (ev.rat === 'boss' ? 60 : 0), ev.rat === 'boss' ? 1.7 : 0.8); shake = Math.max(shake, ev.rat === 'boss' ? 8 : 0); break;
+      case 'bagLand': if (ev.to === 'pile') { const v = pileViews[ev.pile]; FX.puff(v.x + (Math.random() < 0.5 ? -26 : 26), v.y + 6, 0.8); } break;
+      case 'bank': pileViews.forEach(v => { v.bags.forEach((b, k) => pickup.push({ s: b, x: v.x, t: -1, d: k * 0.07 })); v.bags = []; }); truckT = 0; break;
+      case 'bossEnter': shake = Math.max(shake, 18); FX.puff(p[0] - 60, p[1] + 22, 2, { delay: 0.7 }); FX.puff(p[0] + 60, p[1] + 22, 2, { delay: 0.78 }); break;
+      case 'bossEnrage': shake = 20; FX.burst(p[0], p[1] - 90, 2.4); break;
+      case 'bossDeath': shake = 24; slice = { s: new Sprite('slice').addTo(scene), x: p[0], y: p[1], t: 0 }; break;
     }
   }
+  // on a wide window a thief can be seen all the way off it
+  function getaway(ev, p, rv) {
+    const boss = ev.rat === 'boss', d = p[0] < W / 2 ? -1 : 1, v = boss ? 90 : 150, far = (d < 0 ? p[0] - view.l : view.r - p[0]) + 110, id = boss ? (rv && rv.s.id) || 'king' : rv ? rv.id : 'rat', life = far / v;
+    FX.mark(id, p[0], p[1], { life, fps: 0, order: 100 + p[1], rot: boss ? 0 : d * Math.PI / 2, tick: q => { q.s.frame = Math.floor(q.age * (boss ? 5 : 13)) % 4; q.s.at(p[0] + d * v * q.age, p[1]); } });
+    for (let i = 0; i < ev.bags; i++) FX.mark('bag', p[0], p[1], { life, fps: 0, f0: i % 3, size: 0.92, order: 101 + p[1], tick: q => { q.s.frame = i % 3; q.s.at(p[0] + d * v * q.age - d * ((boss ? 62 : 40) + i * 20), p[1] + 10); q.s.rot = -d * 0.24 + (Math.floor(q.age * 7 + i) % 2 ? 0.07 : -0.05); } });
+  }
+  function nearestCat(p) { let b = null, bd = 1e9; for (const id in slotViews) { const v = slotViews[id]; if (!v.tower || !(v.tower instanceof CatView)) continue; const d = Math.hypot(v.x - p[0], v.y - p[1]); if (d < bd) { bd = d; b = [v.x, v.y]; } } return b; }
 
-  const PROP_ART = { stoopRail: 'prop_stoop', hydrant: 'prop_hydrant', lamppost: 'prop_lamppost', scaffolding: 'prop_scaffolding' };
-  function syncArtStatics() {
-    if (!facadeArt && art.facade) {
-      facadeParts.forEach(pm => pm.visible = false);
-      const a = art.facade, w = ART_IDS.facade.w, h = w * a.aspect;
-      const geo2 = new THREE.PlaneGeometry(w, h); geo2.translate(0, h / 2, 0);
-      facadeArt = new THREE.Mesh(geo2, new THREE.MeshBasicMaterial({ map: a.tex, transparent: true, alphaTest: 0.1, depthWrite: false }));
-      facadeArt.position.set(-0.3, 0, facadeFront + 0.005);
-      scene.add(facadeArt);
+  // One arrow, only ever in three places: the first cat, a thief you have never stopped, the king with your bags. Bins with room ask for bags in hand.
+  let binArrows = null, reachOpen = false;
+  function syncPointers(g) {
+    if (!binArrows) { binArrows = {}; C.SLOTS.forEach(s => { const a = new Sprite('arrow').addTo(scene).show(false); a.order = 1100; binArrows[s.id] = a; }); }
+    let to = null;
+    if (g.phase === 'day' && g.night === 1 && !g.hand && !g.flying.length && !g.slots.some(s => s.tower) && !reachOpen) { const best = g.piles.reduce((a, b) => b.bags > a.bags ? b : a), v = slotViews[best.idx === 2 ? 'hydrant' : 'stoopRail']; to = { x: v.x, y: v.y - 36, f: 2, fps: 2.6 }; }
+    else if (g.phase === 'night') {
+      const k = g.rats.find(r => r.type === 'boss' && r.state === 'drag' && r.carry > 0), kv = k && ratViews.get(k.id);
+      if (kv) to = { x: kv.x + 6, y: kv.y - 196, f: 1, fps: 7 };
+      else if (!g.stats.recovers && g.night <= 4) { const r = g.rats.find(r => r.state === 'drag' && r.carry > 0 && r.type !== 'boss'), v = r && ratViews.get(r.id); if (v) to = { x: v.x - v.vx * 16, y: v.y - 54, f: 1, fps: 7 }; }
     }
-    for (const id in slotViews) {
-      const v = slotViews[id];
-      if (v.prop && !v.prop.userData.artDone) {
-        const keeps = id === 'lamppost' && lamp ? [lamp] : [];
-        applyArt(v.prop, PROP_ART[id], keeps);
-      }
-    }
-    applyArt(truck, 'truck', []);
+    handDown.show(!!to); if (to) { handDown.frame = to.f; handDown.at(to.x, to.y - (beat(to.fps) % 2 ? 9 : 0)); handDown.commit(); }
+    for (const s of g.slots) { const a = binArrows[s.id], t = s.tower, on = g.phase === 'day' && g.hand > 0 && t && t.type === 'bin' && t.bags < t.cap && !C.TRUCK_NIGHTS.includes(g.night) && g.night < 10;   // not on pickup eve: hiding it then is a mistake we shouldn't suggest
+      a.show(!!on); if (on) { a.frame = 0; a.size = 0.8; a.at(S.sx(s.x), S.sy(s.z) - (t.level === 2 ? 128 : 110) - (beat(2.6, 1) % 2 ? 7 : 0)); a.commit(); } }
   }
 
-  function syncManhole(g) {
-    const open = g.night >= 6 && g.phase !== 'title';
-    if (open) { manholeCover.position.set(0.72, 0.05, -8.0); manholeCover.rotation.z = 0.12; return; }
-    manholeCover.rotation.z = 0;
-    const cfg = C.NIGHTS[g.night];
-    if (g.phase === 'night' && cfg && cfg.rattle) {
-      const burst = Math.sin(clock * 1.4) > 0.55;
-      manholeCover.position.set(burst ? (Math.random() - 0.5) * 0.08 : 0, 0.05 + (burst ? Math.random() * 0.05 : 0), -7.9);
-    } else manholeCover.position.set(0, 0.05, -7.9);
+  // how far he reaches, drawn on the ground while a slot menu is open; dashed is what the upgrade would add
+  function reach(slot, r, r2) {
+    reachOpen = !!slot; if (!sceneOn) return; const set = (m, v) => { m.visible = !!(slot && v); if (!m.visible) return; const x = S.sx(slot.x), y = S.sy(slot.z), R = v * S.PX, u = m.material.uniforms; u.uC.value.set(x, y); u.uR.value = R; u.uA.value = 1; m.setRect(x - R - 8, y - R * S.PZ / S.PX - 8, x + R + 8, y + R * S.PZ / S.PX + 8); }; set(ringA, r); set(ringB, r2);
   }
 
-  function sync(g, dt, now) {
-    clock = now;
-    // lighting eases toward the mode target
-    const ease = Math.min(1, dt * (mode === 'storm' ? 1.2 : 2.2));
-    light.amb += (target.amb - light.amb) * ease; light.sun += (target.sun - light.sun) * ease; light.lamp += (target.lamp - light.lamp) * ease; light.tint.lerp(target.tint, ease);
-    applyLight();
-    syncArtStatics(); syncTowers(g, dt); syncPiles(g, dt); syncHand(g, dt); syncFlying(g, dt); syncRats(g, dt); syncTokens(g, dt); syncTruck(dt); syncFx(dt); syncManhole(g);
-    if (g.phase === 'storm' || g.phase === 'over') syncStorm(dt);
-    // camera shake: theft, MARKED, boss beats only (GDD §8)
-    if (shake > 0.002) { camera.position.set(camBase.x + (Math.random() - 0.5) * shake * 0.5, camBase.y + (Math.random() - 0.5) * shake * 0.5, camBase.z); shake *= Math.pow(0.02, dt); }
-    else camera.position.copy(camBase);
-    camera.updateMatrixWorld();
+  // ----------------------------------------------------------------- loop ---
+  function sync(g, dt, now, ahead) {
+    clock = now; sub = Math.min(ahead || 0, 1 / 30); if (!sceneOn || covered) return; S.updateLight(dt);
+    syncHatch(g); props.forEach(p => p.commit()); syncTowers(g, dt); syncPiles(g, dt); syncHand(g, dt); syncFlying(g, dt); syncRats(g, dt); syncTokens(g, dt); syncTruck(dt); syncTags(dt); if (g.phase === 'storm' || g.phase === 'over') syncStorm(dt);
+    if (slice) { slice.t += dt; const k = Math.min(1, slice.t / 1.25), s = slice.s; s.at(lerp(slice.x, 59, k), lerp(slice.y, 184, k)); s.lift = Math.sin(k * Math.PI) * 170 + 20 * (1 - k); s.rot = Math.floor(slice.t * 12) * 0.7; s.size = 1.3 * (1 - k * 0.7); s.order = 1250; s.commit(); if (k >= 1) { s.removeFrom(scene); slice = null; FX.puff(59, 188, 1); } }
+    syncPointers(g); FX.update(g, dt, now);
+    if (S.calm) shake = 0;
+    if (shake > 0.4) { camera.position.x = (Math.random() - 0.5) * shake; camera.position.y = (Math.random() - 0.5) * shake; shake *= Math.pow(0.006, dt); } else { camera.position.x = 0; camera.position.y = 0; shake = 0; }
   }
+  function draw() { if (sceneOn && !covered) renderer.render(scene, camera); }
+  const cover = v => { covered = v; };                                                    // the gate is down: nobody can see the street, so don't draw it
+  const stats = () => { const r = renderer.info.render; return { calls: r.calls, triangles: r.triangles }; };
 
-  function draw() { renderer.render(scene, camera); }
-  function stats() { const r = renderer.info.render; return { calls: r.calls, triangles: r.triangles }; }
-
-  return { init, reset, sync, draw, handleEvent, project, unproject, setMode, stats };
+  return { init, ready, resize, pace, reach, reset, sync, draw, cover, handleEvent, project: S.project, unproject: S.unproject, setMode: S.setMode, stats };
 })();
