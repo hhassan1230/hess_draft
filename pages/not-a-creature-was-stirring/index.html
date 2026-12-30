@@ -43,6 +43,11 @@
   .how li { margin: 4px 0; }
   footer { margin-top: 28px; font-size: 13px; color: #8f8170; max-width: 42em; line-height: 1.5; }
   .build { margin: 18px 0 0; font: 12px ui-monospace, Menlo, monospace; color: #6f655a; }
+  /* The studio's other game, Museum Multiverse: one line above the credits. */
+  #more { margin: 28px 0 0; font-size: 14px; color: #b9a98c; max-width: 42em; line-height: 1.5; }
+  #menu #more { text-wrap: balance; } /* two even lines on a phone, not one long and a stub */
+  #more a { color: #e8c27a; }
+  #more ~ footer { margin-top: 6px; }
   #menu.in-xr button { opacity: 0.5; }
   /* The menu's backdrop (js/attract.js): the living room plays behind the menu, dimmed most where the words are. */
   body.attract #gl { display: block; }
@@ -67,13 +72,17 @@
   body.menu-pending #menu { visibility: hidden; } /* the written menu is on its way: no flash of the plain one */
   body.menu3d #menu { position: fixed; inset: 0; display: flex; flex-flow: row wrap; align-content: flex-end; justify-content: center; align-items: center; gap: 6px 14px; padding: 0 12px 10px; background: none; pointer-events: none; text-align: center; }
   body.menu3d #progress, body.menu3d #content-note { flex-basis: 100%; } /* a line each; the judges' line and night choice share one where they fit */
-  body.menu3d #menu > :not(#enter):not(#preview):not(#progress):not(#content-note):not(#judge-note):not(#judge-nights):not(#build) { position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  body.menu3d #menu > :not(#enter):not(#preview):not(#progress):not(#content-note):not(#judge-note):not(#judge-nights):not(#build):not(#more) { position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   body.menu3d #enter, body.menu3d #preview { position: absolute; margin: 0; padding: 0; min-width: 0; border: 0; border-radius: 8px; opacity: 0; white-space: nowrap; overflow: hidden; pointer-events: auto; cursor: pointer; background: transparent; }
   body.menu3d #enter:disabled { cursor: default; }
   body.menu3d #progress, body.menu3d #content-note, body.menu3d #judge-note, body.menu3d .build { margin: 0; max-width: 100%; font-size: 13px; text-shadow: 0 1px 2px #000, 0 0 10px #000; }
   body.menu3d #progress { font-size: 16px; color: #f3e6c8; } /* coming back: your tree, and which night is open */
   body.menu3d #content-note { color: #d9c9a8; }
   body.menu3d .build { position: absolute; right: 10px; top: 8px; font-size: 11px; color: #8f8170; }
+  /* The studio's other game: the last line of the small print. The menu lets taps fall through to the room, so the
+     link takes its own, with room round it for a hand in the Quest Browser. */
+  body.menu3d #more { flex-basis: 100%; margin: 0; max-width: 100%; font-size: 13px; line-height: normal; color: #d9c9a8; text-shadow: 0 1px 2px #000, 0 0 5px #000, 0 0 10px #000; } /* a heavier shadow than its neighbours: it crosses the fire and the gifts */
+  body.menu3d #more a { padding: 20px 10px 9px; margin: 0 -10px; color: #fff6e0; pointer-events: auto; } /* padding on an inline box: a bigger target, the same line */
   /* The judges' night choice stays real buttons, a finger's width each. */
   body.menu3d #judge-nights { margin: 0; max-width: 100%; justify-content: center; pointer-events: auto; font-size: 14px; text-shadow: 0 1px 2px #000, 0 0 10px #000; }
   body.menu3d #judge-nights button { background: rgba(11, 7, 16, 0.78); }
@@ -104,6 +113,16 @@
   </ul>
   <p id="content-note">Contains jump scares, sudden loud sounds and red flashes.</p>
   <p id="build" class="build"></p>
+  <!-- The studio's other game. The price sentence shows only while the Holiday Sale runs (the script below);
+       to drop the price for good, delete the span and the script. -->
+  <p id="more">Also from Made in Brooklyn Games: <a href="https://www.meta.com/experiences/museum-multiverse/4785010358239288/" target="_blank" rel="noopener">Museum Multiverse</a>, a VR platformer.<span id="more-sale" hidden> $4.99 on Meta Quest through Jan 3.</span></p>
+  <script>
+    (function () {
+      // Dec 14, 2026, 10:00 AM Pacific, through Jan 3, 2027, 11:59 PM Pacific (UTC-8 on both days).
+      var now = Date.now();
+      if (now >= Date.UTC(2026, 11, 14, 18, 0) && now < Date.UTC(2027, 0, 4, 8, 0)) document.getElementById('more-sale').hidden = false;
+    })();
+  </script>
   <footer>Made in Brooklyn Games · Melody: “Silent Night” (Franz Gruber, 1818) · Nutcracker and Mouse King from E.T.A. Hoffmann (1816) · Title from “A Visit from St. Nicholas” (1823)</footer>
 </main>
 <button id="close" class="secondary" onclick="location.reload()" aria-label="Close preview">✕</button>

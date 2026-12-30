@@ -77,7 +77,7 @@
               <li><a href="#about">What is Museum Multiverse<span class="sr-only"></span></a></li>
               <li><a href="#features">Features<span class="sr-only"></span></a></li>
               <li><a href="#testimonials">Meet The Team<span class="sr-only"></span></a></li>
-              <li><a href="#newsletter">Newsletter<span class="sr-only"></span></a></li>
+              <li class="hidden"><a href="#newsletter">Newsletter<span class="sr-only"></span></a></li><!-- hidden until the signup works: see KIT SIGNUP below -->
               <li><a href="http://hessvacio.com">Learn About The Creator<span class="sr-only"></span></a></li>
             </ul><!-- / .nav .navbar-nav -->              
           </div><!--/.navbar-collapse -->
@@ -178,7 +178,8 @@
               <h3>Developed for the New Oculus Quest & Oculus Go Controllers</h3>
               <h5 class="h-alt">Use the Full Potential of Mobile VR</h5>
               <p>Every twist, every turn, every jump, every grab in Museum Multiverse is made from the ground up for a mobile VR controller set. Our team believes using this new piece of hardware will make mobile VR more fun. The game is made around the controller and our team has worked on innovative uses of the Vive Focus to the Go VR controller to make this project a richer and more immersive experience for all.</p>
-              <a href="#download-section" class="btn overflow-button">I want this</a>
+              <a href="https://www.meta.com/experiences/museum-multiverse/4785010358239288/" class="btn" target="_blank" rel="noopener">Quest</a>
+              <a href="https://store-global.picoxr.com/global/detail/1/4376" class="btn" target="_blank" rel="noopener">PICO</a>
             </div><!-- / .col-md-6 -->
 
             <!-- Image -->
@@ -207,7 +208,8 @@
                 <h3>Project Vision</h3>
                 <h5 class="h-alt">Museum Multiverse brings exciting gameplay to VR</h5>
                 <p>Museum Multiverse will rectify the problem of passive VR by introducing inventive gameplay, mixing 3D platforming with VR mechanics utilizing the new Oculus Quest & Oculus Go controller. Throughout the game the player will travel into works of art created by underrepresented minority artists in order to address the problem of underrepresentation in VR and gaming in general. Museum Multiverse will use mechanics-as-metaphor, utilizing the artists’ works within the gameplay. These mechanics-as-metaphor will serve to tell the story of a child finding their way through a forgotten relic in time as they learn and grow within the world.</p>
-                <a href="#download-section" class="btn">Get it now</a>
+                <a href="https://www.meta.com/experiences/museum-multiverse/4785010358239288/" class="btn" target="_blank" rel="noopener">Quest</a>
+                <a href="https://store-global.picoxr.com/global/detail/1/4376" class="btn" target="_blank" rel="noopener">PICO</a>
               </div><!-- / .col-md-6 -->
 
             </div><!-- / .row -->
@@ -471,7 +473,7 @@
                     <p>This is just a quick update on my progress. I focus my time with texturing the scene for the Museum Hallway. I have finally finished texturing...</p>
 
                     <!-- Link -->
-                    <a href="http://ernestdevjourneyswitholp.blogspot.com/2017/08/olp-week-9-museum-multiverse-collab-art.html" class="btn btn-small" rel="noopener noreferrer" id="download-section" target="_blank">Read More</a>
+                    <a href="http://ernestdevjourneyswitholp.blogspot.com/2017/08/olp-week-9-museum-multiverse-collab-art.html" class="btn btn-small" rel="noopener noreferrer" target="_blank">Read More</a>
 
                   </div><!-- / .bp-content -->
 
@@ -519,25 +521,44 @@
 
         <!-- ========== CTA - Contact Link (Dark) ========== -->
 
-        <div class="cta-link gray-bg" >
+        <div id="download-section" class="cta-link gray-bg" >
           <div class="bg-overlay">
-            
+
             <div class="cta-wrapper">
-              <h3 class="h-alt wow fadeIn" data-wow-delay=".1s" data-wow-duration="1s">Get Museum Multiverse right now</h3>
-              <a href="//viveport.com/0315d7b3-788b-4de2-a27b-4de1d83fa251" class="btn btn-light btn-large wow fadeIn" data-wow-delay=".3s" data-wow-duration="1s">Out Now!</a>
+              <h3 class="h-alt">Get Museum Multiverse right now</h3>
+              <!-- Holiday sale line. Hidden unless the script below finds today inside the sale.
+                   To drop it, delete this paragraph and the script. -->
+              <p id="mm-sale-line" class="cta-sale" hidden>Holiday sale: $4.99 on Meta Quest through Jan 3 (reg. $7.99)</p>
+              <script>
+                (function () {
+                  // Dec 14, 2026, 10:00 AM Pacific, through Jan 3, 2027, 11:59 PM Pacific (UTC-8 on both days).
+                  var start = Date.UTC(2026, 11, 14, 18, 0);
+                  var end = Date.UTC(2027, 0, 4, 8, 0);
+                  var now = Date.now();
+                  if (now >= start && now < end) document.getElementById('mm-sale-line').hidden = false;
+                })();
+              </script>
+              <a href="https://www.meta.com/experiences/museum-multiverse/4785010358239288/" class="btn btn-light btn-large" target="_blank" rel="noopener">Meta Quest</a>
+              <a href="https://store-global.picoxr.com/global/detail/1/4376" class="btn btn-light btn-large" target="_blank" rel="noopener">PICO</a>
+              <p class="cta-note"><a href="https://www.viveport.com/0315d7b3-788b-4de2-a27b-4de1d83fa251" target="_blank" rel="noopener">Also on Viveport for VIVE Flow</a></p>
             </div>
 
           </div>
         </div><!-- / .dark-bg .cta-link -->
         
         <!-- ========== CTA - Newsletter Signup ========== -->
+        <!-- KIT SIGNUP: this form posts nowhere, so an email typed here was lost.
+             The section and its nav link are hidden until a real form exists.
+             To switch it on: put the Kit form snippet where marked below, in place of
+             the <form>, then delete class "hidden" here and on the Newsletter link in the nav. -->
 
-        <div id="newsletter" class="cta-newsletter cta-dark">
+        <div id="newsletter" class="cta-newsletter cta-dark hidden">
           <div class="bg-overlay">
             <div class="cta-wrapper">
 
               <h3 class="cta-lead h-alt wow fadeIn" data-wow-delay=".1s" data-wow-duration="1s">Join our newsletter</h3>
 
+              <!-- KIT SIGNUP: the Kit form snippet goes here, in place of this form -->
               <form class="mc-ajax mc-form subscribe-form" _lpchecked="1">
 
                 <!-- Email -->

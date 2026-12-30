@@ -6324,6 +6324,28 @@ fieldset[disabled] .form-control:hover {
   color: #ececec;
 }
 
+/* Two store buttons: keep them apart, also when the second drops under the first. */
+.cta-link .cta-wrapper .btn {
+  margin: 0 4px 12px;
+}
+
+.cta-link .cta-wrapper .cta-note {
+  margin: 18px 0 0;
+}
+
+.cta-link .cta-wrapper .cta-note a {
+  color: #ececec;
+  text-decoration: underline;
+}
+
+/* The sale line sits between the heading and the store buttons. */
+.cta-link .cta-wrapper .cta-sale {
+  margin: -25px 15px 30px;
+  color: #fff;
+  font-size: 1.15em;
+  letter-spacing: 1px;
+}
+
 /* ---- 17.2 CTA - Newsletter Signup ---- */
 .cta-newsletter {
   background: url(../../assets/images/shattered.gif) repeat;

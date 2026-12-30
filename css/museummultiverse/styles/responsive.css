@@ -344,6 +344,14 @@
   .overflow-button {
     display: none;
   }
+  /* On phones the image under the feature text covered its last lines and
+     the store buttons: the text sits 225px lower than its box, and on the
+     narrowest screens it is taller than the box's fixed 500px. Let the box
+     grow with its text and start the image below it. */
+  .ft-big-img-right .ft-content {
+    height: auto;
+    margin-bottom: 250px;
+  }
 }
 
 /* ---- CTA - Call to Action ---- */
